@@ -1,214 +1,227 @@
 'use client';
 
-import { motion, useInView } from 'framer-motion';
 import { useRef } from 'react';
-import { Radio, Waves, Cpu, BrainCircuit, Siren, ArrowRight } from 'lucide-react';
+import { useInView } from 'framer-motion';
+import { PERSON, PROJECTS, EXPERIENCE } from '@/lib/content';
+import './sections.css';
+import './research.css';
 
-const EASE = [0.16, 1, 0.3, 1];
+const byId = (list, id) => list.find((x) => x.id === id);
+const sentences = (text) => text.split(/(?<=[.?!])\s+/);
 
-const STAGES = [
-  { key: 'iot',   title: 'IoT Sensors',   sub: 'water level · rainfall · seismic', color: '#E8935A', Icon: Radio },
-  { key: 'kafka', title: 'Kafka',          sub: 'durable ingestion',                color: '#7C6FF7', Icon: Waves },
-  { key: 'flink', title: 'Apache Flink',   sub: 'windowed stream processing',        color: '#7C6FF7', Icon: Cpu },
-  { key: 'model', title: 'DL Model',       sub: 'nowcast + anomaly score',           color: '#7C6FF7', Icon: BrainCircuit },
-  { key: 'alert', title: 'Alert Channel',  sub: 'community notification',            color: '#3FB950', Icon: Siren },
-];
-
-const DOING = [
-  'Keeping models accurate on cheap edge hardware and flaky networks.',
-  'Making the stream layer survive bursts without dropping a reading.',
-  'Turning a raw anomaly score into a warning a person can act on.',
-];
-
-function hexA(hex, a) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+// Deterministic pseudo-signals, so server and client draw the same path.
+function trace(seed, kind, w = 600, h = 80, step = 4) {
+  let d = '';
+  for (let x = 0; x <= w; x += step) {
+    const t = x / w;
+    let y;
+    if (kind === 'eeg') {
+      y = Math.sin(t * 52 + seed) * 0.35 + Math.sin(t * 131 + seed * 2) * 0.22 + Math.sin(t * 17 + seed * 3) * 0.3;
+    } else {
+      // EMG: quiet baseline with two bursts of muscle activity.
+      const burst = Math.exp(-((t - 0.3) ** 2) / 0.004) + Math.exp(-((t - 0.75) ** 2) / 0.006);
+      y = (Math.sin(t * 410 + seed) * 0.6 + Math.sin(t * 977 + seed) * 0.4) * (0.08 + burst * 0.9);
+    }
+    d += `${x === 0 ? 'M' : 'L'}${x} ${(h / 2 - y * h * 0.42).toFixed(1)} `;
+  }
+  return d;
 }
+const EEG = trace(1.3, 'eeg');
+const EMG = trace(4.1, 'emg');
 
-// ── Desktop: horizontal animated pipeline ────────────────────────────────────
-function PipelineSVG() {
-  const W = 1040, H = 200;
-  const n = STAGES.length;
-  const padX = 20;
-  const slot = (W - padX * 2) / n;
-  const nodeW = slot - 26;
-  const nodeH = 92;
-  const cy = 104;
-
+function Signal() {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}>
-      <style>{`
-        @keyframes rp-flow { to { stroke-dashoffset: -24; } }
-        .rp-link { stroke-dasharray: 5 6; animation: rp-flow 1s linear infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .rp-link { animation: none; }
-          .rp-packet { display: none; }
-        }
-      `}</style>
-
-      {STAGES.slice(0, -1).map((s, i) => {
-        const x1 = padX + i * slot + slot / 2 + nodeW / 2;
-        const x2 = padX + (i + 1) * slot + slot / 2 - nodeW / 2;
-        return (
-          <g key={`lnk-${i}`}>
-            <line x1={x1} y1={cy} x2={x2} y2={cy} stroke={hexA(s.color, 0.45)} strokeWidth="1.6" className="rp-link" />
-            <circle r="3.4" fill={s.color} className="rp-packet">
-              <animateMotion dur="1.6s" repeatCount="indefinite" begin={`${i * 0.32}s`} path={`M${x1},${cy} L${x2},${cy}`} />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="1.6s" repeatCount="indefinite" begin={`${i * 0.32}s`} />
-            </circle>
-          </g>
-        );
-      })}
-
-      {STAGES.map((s, i) => {
-        const x = padX + i * slot + slot / 2 - nodeW / 2;
-        return (
-          <g key={s.key}>
-            <rect x={x} y={cy - nodeH / 2} width={nodeW} height={nodeH} rx="12"
-              fill={hexA(s.color, 0.09)} stroke={hexA(s.color, 0.4)} strokeWidth="1" />
-            <rect x={x} y={cy - nodeH / 2} width="3" height={nodeH} rx="1.5" fill={s.color} />
-            <circle cx={x + nodeW - 12} cy={cy - nodeH / 2 + 12} r="3" fill={s.color}>
-              <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite" begin={`${i * 0.4}s`} />
-            </circle>
-            <text x={x + 18} y={cy - 8}
-              style={{ fill: s.color, fontFamily: 'Clash Display, sans-serif', fontSize: '15px', fontWeight: 600 }}>{s.title}</text>
-            <text x={x + 18} y={cy + 14}
-              style={{ fill: 'var(--text-tertiary)', fontFamily: 'Inter, sans-serif', fontSize: '10.5px' }}>{s.sub}</text>
-          </g>
-        );
-      })}
-
-      {/* result callout */}
-      <g>
-        <line x1={W - padX - nodeW + 14} y1={cy + nodeH / 2 + 6} x2={W - padX - nodeW + 14} y2={cy + nodeH / 2 + 26}
-          stroke={hexA('#3FB950', 0.5)} strokeWidth="1.6" strokeDasharray="4 4" />
-        <text x={W - padX - nodeW + 26} y={cy + nodeH / 2 + 40}
-          style={{ fill: '#3FB950', fontFamily: 'JetBrains Mono, monospace', fontSize: '12px', fontWeight: 600 }}>
-          → sub-minute flood warning
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-// ── Mobile: vertical stage list ─────────────────────────────────────────────
-function StageList() {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      {STAGES.map((s, i) => (
-        <div key={s.key} style={{ position: 'relative', paddingLeft: '18px' }}>
-          {i < STAGES.length - 1 && (
-            <span style={{ position: 'absolute', left: '5px', top: '38px', bottom: '-10px', width: '1.5px', background: hexA(s.color, 0.35) }} />
-          )}
-          <span style={{ position: 'absolute', left: 0, top: '20px', width: '11px', height: '11px', borderRadius: '50%', background: s.color, border: `2px solid var(--bg-surface)` }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: hexA(s.color, 0.07), border: `1px solid ${hexA(s.color, 0.28)}`, borderRadius: '12px', padding: '14px 16px' }}>
-            <s.Icon size={18} strokeWidth={2} style={{ color: s.color, flexShrink: 0 }} />
-            <div>
-              <p style={{ fontFamily: 'Clash Display, sans-serif', fontSize: '15px', fontWeight: 600, color: s.color }}>{s.title}</p>
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>{s.sub}</p>
-            </div>
-          </div>
+    <div className="rs-signal" aria-hidden="true">
+      {[['EEG', EEG], ['EMG', EMG]].map(([name, d]) => (
+        <div key={name} className="rs-signal__row">
+          <span>{name}</span>
+          <svg viewBox="0 0 1200 80" preserveAspectRatio="none">
+            <g className="rs-signal__run">
+              <path d={d} />
+              <path d={d} transform="translate(600 0)" />
+              <path d={d} transform="translate(1200 0)" />
+            </g>
+          </svg>
         </div>
       ))}
     </div>
   );
 }
 
-export default function Research() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, amount: 0.2 });
+function Bars({ stat }) {
+  const ours = parseFloat(stat.value);
+  const base = parseFloat(stat.label.match(/([\d.]+)%/)?.[1]);
+  if (!Number.isFinite(ours) || !Number.isFinite(base)) return null;
+  return (
+    <div className="rs-bars" role="img" aria-label={`${stat.value} ${stat.label}`}>
+      {[['Our teacher-student pipeline', ours, true], ['Supervised baseline', base, false]].map(([name, v, mine]) => (
+        <div key={name}>
+          <span className="rs-bar-text">{name} <b>{v}%</b></span>
+          <span className="rs-bar-track">
+            <span className={`rs-bar-fill${mine ? ' rs-bar-ours' : ''}`} style={{ '--w': `${v}%` }} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
-  const up = (delay = 0) => ({
-    initial: { opacity: 0, y: 28 },
-    animate: inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
-    transition: { duration: 0.7, delay, ease: EASE },
-  });
+// 39 problems, each lit as it is certified; the row below is the run without repair.
+function Certificates({ total = 39, without = 31 }) {
+  return (
+    <div className="rs-certs" role="img" aria-label={`${total} of ${total} certified with solver-guided repair, ${without} without`}>
+      {[['With solver-guided repair', total], ['Without', without]].map(([name, n], r) => (
+        <div key={name} className="rs-certs__row" data-row={r}>
+          <span className="rs-certs__name">{name} <b>{n} / {total}</b></span>
+          <span className="rs-certs__grid">
+            {Array.from({ length: total }, (_, k) => (
+              <i key={k} data-on={k < n || undefined} style={{ '--k': k }} />
+            ))}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// A buoy sending its 63-byte packet: rings go out, bytes light up in order.
+function Packet() {
+  return (
+    <div className="rs-packet" aria-hidden="true">
+      <div className="rs-packet__buoy">
+        <i /><i /><i />
+        <b />
+      </div>
+      <div className="rs-packet__bytes">
+        {Array.from({ length: 63 }, (_, k) => <i key={k} style={{ '--k': k }} />)}
+      </div>
+      <p className="rs-packet__caption">63 bytes, every 15 s, sealed with AES-256-GCM</p>
+    </div>
+  );
+}
+
+function Study({ c, cText, flip, visual, children }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+  return (
+    <article
+      ref={ref}
+      className={`rs-study${flip ? ' rs-study--flip' : ''}`}
+      style={{ '--c': c, '--c-text': cText }}
+      data-inview={inView || undefined}
+    >
+      <div className="rs-study__visual">{visual}</div>
+      <div className="rs-study__copy">{children}</div>
+    </article>
+  );
+}
+
+export default function Research() {
+  const hunger = byId(PROJECTS, 'hunger');
+  const mech = byId(PROJECTS, 'mechanism');
+  const buoy = byId(EXPERIENCE, 'iitb');
+  const hungerBody = sentences(hunger.body);
+  const mechBody = sentences(mech.body);
+  const paper = hunger.links.find((l) => /paper/i.test(l.label));
 
   return (
-    <section id="research" style={{ background: 'var(--bg-surface)', padding: 'var(--section-pad-y) 24px', width: '100%' }}>
-      <div ref={ref} style={{ maxWidth: '1120px', margin: '0 auto' }}>
-
-        {/* Header */}
-        <motion.div {...up(0)} style={{ maxWidth: '760px' }}>
-          <p style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--accent-dev)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '18px' }}>
-            <span style={{ width: '7px', height: '7px', borderRadius: '2px', background: 'var(--accent-dev)' }} />
-            research
+    <section id="research" className="section research">
+      <div className="wrap">
+        <header className="rs-head">
+          <h2 className="h-section">Research</h2>
+          <p className="lede">
+            The long answer to “{PERSON.question}” So far I have three ways of checking: measure it,
+            prove it, or take it outside and try to break it.
           </p>
-          <h2 style={{ fontFamily: 'Clash Display, sans-serif', fontSize: 'clamp(34px, 5vw, 58px)', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.04, margin: '0 0 20px' }}>
-            Building systems that save lives.
-          </h2>
-          <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '17px', lineHeight: 1.75, color: 'var(--text-secondary)' }}>
-            At IIT Bombay I work on multi-hazard early warning systems — one pipeline that
-            carries a reading from a sensor in a river to a warning on someone&apos;s phone before the
-            water reaches them.
-          </p>
-        </motion.div>
+        </header>
 
-        {/* Pipeline card */}
-        <motion.div {...up(0.12)}
-          style={{ marginTop: '48px', borderRadius: '20px', border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', overflow: 'hidden' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 20px', borderBottom: '1px solid var(--border-subtle)', fontFamily: 'JetBrains Mono, monospace', fontSize: '10.5px', letterSpacing: '0.08em' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', color: '#3FB950' }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#3FB950', boxShadow: '0 0 6px #3FB950' }} />
-              LIVE · MULTI-HAZARD EWS
-            </span>
-            <span style={{ color: 'var(--text-tertiary)' }}>END-TO-END LATENCY ~0.9s</span>
-          </div>
-          <div style={{ padding: '30px 26px 26px' }}>
-            <div className="research-pipe-desktop"><PipelineSVG /></div>
-            <div className="research-pipe-mobile"><StageList /></div>
-          </div>
-        </motion.div>
-
-        {/* Stat band */}
-        <motion.div {...up(0.18)} className="research-stats"
-          style={{ marginTop: '18px', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px' }}>
-          {[['< 1 min', 'from reading to alert'], ['Kafka → Flink', 'streaming backbone'], ['edge-ready', 'runs on modest hardware']].map(([v, k]) => (
-            <div key={k} style={{ border: '1px solid var(--border-subtle)', borderRadius: '14px', padding: '18px 16px', background: 'var(--bg-elevated)' }}>
-              <p style={{ fontFamily: 'Clash Display, sans-serif', fontSize: '19px', fontWeight: 600, color: 'var(--accent-dev)' }}>{v}</p>
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '4px' }}>{k}</p>
+        <div className="rs-studies">
+          {/* Measured: the published paper comes first. */}
+          <Study
+            c="#28C840"
+            cText="#5BDB6E"
+            visual={(
+              <>
+                <Signal />
+                <Bars stat={hunger.stats[0]} />
+                <p className="rs-caption">Macro F1 on our low-cost EEG and EMG device.</p>
+              </>
+            )}
+          >
+            <p className="rs-kicker"><b>Measure it.</b> {hunger.kind}, {hunger.period}</p>
+            <h3 className="rs-title">{hunger.name}</h3>
+            <p className="rs-standfirst">{hunger.tagline}</p>
+            <p className="rs-body">{hungerBody.slice(1, -1).join(' ')}</p>
+            <blockquote className="rs-pull">{hungerBody.slice(-1)[0]}</blockquote>
+            <div className="rs-meta">
+              <span className="rs-badge">Q2, Scopus-indexed</span>
+              <span className="rs-badge">2nd Runner-Up, DJS Sanshodhan</span>
             </div>
-          ))}
-        </motion.div>
+            <p className="rs-note">Journal of Intelligent Decision Making and Information Science, Vol. 3, No. 18s (2026), pp. 644 to 661.</p>
+            {paper && (
+              <a className="rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">
+                Read the paper
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
+              </a>
+            )}
+          </Study>
 
-        {/* Doing + badge */}
-        <motion.div {...up(0.24)} className="research-bottom"
-          style={{ marginTop: '48px', display: 'grid', gridTemplateColumns: '1fr auto', gap: '48px', alignItems: 'start' }}>
-          <div>
-            <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '10px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--text-tertiary)', marginBottom: '16px' }}>
-              what the work actually is
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {DOING.map((d, i) => (
-                <div key={i} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                  <ArrowRight size={15} strokeWidth={2.5} style={{ color: 'var(--accent-dev)', flexShrink: 0, marginTop: '4px' }} />
-                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '15px', lineHeight: 1.7, color: 'var(--text-secondary)' }}>{d}</p>
+          {/* Proved */}
+          <Study
+            c="#7C6FF7"
+            cText="#A99FFA"
+            flip
+            visual={(
+              <>
+                <div className="rs-hero-stat">
+                  <span className="rs-hero-stat__value">{mech.stats[0].value}</span>
+                  <span className="rs-hero-stat__label">{mech.stats[0].label}</span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <Certificates />
+                <div className="rs-substats">
+                  {mech.stats.slice(1).map((s) => (
+                    <div key={s.label} className="rs-mini">
+                      <b>{s.value}</b>
+                      <span>{s.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          >
+            <p className="rs-kicker"><b>Prove it.</b> {mech.kind}, {mech.period}</p>
+            <h3 className="rs-title">{mech.name}</h3>
+            <p className="rs-standfirst">{mech.tagline}</p>
+            <p className="rs-body">{mechBody.slice(0, -2).join(' ')}</p>
+            <blockquote className="rs-pull">{mechBody.slice(-2).join(' ')}</blockquote>
+            <p className="rs-note">{mech.note}</p>
+          </Study>
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px 20px', whiteSpace: 'nowrap' }}>
-            <div style={{ width: '38px', height: '38px', borderRadius: '9px', background: hexA('#7C6FF7', 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Clash Display, sans-serif', fontSize: '11px', fontWeight: 600, color: 'var(--accent-dev)' }}>
-              IIT&#8202;B
-            </div>
-            <div>
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '14px', fontWeight: 500, color: 'var(--text-primary)' }}>Research Intern</p>
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>IIT Bombay &middot; ongoing</p>
-            </div>
-          </div>
-        </motion.div>
+          {/* Field-tested */}
+          <Study
+            c="#E8935A"
+            cText="#F0A877"
+            visual={(
+              <>
+                <div className="rs-hero-stat">
+                  <span className="rs-hero-stat__value">{buoy.stats[0].value}</span>
+                  <span className="rs-hero-stat__label">{buoy.stats[0].label}</span>
+                </div>
+                <Packet />
+              </>
+            )}
+          >
+            <p className="rs-kicker"><b>Try to break it.</b> {buoy.org}, {buoy.period}</p>
+            <h3 className="rs-title">A flood-warning buoy for glacial lakes</h3>
+            <p className="rs-standfirst">{buoy.summary}</p>
+            <ul className="rs-points">
+              <li>{buoy.points[2]}</li>
+              <li>{buoy.points[0]}</li>
+            </ul>
+            <p className="rs-note">{buoy.status}</p>
+          </Study>
+        </div>
       </div>
-
-      <style>{`
-        .research-pipe-mobile { display: none; }
-        @media (max-width: 900px) {
-          .research-pipe-desktop { display: none; }
-          .research-pipe-mobile { display: block; }
-          .research-stats { grid-template-columns: 1fr !important; }
-          .research-bottom { grid-template-columns: 1fr !important; gap: 32px !important; }
-        }
-      `}</style>
     </section>
   );
 }

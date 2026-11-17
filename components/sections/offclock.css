@@ -1,0 +1,279 @@
+/* Off the clock: a bento of live cards. Each card has its own colour (--c) and
+   a light that follows the cursor (--mx, --my, set in CandidMe.jsx). */
+
+.oc-head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px clamp(32px, 6vw, 96px);
+  align-items: end;
+  margin-bottom: clamp(28px, 4vw, 52px);
+}
+
+.oc-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 22px);
+}
+
+.oc-card {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  gap: clamp(20px, 2.4vw, 36px);
+  min-height: 300px;
+  padding: clamp(22px, 2.6vw, 38px);
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--c) 20%, transparent);
+  background:
+    radial-gradient(80% 70% at 100% 0%, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%),
+    var(--bg-surface);
+  transition: border-color 0.3s ease;
+}
+.oc-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(420px circle at var(--mx) var(--my), color-mix(in srgb, var(--c) 20%, transparent), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.oc-card:hover { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.oc-card:hover::before { opacity: 1; }
+
+.oc-copy { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.oc-copy h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.oc-copy p { color: var(--text-secondary); max-width: 46ch; text-wrap: pretty; }
+.oc-copy .oc-figure {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.6rem, 4.6vw, 4.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+  text-shadow: 0 0 40px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.oc-figure span {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--c);
+  text-shadow: none;
+}
+
+.oc-card--cube { grid-column: span 7; align-items: center; }
+.oc-card--football { grid-column: span 5; flex-direction: column; justify-content: space-between; }
+.oc-card--sport { grid-column: span 4; flex-direction: column; justify-content: space-between; }
+.oc-card--community { grid-column: span 5; }
+.oc-card--prints { grid-column: span 3; flex-direction: column; justify-content: space-between; }
+
+/* ── The cube: CSS 3D, tumbling slowly, faster under the cursor ─────────── */
+.oc-cube-stage {
+  flex: none;
+  position: relative;
+  width: clamp(150px, 15vw, 210px);
+  aspect-ratio: 1;
+  perspective: 900px;
+  display: grid;
+  place-items: center;
+}
+.oc-cube {
+  --s: clamp(96px, 9.4vw, 130px);
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  transform-style: preserve-3d;
+  animation: oc-tumble 16s linear infinite;
+}
+.oc-card--cube:hover .oc-cube { animation-duration: 4s; }
+.oc-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4%;
+  padding: 4%;
+  border-radius: 12%;
+  background: #0b0b0d;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.oc-face i { border-radius: 18%; box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25), inset 0 2px 3px rgba(255, 255, 255, 0.35); }
+.oc-face--front { transform: translateZ(calc(var(--s) / 2)); }
+.oc-face--back { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.oc-face--right { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.oc-face--left { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.oc-face--top { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
+.oc-face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+.oc-cube-shadow {
+  position: absolute;
+  bottom: 2%;
+  left: 20%;
+  right: 20%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(244, 196, 48, 0.28), transparent);
+  filter: blur(4px);
+}
+@keyframes oc-tumble {
+  from { transform: rotateX(-24deg) rotateY(0deg) rotateZ(4deg); }
+  to { transform: rotateX(-24deg) rotateY(360deg) rotateZ(4deg); }
+}
+
+.oc-btn {
+  align-self: flex-start;
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--c) 50%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--text-primary);
+  font: 600 0.9375rem var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s var(--ease-out);
+}
+.oc-btn:hover { background: color-mix(in srgb, var(--c) 24%, transparent); }
+.oc-btn:active { transform: scale(0.97); }
+.oc-btn:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
+.oc-copy .oc-scramble {
+  min-height: 1.6em;
+  font: 500 0.9375rem/1.6 var(--font-mono);
+  color: var(--c);
+  word-spacing: 0.25em;
+}
+
+/* ── Football: the ball turns, United red behind it ────────────────────── */
+.oc-card--football {
+  background:
+    radial-gradient(70% 80% at 85% 15%, rgba(229, 50, 45, 0.28), transparent 65%),
+    radial-gradient(40% 40% at 0% 100%, rgba(244, 196, 48, 0.08), transparent 70%),
+    var(--bg-surface);
+}
+.oc-football {
+  position: absolute;
+  top: clamp(18px, 2vw, 28px);
+  right: clamp(18px, 2vw, 28px);
+  width: clamp(84px, 9vw, 124px);
+  animation: oc-bounce 2.4s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
+}
+.oc-football__skin { fill: #f2f0eb; }
+.oc-football__spin { transform-origin: 50px 50px; animation: oc-spin 9s linear infinite; }
+.oc-football__spin path { fill: #15161b; }
+.oc-football__rim { fill: none; stroke: rgba(0, 0, 0, 0.25); stroke-width: 2; }
+@keyframes oc-spin { to { transform: rotate(360deg); } }
+@keyframes oc-bounce { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-14px); } }
+.oc-copy .oc-figure--chant { color: #ff6b5e; }
+.oc-figure--chant span { color: #F4C430; }
+.oc-card--football .oc-copy { margin-top: auto; }
+
+/* ── Table tennis: a rally that never ends ─────────────────────────────── */
+.oc-rally { position: relative; height: 130px; }
+.oc-table {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: #217a44;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 8px 24px rgba(40, 200, 64, 0.2);
+}
+.oc-net { position: absolute; left: calc(50% - 1px); bottom: 24px; width: 2px; height: 26px; background: rgba(242, 240, 235, 0.55); }
+.oc-bat { position: absolute; bottom: 26px; width: 34px; height: 60px; }
+.oc-bat ellipse { fill: #c8102e; }
+.oc-bat rect { fill: #c99a6b; }
+.oc-bat--l { left: 0; transform-origin: 50% 90%; animation: oc-swing-l 1.6s ease-in-out infinite; }
+.oc-bat--r { right: 0; transform-origin: 50% 90%; animation: oc-swing-r 1.6s ease-in-out infinite; }
+.oc-bat--r ellipse { fill: #18181c; stroke: #333; stroke-width: 1; }
+@keyframes oc-swing-l { 0%, 100% { transform: rotate(-38deg); } 12% { transform: rotate(-8deg); } 40% { transform: rotate(-30deg); } }
+@keyframes oc-swing-r { 0%, 40%, 100% { transform: rotate(30deg); } 50% { transform: rotate(8deg); } 70% { transform: rotate(36deg); } }
+.oc-ball-x { position: absolute; inset: 0; animation: oc-x 1.6s ease-in-out infinite; }
+.oc-ball-y { position: absolute; left: 0; bottom: 24px; animation: oc-y 0.8s infinite; }
+.oc-ball-y i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff3e6;
+  box-shadow: 0 0 12px rgba(255, 243, 230, 0.8);
+}
+@keyframes oc-x {
+  0%, 100% { transform: translateX(36px); }
+  50% { transform: translateX(calc(100% - 48px)); }
+}
+/* Up off the bat, down onto the far half of the table, up again. */
+@keyframes oc-y {
+  0% { transform: translateY(-56px); animation-timing-function: ease-in; }
+  60% { transform: translateY(0); animation-timing-function: ease-out; }
+  100% { transform: translateY(-56px); }
+}
+
+/* ── Community ─────────────────────────────────────────────────────────── */
+.oc-card--community .oc-copy { width: 100%; gap: 18px; }
+.oc-community-head { display: flex; align-items: center; gap: 14px; }
+.oc-heart { width: 40px; height: 40px; fill: var(--c); animation: oc-beat 1.4s ease-in-out infinite; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--c) 60%, transparent)); }
+@keyframes oc-beat { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(0.96); } 45% { transform: scale(1.1); } }
+.oc-counts { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.oc-counts li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 16%, transparent);
+}
+.oc-counts b { font-family: var(--font-display); font-weight: 600; font-size: var(--step-3); line-height: 1; letter-spacing: -0.03em; color: var(--text-primary); }
+.oc-counts span { font-size: 0.875rem; line-height: 1.4; color: var(--text-secondary); }
+
+/* ── Prints ────────────────────────────────────────────────────────────── */
+.oc-card--prints .me-snaps { height: 220px; margin-top: 4px; }
+.oc-card--prints .me-snap { width: 52%; padding: 7px 7px 26px; }
+.oc-card--prints .me-snap figcaption { left: 8px; right: 8px; bottom: 6px; font-size: 0.75rem; }
+/* The prints overlap, so only the top one is captioned. */
+.oc-card--prints .me-snap:not(:last-child) figcaption { visibility: hidden; }
+.oc-card--prints:hover .me-snap { transform: rotate(calc(var(--r) * 1.8)) translate(calc((var(--i) - 1) * 10px), calc(var(--i) * 8px - 10px)); }
+.oc-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--c);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+.oc-link:hover { border-bottom-color: var(--c); }
+
+@media (max-width: 1100px) {
+  .oc-card--cube { grid-column: span 12; }
+  .oc-card--football { grid-column: span 6; }
+  .oc-card--sport { grid-column: span 6; }
+  .oc-card--community { grid-column: span 7; }
+  .oc-card--prints { grid-column: span 5; }
+}
+@media (max-width: 720px) {
+  .oc-head { grid-template-columns: 1fr; }
+  .oc-grid > .oc-card { grid-column: span 12; min-height: 0; }
+  .oc-card--cube, .oc-card--community { flex-direction: column; align-items: stretch; }
+  .oc-cube-stage { align-self: center; }
+  .oc-card--football .oc-copy { margin-top: 110px; }
+  .oc-counts { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oc-cube, .oc-football, .oc-football__spin, .oc-bat, .oc-ball-x, .oc-ball-y, .oc-heart { animation: none; }
+}
