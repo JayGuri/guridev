@@ -1,30 +1,41 @@
-import { Inter } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import ClientWrapper from '@/components/effects/ClientWrapper';
+import { PERSON } from '@/lib/content';
 
-const inter = Inter({ subsets: ['latin'] });
+// Both are variable fonts. Under Turbopack the generated families are literally
+// "Inter" and "JetBrains Mono", so plain `font-family: 'Inter'` keeps working;
+// the CSS variables are what globals.css builds its font tokens on.
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+const mono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-jetbrains' });
+
+const title = `${PERSON.name}: ${PERSON.question}`;
+const description = `${PERSON.role}, ${PERSON.location}. ${PERSON.intro}`;
 
 export const metadata = {
-  title: 'Jay Guri — Developer, Researcher, Photographer',
-  description:
-    'Engineering student at DJ Sanghvi, Mumbai. Building AI/ML systems at IIT Bombay, shipping real products, and photographing stories the eye misses.',
-  keywords: ['Jay Guri', 'developer', 'Mumbai', 'IIT Bombay', 'photographer', 'AI ML'],
-  authors: [{ name: 'Jay Guri' }],
+  title,
+  description,
+  authors: [{ name: PERSON.fullName, url: PERSON.links.github }],
   openGraph: {
-    title: 'Jay Guri — Developer, Researcher, Photographer',
-    description:
-      'Engineering student building AI/ML systems and photographing Mumbai.',
+    title,
+    description,
     type: 'website',
+    locale: 'en_IN',
+    siteName: PERSON.name,
   },
+  twitter: { card: 'summary', title, description },
+};
+
+export const viewport = {
+  themeColor: '#080809',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-theme="dark">
+    <html lang="en" data-theme="dark" className={`${inter.variable} ${mono.variable}`}>
       <body className={inter.className}>
-        <ClientWrapper>
-          {children}
-        </ClientWrapper>
+        <ClientWrapper>{children}</ClientWrapper>
       </body>
     </html>
   );

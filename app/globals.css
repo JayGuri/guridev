@@ -1,13 +1,8 @@
-/* Tailwind v4: load via @import, then reference JS config for theme tokens */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap');
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-
-@custom-variant dark (&:is(.dark *));
 @config "../tailwind.config.mjs";
 
-/* ─── Clash Display — Self-hosted variable font ──────────────────────── */
+/* Clash Display, self-hosted. Inter and JetBrains Mono come from next/font in
+   app/layout.js (their families are literally "Inter" and "JetBrains Mono"). */
 @font-face {
   font-family: 'Clash Display';
   src: url('/fonts/ClashDisplay-Regular.woff2') format('woff2');
@@ -15,7 +10,6 @@
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
   font-family: 'Clash Display';
   src: url('/fonts/ClashDisplay-Medium.woff2') format('woff2');
@@ -23,7 +17,6 @@
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
   font-family: 'Clash Display';
   src: url('/fonts/ClashDisplay-Semibold.woff2') format('woff2');
@@ -32,101 +25,48 @@
   font-display: swap;
 }
 
-/* ─── Design tokens — light mode defaults ────────────────────────────── */
+/* ─── Tokens ─────────────────────────────────────────────────────────── */
+/* The site is dark only (<html data-theme="dark">). */
 :root {
-  --bg-base: #FAFAF7;
-  --bg-surface: #F2F0EB;
-  --bg-elevated: #EDEAE3;
-
-  --text-primary: #141412;
-  --text-secondary: #5A5855;
-  --text-tertiary: #9A9890;
-
-  --accent-dev: #5B54D6;
-  --accent-photo: #C4703A;
-
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --border-hover: rgba(0, 0, 0, 0.16);
-
-  /* Fluid vertical rhythm for sections — full 120px on desktop, tightens to
-     ~72px on phones so stacked sections don't read as half-empty. */
-  --section-pad-y: clamp(72px, 12vw, 120px);
-
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-/* ─── Design tokens — dark mode ──────────────────────────────────────── */
-
-/* Explicit dark theme (toggled via JS by setting data-theme="dark") */
-[data-theme="dark"] {
   --bg-base: #080809;
   --bg-surface: #0F0F12;
   --bg-elevated: #17171C;
 
-  /* White at reduced opacity, not grey hexes — reads as "dimmer white",
-     never muddy or low-contrast against the near-black surfaces. */
   --text-primary: #F2F0EB;
   --text-secondary: rgba(242, 240, 235, 0.78);
-  --text-tertiary: rgba(242, 240, 235, 0.56);
+  --text-tertiary: rgba(242, 240, 235, 0.6);
 
   --accent-dev: #7C6FF7;
+  --accent-dev-soft: #A99FFA; /* purple that passes 4.5:1 as text on the base */
   --accent-photo: #E8935A;
+  --signal: #28C840;
+  --danger: #FF8A7A;
 
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-hover: rgba(255, 255, 255, 0.16);
+  --rule: rgba(242, 240, 235, 0.14);
+
+  --font-display: 'Clash Display', 'Inter', system-ui, sans-serif;
+  --font-body: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Type scale */
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: clamp(1.0625rem, 0.4vw + 0.98rem, 1.25rem);
+  --step-2: clamp(1.375rem, 1.1vw + 1.1rem, 1.875rem);
+  --step-3: clamp(1.875rem, 2.6vw + 1.2rem, 3.25rem);
+  --step-4: clamp(2.75rem, 5.2vw + 1.4rem, 6rem);
+
+  /* Rhythm */
+  --section-pad-y: clamp(72px, 9vw, 128px);
+  --gutter: clamp(20px, 5vw, 72px);
+  --measure: 1680px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Honour OS preference when no explicit data-theme is set */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-base: #080809;
-    --bg-surface: #0F0F12;
-    --bg-elevated: #17171C;
-
-    --text-primary: #F2F0EB;
-    --text-secondary: rgba(242, 240, 235, 0.78);
-    --text-tertiary: rgba(242, 240, 235, 0.56);
-
-    --accent-dev: #7C6FF7;
-    --accent-photo: #E8935A;
-
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-hover: rgba(255, 255, 255, 0.16);
-  }
-}
-
-/* ─── Base reset ─────────────────────────────────────────────────────── */
+/* ─── Base ───────────────────────────────────────────────────────────── */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -134,190 +74,181 @@
 }
 
 html {
-  scroll-behavior: smooth;
-  cursor: none;
-  /* default to dark so flash of light is avoided during SSR */
   color-scheme: dark;
-}
-
-@media (pointer: coarse) {
-  html { cursor: auto; }
-}
-
-/* Restore OS cursor inside WebGL canvas so 3D interaction is clickable */
-canvas {
-  cursor: default;
+  scrollbar-gutter: stable;
+  background: var(--bg-base);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background-color: var(--bg-base);
   color: var(--text-primary);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
+  line-height: 1.6;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ─── Custom scrollbar ───────────────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 4px;
+::selection {
+  background: rgba(124, 111, 247, 0.35);
+  color: var(--text-primary);
 }
 
-::-webkit-scrollbar-track {
+:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 3px; }
+
+/* ─── Lenis (recommended CSS) ────────────────────────────────────────── */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+/* Same lock for visitors who get no Lenis smoothing. */
+html.scroll-locked {
+  overflow: hidden;
+}
+
+/* ─── Shared layout and type ─────────────────────────────────────────── */
+.section {
+  position: relative;
+  width: 100%;
+  padding: var(--section-pad-y) 0;
+  background: var(--bg-base);
+}
+
+.wrap {
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.h-section {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-4);
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+.lede {
+  font-size: var(--step-1);
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+
+.text-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+.text-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-out);
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: var(--text-primary);
+  color: var(--bg-base);
+}
+.btn-primary:hover { background: #fff; }
+.btn-ghost {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
   background: transparent;
 }
+.btn-ghost:hover {
+  border-color: var(--text-primary);
+}
+.btn[disabled] { opacity: 0.6; cursor: default; }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: var(--bg-base);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-dev);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* ─── Terminal nav padding — only when terminal is toggled open ──────── */
-/* Desktop: title bar (44) + nav bar (44) + input row (44) + status (24) = 156px */
-body.terminal-open .main-content {
-  padding-top: 156px;
-  transition: padding-top 0.3s ease;
+/* Sections focused by an in-page jump should not draw a ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
-/* Mobile: no title bar, so 44 + 44 + 24 = 112px */
-@media (max-width: 767px) {
-  body.terminal-open .main-content {
-    padding-top: 112px;
+/* ─── Reduced motion ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-}
-
-/* ─── Text selection ─────────────────────────────────────────────────── */
-::selection {
-  background: rgba(124, 111, 247, 0.25);
-  color: var(--text-primary);
-}
-
-@theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
-}
-
-/* ─── Hero typography classes (used by SplitText / DecryptedText) ──── */
-.hero-name {
-  font-family: 'Clash Display', sans-serif;
-  font-size: clamp(56px, 9vw, 112px);
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.03em;
-  line-height: 1;
-  margin-bottom: 8px;
-  display: block;
-}
-
-.hero-tagline {
-  font-family: 'Inter', sans-serif;
-  font-size: 17px;
-  color: var(--text-secondary);
-  max-width: 440px;
-  line-height: 1.6;
-  text-align: center;
-  margin-bottom: 48px;
-  display: block;
-}
-
-/* ─── Identity section — SplitText heading ───────────────────────────────── */
-.identity-heading {
-  font-family: 'Clash Display', sans-serif;
-  font-size: clamp(38px, 5.4vw, 60px);
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.025em;
-  line-height: 1.02;
-  display: block;
-}
-
-/* Applied to revealed characters inside DecryptedText on the researcher card */
-.researcher-title {
-  color: var(--text-primary);
 }

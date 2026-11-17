@@ -1,0 +1,359 @@
+/* The desk section: stage, overlay chrome and the DOM screens on the monitors.
+   The room is always dark, so overlay text is light in both themes. */
+
+.desk {
+  position: relative;
+  width: 100%;
+  background: var(--bg-base, #080809);
+}
+
+/* ─── Stage ─────────────────────────────────────────────────────────────── */
+.desk__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  background: #0a0a11;
+}
+
+.desk-mount {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.desk-mount[data-ready] { opacity: 1; }
+
+.desk-css { position: absolute; inset: 0; }
+.desk-gl  { position: absolute; inset: 0; display: block; pointer-events: none; }
+
+/* Blend the room into the page above and below, plus a soft vignette. Faded
+   out by script as the camera docks, so it never dims a screen being read. */
+.desk__fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--bg-base, #080809) 0%, transparent 20%),
+    linear-gradient(to top, var(--bg-base, #080809) 0%, transparent 22%),
+    radial-gradient(ellipse 90% 75% at 50% 50%, transparent 55%, rgba(4, 4, 8, 0.5) 100%);
+}
+
+/* ─── Intro heading ─────────────────────────────────────────────────────── */
+.desk-intro { max-width: 44rem; }
+.desk-intro__eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7C6FF7;
+  margin-bottom: 14px;
+}
+.desk-intro__title {
+  font-family: 'Clash Display', sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.desk-intro__text {
+  margin-top: 12px;
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.6;
+  max-width: 30rem;
+}
+
+.desk__stage .desk-intro {
+  position: absolute;
+  left: clamp(24px, 6vw, 104px);
+  bottom: clamp(40px, 6vh, 64px);
+  pointer-events: none;
+  will-change: opacity, transform;
+  color: #F2F0EB;
+  text-shadow: 0 2px 24px rgba(4, 4, 8, 0.9);
+}
+.desk__stage .desk-intro__text { color: rgba(242, 240, 235, 0.74); }
+
+.desk-intro__cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(242, 240, 235, 0.6);
+}
+.desk-intro__cue::after {
+  content: '';
+  width: 1px;
+  height: 26px;
+  background: linear-gradient(to bottom, #F2F0EB, transparent);
+  transform-origin: top;
+  animation: desk-cue 1.9s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+@keyframes desk-cue {
+  0%   { transform: scaleY(0); opacity: 0; }
+  35%  { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1) translateY(14px); opacity: 0; }
+}
+
+/* ─── Monitor switcher ──────────────────────────────────────────────────── */
+.desk-switch {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(13, 13, 17, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.desk-switch__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(242, 240, 235, 0.62);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+.desk-switch__item i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.55;
+  transition: opacity 0.18s ease, box-shadow 0.18s ease;
+}
+.desk-switch__item:hover { color: #F2F0EB; }
+.desk-switch__item[aria-current] {
+  color: #F2F0EB;
+  background: rgba(255, 255, 255, 0.08);
+}
+.desk-switch__item[aria-current] i,
+.desk-switch__item:hover i {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--accent);
+}
+.desk-switch__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.desk-switch__count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: rgba(242, 240, 235, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── DOM screens on the monitors (1600 x 900, placed by CSS3DRenderer) ─── */
+.desk-screen {
+  overflow: hidden;
+  background: #0b0c10;
+  color: #F2F0EB;
+  backface-visibility: hidden;
+}
+.desk-screen__content { width: 100%; height: 100%; }
+.desk-screen__shield {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+.desk-screen__shield:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: inset 0 0 0 8px var(--accent);
+}
+
+/* ─── Screensaver reels (PhotoReel.jsx) ─────────────────────────────────── */
+.desk-reel {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: #07070b;
+  transition: opacity 0.7s ease, visibility 0s linear 0s;
+}
+.desk-reel[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+}
+.desk-reel[data-hidden] .reel * { animation-play-state: paused; }
+.desk-reel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(4, 4, 8, 0.55) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px);
+}
+.desk-reel__tag {
+  position: absolute;
+  z-index: 2;
+  right: 28px;
+  bottom: 26px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(8, 8, 12, 0.62);
+  backdrop-filter: blur(8px);
+  font: 500 19px/1 'JetBrains Mono', monospace;
+  color: rgba(242, 240, 235, 0.85);
+}
+.reel figure { margin: 0; overflow: hidden; border-radius: 16px; background: #111118; }
+.reel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.reel--columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  height: 100%;
+  padding: 0 18px;
+}
+.reel-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: reel-up var(--dur) linear infinite var(--dir);
+}
+.reel-col figure { flex: none; aspect-ratio: 3 / 4; }
+@keyframes reel-up { to { transform: translateY(calc(-50% - 9px)); } }
+
+.reel--pan { position: absolute; inset: 0; }
+.reel-slide {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 !important;
+  opacity: 0;
+  animation: reel-fade calc(var(--n) * 7s) linear infinite;
+  animation-delay: calc(var(--i) * 7s - 1s);
+}
+.reel-slide img {
+  object-position: 50% 15%;
+  animation: reel-pan calc(var(--n) * 7s) linear infinite;
+  animation-delay: inherit;
+}
+.reel-slide figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 160px 64px 56px;
+  background: linear-gradient(to top, rgba(4, 4, 8, 0.82), transparent);
+  color: #F2F0EB;
+  animation: reel-cap calc(var(--n) * 7s) linear infinite;
+  animation-delay: inherit;
+}
+.reel-slide strong { font: 600 64px/1 'Clash Display', sans-serif; letter-spacing: -0.02em; }
+.reel-slide span { font: 500 22px/1.3 'Inter', sans-serif; color: #E8935A; }
+@keyframes reel-fade {
+  0%      { opacity: 0; }
+  2.5%    { opacity: 1; }
+  16.667% { opacity: 1; }
+  19.5%   { opacity: 0; }
+  100%    { opacity: 0; }
+}
+/* Captions come in after the photo and leave before it, so two never overlap. */
+@keyframes reel-cap {
+  0%, 3.5%  { opacity: 0; transform: translateY(14px); }
+  6%        { opacity: 1; transform: none; }
+  14.5%     { opacity: 1; transform: none; }
+  16%, 100% { opacity: 0; transform: none; }
+}
+@keyframes reel-pan {
+  0%      { object-position: 50% 15%; transform: scale(1.07); }
+  19.5%   { object-position: 50% 85%; transform: scale(1); }
+  100%    { object-position: 50% 85%; transform: scale(1); }
+}
+
+.reel--strip {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  height: 100%;
+}
+.reel-row {
+  display: flex;
+  gap: 24px;
+  width: max-content;
+  height: 414px;
+  animation: reel-left var(--dur) linear infinite var(--dir);
+}
+.reel-row figure { flex: none; height: 100%; aspect-ratio: 3 / 4; }
+@keyframes reel-left { to { transform: translateX(calc(-50% - 12px)); } }
+
+/* Docked: the screen is the page. The floating nav and the switcher step aside;
+   the window's own title bar has the monitor tabs and the traffic lights. */
+body.desk-docked .staggered-menu-wrapper:not([data-open]) .staggered-menu-header,
+body.desk-docked .desk-switch {
+  opacity: 0;
+  pointer-events: none;
+}
+.staggered-menu-header,
+.desk-switch { transition: opacity 0.35s ease; }
+
+/* ─── Flow (phones, reduced motion, no WebGL) ───────────────────────────── */
+.desk__flow {
+  position: relative;
+  display: grid;
+  gap: 44px;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 36px 16px 80px;
+}
+.desk__flow .desk-intro { color: var(--text-primary, #F2F0EB); }
+.desk__flow .desk-intro__text { color: var(--text-secondary, rgba(242, 240, 235, 0.74)); }
+.desk__block { min-width: 0; scroll-margin-top: 46svh; }
+
+.desk--flat .desk__flow { padding-top: var(--section-pad-y, 96px); }
+
+.desk--compact .desk__stage {
+  height: 42svh;
+  min-height: 250px;
+  z-index: 5;
+}
+.desk--compact .desk__fade,
+.desk--still .desk__fade {
+  background:
+    linear-gradient(to bottom, var(--bg-base, #080809) 0%, transparent 16%),
+    linear-gradient(to top, var(--bg-base, #080809) 0%, transparent 26%);
+}
+.desk--compact .desk-switch { bottom: 8px; }
+.desk--compact .desk-switch__item { padding: 0 10px; font-size: 12px; }
+
+.desk--still .desk__stage {
+  position: relative;
+  height: 56svh;
+  min-height: 300px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel * { animation-play-state: paused !important; }
+  .desk-mount { transition: none; }
+  .desk-intro__cue::after { animation: none; }
+}

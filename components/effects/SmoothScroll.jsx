@@ -1,33 +1,50 @@
 'use client';
 
-import Lenis from 'lenis';
 import { useEffect } from 'react';
+import Lenis from 'lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { scrollToHash } from '@/lib/scroll';
 
-// Lenis wraps native scroll with a lerp-based smooth feel.
-// We drive it manually via rAF so it integrates cleanly with
-// any GSAP/framer ScrollTrigger work added later.
+gsap.registerPlugin(ScrollTrigger);
+
+// One Lenis instance for the page, exposed as window.__lenis. It is driven by
+// the GSAP ticker and feeds ScrollTrigger, so pinned / scrubbed sections stay
+// in step with the smoothed scroll position.
 export default function SmoothScroll() {
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      smoothWheel: true,
-      lerp: 0.1,
-    });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Expose instance so modals can pause scroll without prop drilling
+    // Reduced motion keeps the instance (other code calls window.__lenis) but
+    // drops the smoothing, and programmatic scrolls jump instead of gliding.
+    const lenis = new Lenis({
+      smoothWheel: !reduce,
+      lerp: 0.1,
+      anchors: false,
+    });
+    if (reduce) {
+      const scrollTo = lenis.scrollTo.bind(lenis);
+      lenis.scrollTo = (target, options) => scrollTo(target, { ...options, immediate: true });
+    }
     window.__lenis = lenis;
 
-    let rafId;
+    lenis.on('scroll', ScrollTrigger.update);
+    const tick = (time) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
 
-    function raf(time) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-
-    rafId = requestAnimationFrame(raf);
+    // Every in-page anchor goes through Lenis.
+    const onClick = (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest?.('a[href^="#"]');
+      if (!a) return;
+      if (scrollToHash(a.getAttribute('href'))) e.preventDefault();
+    };
+    document.addEventListener('click', onClick);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      document.removeEventListener('click', onClick);
+      gsap.ticker.remove(tick);
       lenis.destroy();
       window.__lenis = null;
     };
