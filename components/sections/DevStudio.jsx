@@ -1,242 +1,367 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import dynamic from 'next/dynamic';
-import { motion, useInView } from 'framer-motion';
-import ProjectModal from '@/components/ui/ProjectModal';
-import PixelWash from '@/components/PixelWash';
-import { PROJECT_LIST } from '@/lib/projects';
+// The desk section. Decides the layout, reads scroll, and puts the three
+// screens either on the 3D monitors (portals into RoomScene's DOM screens) or
+// in normal document flow.
+//
+//   pinned   desktop: full-viewport sticky stage, scroll flies the camera
+//   compact  phones and portrait: short sticky stage on top, screens in flow
+//   still    reduced motion: one static frame of the desk, screens in flow
+//   flat     no WebGL (and the server render): screens in flow only
 
-const EASE = [0.16, 1, 0.3, 1];
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import dynamic from 'next/dynamic';
+import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT } from '@/lib/content';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
+import ExperienceScreen from '@/components/desk/screens/ExperienceScreen';
+import ProjectsScreen from '@/components/desk/screens/ProjectsScreen';
+import AboutScreen from '@/components/desk/screens/AboutScreen';
+import PhotoReel from '@/components/desk/PhotoReel';
+import WallPanel from '@/components/desk/WallPanel';
+import { DeskContext } from '@/components/desk/deskContext';
+import '@/components/desk/desk.css';
 
 const RoomScene = dynamic(() => import('@/components/effects/RoomScene'), { ssr: false });
 
-const SCREEN_META = {
-  dev:      { label: 'The Builder',    color: '#7C6FF7', cmd: 'cd --dev' },
-  aiml:     { label: 'AI / ML',        color: '#28C840', cmd: 'cd --aiml' },
-  research: { label: 'The Researcher', color: '#E8935A', cmd: 'cd --research' },
-};
+const SCREEN_COMPONENTS = { experience: ExperienceScreen, projects: ProjectsScreen, about: AboutScreen };
+const COUNTS = [EXPERIENCE.length, PROJECTS.length, ABOUT.length];
+const TL = buildTimeline(COUNTS);
+const IDLE = { w: [0, 0, 0], lift: 0 };
+const NO_ITEMS = [0, 0, 0];
+const REELS = ['columns', 'pan', 'strip'];
 
-function TerminalHeader() {
-  const ref    = useRef(null);
-  const inView = useInView(ref, { once: true, amount: 0.35 });
-  const [step, setStep] = useState(0);
+// ─── Layout: which of the four modes fits this device ────────────────────────
+let webglOk;
+function hasWebGL() {
+  if (webglOk === undefined) {
+    try { webglOk = !!document.createElement('canvas').getContext('webgl2'); } catch { webglOk = false; }
+  }
+  return webglOk;
+}
+function subscribeLayout(cb) {
+  window.addEventListener('resize', cb);
+  return () => window.removeEventListener('resize', cb);
+}
+function getLayout() {
+  if (!hasWebGL()) return 'flat';
+  const w = window.innerWidth, h = window.innerHeight;
+  return w >= 900 && w / h >= 1.2 ? 'pinned' : 'compact';
+}
+const getServerLayout = () => 'flat';
 
-  useEffect(() => {
-    if (!inView) return;
-    const ts = [
-      setTimeout(() => setStep(1), 100),
-      setTimeout(() => setStep(2), 480),
-      setTimeout(() => setStep(3), 700),
-      setTimeout(() => setStep(4), 900),
-      setTimeout(() => setStep(5), 1100),
-      setTimeout(() => setStep(6), 1280),
-      setTimeout(() => setStep(7), 1460),
-    ];
-    return () => ts.forEach(clearTimeout);
-  }, [inView]);
+function scrollPageTo(y, duration) {
+  if (window.__lenis) window.__lenis.scrollTo(y, { duration });
+  else window.scrollTo({ top: y, behavior: 'smooth' });
+}
 
-  const mono = { fontFamily: 'JetBrains Mono, monospace', fontSize: '13px', lineHeight: 1.85, whiteSpace: 'pre' };
-  const Line = ({ show, children }) =>
-    show ? <motion.div initial={{ opacity: 0, x: -5 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2, ease: EASE }} style={mono}>{children}</motion.div> : null;
-
+function Intro({ innerRef, pinned }) {
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 16 }}
-      animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.48, ease: EASE }}
-      style={{ background: '#0d1117', border: '1px solid #30363d', borderRadius: '12px', padding: '18px 22px', marginBottom: '28px', maxWidth: 'min(560px, 100%)', overflowX: 'auto' }}
-    >
-      <div style={{ display: 'flex', gap: '7px', marginBottom: '14px' }}>
-        {['#FF5F57', '#FEBC2E', '#28C840'].map((c) => <div key={c} style={{ width: '11px', height: '11px', borderRadius: '50%', background: c }} />)}
-      </div>
-      <Line show={step >= 1}><span style={{ color: '#28C840' }}>visitor@portfolio</span><span style={{ color: '#7d8590' }}>:</span><span style={{ color: '#ffa657' }}>~/work</span><span style={{ color: '#e6edf3' }}> ❯ ls ./projects</span></Line>
-      {step >= 2 && <div style={{ height: '4px' }} />}
-      <Line show={step >= 2}><span style={{ color: '#7d8590' }}>4 projects · 3 screens · click a monitor to open one</span></Line>
-      {step >= 2 && <div style={{ height: '4px' }} />}
-      <Line show={step >= 3}><span style={{ color: '#79c0ff' }}>01 · CLIfolio                </span><span style={{ color: '#7C6FF7' }}>[dev]</span></Line>
-      <Line show={step >= 4}><span style={{ color: '#79c0ff' }}>02 · ARFL Platform           </span><span style={{ color: '#7C6FF7' }}>[dev · aiml]</span></Line>
-      <Line show={step >= 5}><span style={{ color: '#79c0ff' }}>03 · Multi-Hazard EWS        </span><span style={{ color: '#E8935A' }}>[research]</span></Line>
-      <Line show={step >= 6}><span style={{ color: '#79c0ff' }}>04 · EEG/EMG Detection       </span><span style={{ color: '#28C840' }}>[aiml · research]</span></Line>
-      {step >= 7 && <div style={{ height: '4px' }} />}
-      {step >= 7 && (
-        <motion.div initial={{ opacity: 0, x: -5 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }} style={{ ...mono, display: 'flex', alignItems: 'center', gap: '3px' }}>
-          <span style={{ color: '#28C840' }}>visitor@portfolio</span><span style={{ color: '#7d8590' }}>:</span><span style={{ color: '#ffa657' }}>~/work</span><span style={{ color: '#e6edf3' }}> ❯ </span>
-          <span style={{ display: 'inline-block', width: '8px', height: '15px', background: '#28C840', borderRadius: '1px', animation: 'th-blink 1s step-end infinite', verticalAlign: 'middle' }} />
-        </motion.div>
-      )}
-    </motion.div>
+    <div className="desk-intro" ref={innerRef}>
+      <h2 className="desk-intro__title" id="desk-title">This is where the work lives.</h2>
+      <p className="desk-intro__text">
+        {pinned
+          ? 'Three monitors: experience, projects and a bit about me. Keep scrolling to sit down at each one, or click the things on the wall.'
+          : 'Experience, projects and a bit about me, one screen each.'}
+      </p>
+      {pinned && <span className="desk-intro__cue" aria-hidden="true">Scroll</span>}
+    </div>
+  );
+}
+
+function Switcher({ active, items, showCount, onJump }) {
+  return (
+    <nav className="desk-switch" aria-label="Desk monitors">
+      {SCREEN_ORDER.map((id, i) => (
+        <button
+          key={id}
+          type="button"
+          className="desk-switch__item"
+          style={{ '--accent': SCREENS[id].color }}
+          aria-current={active === i ? 'true' : undefined}
+          onClick={() => onJump(i)}
+        >
+          <i aria-hidden="true" />
+          {SCREENS[id].title}
+          {showCount && active === i && (
+            <span className="desk-switch__count">{items[i] + 1} / {COUNTS[i]}</span>
+          )}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+const WALL_NAMES = { united: 'Manchester United', cube: 'The cube', quote: 'The question' };
+
+// A small caption at the foot of the stage that says what the wall will do.
+function WallHint({ wall }) {
+  let text = null;
+  if (wall.open) text = null;
+  else if (wall.focus) {
+    text = wall.focus === 'quote'
+      ? 'Esc or click anywhere to step back'
+      : 'Click it again for more. Esc to step back';
+  } else if (wall.hover) text = `${WALL_NAMES[wall.hover]}. Click to look closer`;
+  return (
+    <p className="desk-wallhint" data-show={text ? true : undefined} aria-live="polite">
+      {text}
+    </p>
   );
 }
 
 export default function DevStudio() {
-  const [activeScreen,    setActiveScreen]    = useState(null);
-  const [isZoomedIn,      setIsZoomedIn]      = useState(false);
-  const [selectedProject, setSelectedProject] = useState(null);
+  const layout  = useSyncExternalStore(subscribeLayout, getLayout, getServerLayout);
+  const reduced = useReducedMotion();
+  const [failed, setFailed] = useState(false);
+  const mode = failed || layout === 'flat' ? 'flat' : reduced ? 'still' : layout;
+  const pinned = mode === 'pinned';
+
+  const sectionRef = useRef(null);
+  const stageRef   = useRef(null);
+  const introRef   = useRef(null);
+  const fadeRef    = useRef(null);
+  const blockRefs  = useRef([]);
+  const frameRef   = useRef(null);
+
+  const [screenEls, setScreenEls] = useState(null);   // DOM screens handed up by RoomScene
+  const [active, setActive]       = useState(-1);     // monitor the visitor is at
+  const [scrollItems, setScrollItems] = useState(NO_ITEMS); // pinned: driven by scroll
+  const [flowItems, setFlowItems]     = useState(NO_ITEMS); // flow: driven by clicks
+
+  const onFail = useCallback(() => setFailed(true), []);
+
+  // The wall: hover names a thing, a click flies to it, a second click opens
+  // its panel (RoomScene reports all three through onWall).
+  const [wall, setWall] = useState({ hover: null, focus: null, open: null });
+  const onWall = useCallback(({ type, id }) => {
+    setWall((w) => {
+      if (type === 'hover') return w.hover === id ? w : { ...w, hover: id };
+      if (type === 'focus') return { hover: w.hover, focus: id, open: null };
+      if (type === 'open') return { ...w, open: id };
+      return { hover: null, focus: null, open: null };
+    });
+  }, []);
+  useEffect(() => {
+    document.body.classList.toggle('desk-wall', Boolean(wall.focus));
+    return () => document.body.classList.remove('desk-wall');
+  }, [wall.focus]);
+  const closeWall = useCallback(() => {
+    setWall({ hover: null, focus: null, open: null });
+    window.dispatchEvent(new Event('desk:wall-release'));
+  }, []);
+  const screenElsRef = useRef(null);
+  useEffect(() => { screenElsRef.current = screenEls; }, [screenEls]);
+
+  // The scene calls frameRef.current() once per rendered frame. It reads one
+  // rect (three in compact), and only touches React state when the monitor or
+  // item actually changes.
+  useEffect(() => {
+    if (mode === 'pinned') {
+      let lastKey = '';
+      let lastIntro = -1, lastFade = -1, lastDocked = false, lastFocus = -2;
+      frameRef.current = () => {
+        const sec = sectionRef.current;
+        if (!sec) return IDLE;
+        const r = sec.getBoundingClientRect();
+        const span = r.height - window.innerHeight;
+        const s = sample(TL, span > 0 ? (-r.top / span) * TL.total : 0);
+
+        const key = `${s.active}|${s.items.join()}`;
+        if (key !== lastKey) {
+          lastKey = key;
+          setActive(s.active);
+          setScrollItems(s.items);
+        }
+        if (Math.abs(s.intro - lastIntro) > 0.004 && introRef.current) {
+          lastIntro = s.intro;
+          introRef.current.style.opacity = s.intro;
+          introRef.current.style.transform = `translate3d(0, ${(1 - s.intro) * -24}px, 0)`;
+        }
+        // The CSS 3D layer does not depth-sort reliably, so while one monitor
+        // fills the view the other two DOM screens are hidden outright.
+        const focus = s.w.findIndex((v) => v > 0.6);
+        const els = screenElsRef.current;
+        if (els && focus !== lastFocus) {
+          lastFocus = focus;
+          SCREEN_ORDER.forEach((id, i) => {
+            els[id].style.visibility = focus >= 0 && i !== focus ? 'hidden' : '';
+          });
+        }
+        const docked = Math.max(s.w[0], s.w[1], s.w[2]) > 0.9;
+        if (docked !== lastDocked) {
+          lastDocked = docked;
+          document.body.classList.toggle('desk-docked', docked);
+        }
+        const fade = 1 - Math.min(1, s.w[0] + s.w[1] + s.w[2]);
+        if (Math.abs(fade - lastFade) > 0.004 && fadeRef.current) {
+          lastFade = fade;
+          fadeRef.current.style.opacity = fade;
+        }
+        return s;
+      };
+    } else if (mode === 'compact') {
+      let last = -2;
+      let out = IDLE;
+      frameRef.current = () => {
+        const stage = stageRef.current;
+        if (!stage) return IDLE;
+        // The monitor shown is the one whose block crosses a line a little
+        // below the sticky stage.
+        const stageH = stage.clientHeight;
+        const line = stageH + (window.innerHeight - stageH) * 0.3;
+        let now = -1;
+        blockRefs.current.forEach((el, i) => {
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          if (r.top <= line && r.bottom > line) now = i;
+        });
+        if (now !== last) {
+          last = now;
+          out = { w: COUNTS.map((_, i) => (i === now ? 1 : 0)), lift: 0 };
+          setActive(now);
+        }
+        return out;
+      };
+    } else {
+      frameRef.current = null;
+    }
+    return () => {
+      frameRef.current = null;
+      document.body.classList.remove('desk-docked');
+    };
+  }, [mode]);
+
+  const jumpPinned = useCallback((screen, item, quick) => {
+    const sec = sectionRef.current;
+    if (!sec) return;
+    const r = sec.getBoundingClientRect();
+    const y = window.scrollY + r.top + (unitsFor(TL, screen, item) / TL.total) * (r.height - window.innerHeight);
+    scrollPageTo(y, quick ? 0.7 : 1.4);
+  }, []);
+
+  const jumpFlow = useCallback((screen) => {
+    const el = blockRefs.current[screen];
+    if (!el) return;
+    const stageH = stageRef.current && getComputedStyle(stageRef.current).position === 'sticky'
+      ? stageRef.current.clientHeight : 0;
+    scrollPageTo(window.scrollY + el.getBoundingClientRect().top - stageH - 12, 1.1);
+  }, []);
+
+  // Back to the overview: the hold before the camera first moves.
+  const exitPinned = useCallback(() => {
+    const sec = sectionRef.current;
+    if (!sec) return;
+    const r = sec.getBoundingClientRect();
+    const y = window.scrollY + r.top + ((TL.segs[0].end * 0.5) / TL.total) * (r.height - window.innerHeight);
+    scrollPageTo(y, 1.4);
+  }, []);
 
   useEffect(() => {
-    if (!activeScreen) { setIsZoomedIn(false); return; }
-    const t = setTimeout(() => setIsZoomedIn(true), 920);
-    return () => clearTimeout(t);
-  }, [activeScreen]);
+    if (!pinned) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('desk-docked') && !e.defaultPrevented) exitPinned();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pinned, exitPinned]);
 
-  // ── FIXED: no setIsZoomedIn(false) when switching between screens.
-  //    Camera lerps directly from A → B without touching the overview position.
-  const handleScreenClick = (id) => {
-    if (activeScreen === id) return;
-    setActiveScreen(id);
-  };
+  // The console's `cd projects` and friends.
+  useEffect(() => {
+    const onGoto = (e) => {
+      const i = e.detail?.index ?? 0;
+      if (pinned) jumpPinned(i, 0);
+      else jumpFlow(i);
+    };
+    window.addEventListener('desk:goto', onGoto);
+    return () => window.removeEventListener('desk:goto', onGoto);
+  }, [pinned, jumpPinned, jumpFlow]);
 
-  const handleBack = () => {
-    setIsZoomedIn(false);
-    setActiveScreen(null);
-  };
+  const deskApi = useMemo(() => SCREEN_ORDER.map((_, i) => ({
+    index: i,
+    exit: exitPinned,
+    jump: (n) => jumpPinned(n, 0),
+  })), [exitPinned, jumpPinned]);
 
-  const sl = activeScreen ? SCREEN_META[activeScreen] : null;
+  const onJump = (i) => (pinned ? jumpPinned(i, active === i ? scrollItems[i] : 0) : jumpFlow(i));
+
+  const stage = mode !== 'flat' && (
+    <div className="desk__stage" ref={stageRef}>
+      {mode !== 'still' && (
+        <Switcher active={active} items={scrollItems} showCount={pinned} onJump={onJump} />
+      )}
+      <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />
+      <div className="desk__fade" ref={fadeRef} aria-hidden="true" />
+      {pinned && <Intro innerRef={introRef} pinned />}
+      <WallHint wall={wall} />
+      <WallPanel id={wall.open} onClose={closeWall} />
+    </div>
+  );
 
   return (
-    <section id="work" style={{ background: 'var(--bg-base, #03040a)', padding: 'var(--section-pad-y) 24px', width: '100%' }}>
-      <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
+    <section
+      id="desk"
+      ref={sectionRef}
+      className={`desk desk--${mode}`}
+      aria-labelledby="desk-title"
+      style={pinned ? { height: `calc(${(TL.total + 1).toFixed(2)} * 100svh)` } : undefined}
+    >
+      {stage}
 
-        <motion.p
-          initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.44, ease: EASE }}
-          style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#3d444d', marginBottom: '22px' }}
-        >
-          · work · interactive ·
-        </motion.p>
+      {!pinned && (
+        <div className="desk__flow">
+          <Intro />
+          {SCREEN_ORDER.map((id, i) => {
+            const Screen = SCREEN_COMPONENTS[id];
+            return (
+              <div key={id} className="desk__block" ref={(el) => { blockRefs.current[i] = el; }}>
+                <Screen
+                  variant="flow"
+                  activeIndex={flowItems[i]}
+                  onSelect={(n) => setFlowItems((prev) => prev.map((v, k) => (k === i ? n : v)))}
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-        <TerminalHeader />
-
-        {/* Non-WebGL / small-screen fallback — plain project cards over a cheap
-            pixel shimmer. The 3D room below is hidden under 900px (heavy on
-            mobile GPUs). */}
-        <div className="devstudio-2d">
-          <PixelWash color="#7C6FF7" cell={7} density={0.5} style={{ opacity: 0.4 }} />
-          <div className="ds-grid">
-            {PROJECT_LIST.map((p) => (
+      {/* The same screens on the 3D monitors. Only the docked one is live;
+          the rest are inert and covered by a click target that flies to them. */}
+      {mode !== 'flat' && screenEls && SCREEN_ORDER.map((id, i) => {
+        const Screen = SCREEN_COMPONENTS[id];
+        const live = pinned && active === i;
+        const items = pinned ? scrollItems : flowItems;
+        // Overview: every monitor plays its photo reel. The one you sit at
+        // fades the reel away to show its app (compact: the one being read).
+        const showApp = pinned ? live : active === i;
+        return createPortal(
+          <>
+            <div className="desk-screen__content" inert={!live} aria-hidden={live ? undefined : 'true'}>
+              <DeskContext.Provider value={pinned ? deskApi[i] : null}>
+                <Screen
+                  variant="monitor"
+                  activeIndex={items[i]}
+                  onSelect={(n) => jumpPinned(i, n, true)}
+                />
+              </DeskContext.Provider>
+            </div>
+            <PhotoReel kind={REELS[i]} hidden={showApp} />
+            {!live && (
               <button
-                key={p.name}
-                className="ds-card"
-                style={{ '--ds-c': p.color }}
-                onClick={() => setSelectedProject({ ...p })}
-              >
-                <span className="ds-card-cat">{SCREEN_META[p.category]?.label ?? p.category}</span>
-                <span className="ds-card-name">{p.name}</span>
-                <span className="ds-card-tech">{p.tech}</span>
-                <span className="ds-card-desc">{p.desc}</span>
-                <span className="ds-card-open">open ›</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="devstudio-3d" style={{ position: 'relative', width: '100%' }}>
-          <div style={{ width: '100%', height: 'clamp(500px, 68vh, 720px)', borderRadius: '20px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.05)', position: 'relative', background: '#03040a' }}>
-
-            <RoomScene activeScreen={activeScreen} isZoomedIn={isZoomedIn} onScreenClick={handleScreenClick} onOpenProject={(p) => setSelectedProject(p)} />
-
-            {/* Vignette */}
-            <div style={{ position: 'absolute', inset: 0, zIndex: 2, pointerEvents: 'none', background: 'radial-gradient(ellipse 88% 66% at 50% 50%, transparent 48%, rgba(0,0,0,0.34) 100%)' }} />
-            {/* Scanlines */}
-            <div style={{ position: 'absolute', inset: 0, zIndex: 2, pointerEvents: 'none', backgroundImage: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.012) 0px, rgba(0,0,0,0.012) 1px, transparent 1px, transparent 3px)' }} />
-
-            {/* Back button */}
-            {activeScreen && (
-              <motion.button key="back" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.26, ease: EASE }}
-                onClick={handleBack}
-                style={{ position: 'absolute', top: '14px', left: '14px', zIndex: 10, background: 'rgba(5,6,12,0.88)', backdropFilter: 'blur(16px)', border: `1px solid ${sl?.color ?? '#555'}30`, borderRadius: '10px', padding: '8px 18px', display: 'flex', alignItems: 'center', gap: '7px', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: sl?.color ?? '#aaa', cursor: 'pointer', letterSpacing: '0.04em', transition: 'background 0.15s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(14,16,28,0.94)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(5,6,12,0.88)'; }}
-              >
-                ← overview
-              </motion.button>
+                type="button"
+                className="desk-screen__shield"
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={() => (pinned ? jumpPinned(i, 0) : jumpFlow(i))}
+              />
             )}
-
-            {/* Screen label */}
-            {isZoomedIn && sl && (
-              <motion.div key="label" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26, ease: EASE }}
-                style={{ position: 'absolute', top: '14px', right: '14px', zIndex: 10, background: 'rgba(5,6,12,0.88)', backdropFilter: 'blur(16px)', border: `1px solid ${sl.color}30`, borderRadius: '10px', padding: '6px 14px', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: sl.color, pointerEvents: 'none' }}
-              >
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: sl.color, animation: 'pulse-dot 2s ease-in-out infinite' }} />
-                {sl.label}
-              </motion.div>
-            )}
-
-            {/* Hints */}
-            {!activeScreen && (
-              <motion.div key="hint-ov" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }}
-                style={{ position: 'absolute', bottom: '14px', right: '14px', zIndex: 4, background: 'rgba(5,6,12,0.78)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', padding: '5px 12px', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: '#7d8590', pointerEvents: 'none' }}
-              >
-                click a monitor to explore →
-              </motion.div>
-            )}
-            {isZoomedIn && (
-              <motion.div key="hint-zo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.5 } }}
-                style={{ position: 'absolute', bottom: '14px', right: '14px', zIndex: 4, background: 'rgba(5,6,12,0.78)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', padding: '5px 12px', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: '#7d8590', pointerEvents: 'none' }}
-              >
-                click a project name →
-              </motion.div>
-            )}
-
-            <div style={{ position: 'absolute', bottom: '14px', left: '14px', zIndex: 4, background: 'rgba(5,6,12,0.78)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', padding: '5px 12px', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: '#3d444d', pointerEvents: 'none' }}>
-              three.js · interactive
-            </div>
-          </div>
-
-          {/* Screen selector pills */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.44, delay: 0.18, ease: EASE }}
-            style={{ display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap', alignItems: 'center' }}
-          >
-            {Object.entries(SCREEN_META).map(([id, meta]) => {
-              const isActive = activeScreen === id;
-              return (
-                <button key={id} onClick={() => isActive ? handleBack() : handleScreenClick(id)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '7px', background: isActive ? `${meta.color}14` : 'rgba(20,24,32,0.6)', border: `1px solid ${isActive ? meta.color + '42' : '#30363d'}`, borderRadius: '8px', padding: '7px 14px', fontFamily: 'JetBrains Mono, monospace', fontSize: '12px', color: isActive ? meta.color : '#7d8590', cursor: 'pointer', transition: 'all 0.16s ease' }}
-                  onMouseEnter={(e) => { if (!isActive) { e.currentTarget.style.background = `${meta.color}0c`; e.currentTarget.style.borderColor = `${meta.color}30`; e.currentTarget.style.color = meta.color; } }}
-                  onMouseLeave={(e) => { if (!isActive) { e.currentTarget.style.background = 'rgba(20,24,32,0.6)'; e.currentTarget.style.borderColor = '#30363d'; e.currentTarget.style.color = '#7d8590'; } }}
-                >
-                  {isActive && <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: meta.color, flexShrink: 0, animation: 'pulse-dot 2s ease-in-out infinite' }} />}
-                  <span style={{ opacity: 0.45 }}>$</span>{meta.cmd}
-                </button>
-              );
-            })}
-            <div style={{ marginLeft: 'auto', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: '#3d444d', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              {activeScreen ? <><span style={{ color: SCREEN_META[activeScreen]?.color }}>■</span> zoomed · click screen to interact</> : '3 monitors · click to explore'}
-            </div>
-          </motion.div>
-        </div>
-      </div>
-
-      {selectedProject && <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />}
-
-      <style>{`
-        @keyframes th-blink  { 0%,100%{opacity:1} 50%{opacity:0} }
-        @keyframes pulse-dot { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:0.55; transform:scale(0.75)} }
-
-        .devstudio-2d { display: none; position: relative; overflow: hidden; border-radius: 20px; }
-        @media (max-width: 900px) {
-          .devstudio-3d { display: none !important; }
-          .devstudio-2d { display: block; }
-        }
-        .ds-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-        @media (max-width: 560px) { .ds-grid { grid-template-columns: 1fr; } }
-        .ds-card {
-          display: flex; flex-direction: column; gap: 7px;
-          text-align: left; width: 100%; cursor: pointer;
-          background: rgba(20,24,32,0.6); border: 1px solid #30363d;
-          border-radius: 16px; padding: 22px;
-          transition: border-color 0.16s ease, transform 0.16s ease;
-        }
-        .ds-card:hover { border-color: var(--ds-c); transform: translateY(-2px); }
-        .ds-card-cat  { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-c); }
-        .ds-card-name { font-family: 'Clash Display', sans-serif; font-size: 18px; font-weight: 600; color: #eaf1fb; }
-        .ds-card-tech { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #ffa657; }
-        .ds-card-desc { font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.6; color: #c9d1d9; }
-        .ds-card-open { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ds-c); margin-top: 2px; }
-      `}</style>
+          </>,
+          screenEls[id],
+          id,
+        );
+      })}
     </section>
   );
 }
