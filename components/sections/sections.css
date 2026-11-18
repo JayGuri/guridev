@@ -151,21 +151,35 @@
   height: clamp(480px, 74vh, 720px);
   background: none;
 }
-.photo-stage .infinite-menu__title {
+/* The sphere's own captions sat beside the front tile, where the neighbouring
+   tiles pass. The caption lives under the stage instead (.photo-label). */
+.photo-stage .infinite-menu__title,
+.photo-stage .infinite-menu__description { display: none; }
+.photo-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 24px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.photo-label__title {
   font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 115%;
+  font-size: var(--step-2);
+  letter-spacing: -0.015em;
+  line-height: 1.1;
 }
-.photo-stage .infinite-menu__description {
-  color: var(--text-primary);
-  opacity: 0.8;
-}
+.photo-label__meta { grid-column: 1; font-size: 0.875rem; color: var(--accent-text); white-space: pre-wrap; }
+.photo-label__count { grid-column: 2; grid-row: 1; font-size: 0.875rem; color: var(--text-tertiary); }
 .photo-hint {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px 32px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
+  margin-top: 12px;
   font-size: 0.9375rem;
   color: var(--text-tertiary);
 }
@@ -217,7 +231,7 @@
   font-size: 0.875rem;
   color: var(--text-tertiary);
 }
-.photo-card:hover .photo-card-title { color: var(--accent-photo); }
+.photo-card:hover .photo-card-title { color: var(--accent-text); }
 
 /* Lightbox */
 .lb {

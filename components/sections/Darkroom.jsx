@@ -10,7 +10,7 @@ import './sections.css';
 
 const InfiniteMenu = dynamic(() => import('@/components/ui/InfiniteMenu'), { ssr: false });
 
-const ACCENT = '#E8935A';
+const ACCENT = '#FF6A2B';
 const NO_SPHERE = '(max-width: 640px), (prefers-reduced-motion: reduce)';
 
 function exifLine(p) {
@@ -74,6 +74,10 @@ export default function Darkroom() {
     [],
   );
   const openFromSphere = useCallback((_, index) => setOpen({ list: 'all', index }), []);
+  // The photograph in front of the sphere, captioned below it like a print label.
+  const [front, setFront] = useState(0);
+  const onFront = useCallback((_, index) => setFront(index), []);
+  const shown = PHOTOS[front] ?? PHOTOS[0];
 
   const about = OFFCLOCK.items.find((i) => i.id === 'photo');
 
@@ -107,14 +111,17 @@ export default function Darkroom() {
                 theme="dark"
                 accentColor={ACCENT}
                 onItemClick={openFromSphere}
+                onActiveChange={onFront}
               />
             )}
           </div>
           <div className="wrap">
-            <p className="photo-hint">
-              <span>Drag to turn the sphere. Click the photograph in front to open it.</span>
-              <span>{PHOTOS.length} photographs</span>
-            </p>
+            <div className="photo-label" aria-live="polite">
+              <p className="photo-label__title">{shown.title}</p>
+              <p className="photo-label__meta readout">{[shown.place, exifLine(shown)].filter(Boolean).join('  ')}</p>
+              <p className="photo-label__count readout">{front + 1} of {PHOTOS.length}</p>
+            </div>
+            <p className="photo-hint">Drag to turn the sphere. Click the photograph in front to open it.</p>
           </div>
         </>
       )}
