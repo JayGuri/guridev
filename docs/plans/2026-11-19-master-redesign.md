@@ -4,6 +4,19 @@ Written 2026-11-19 after a full audit of the live site at 1440x900. Supersedes `
 
 **Goal:** make the site look designed for Jay, not generated. That means one visual system, real assets instead of hand-drawn ones, and no layout defects.
 
+## Decisions (Jay, 2026-11-19)
+
+- **Dark theme:** B and C merged into a "lab notebook at night".
+  - Graphite `#12100E`, paper ink `#EEE8DE`, signal orange `#FF6A2B`.
+  - United red is used only on United things.
+  - Mona Sans and Geist Mono. Geist replaces Monaspace, whose static files are about 200 KB each.
+- **The devil stays exactly as it is.**
+- **The desk:**
+  - It is in three zones.
+  - Every object on it can be clicked. A click gives one line about Jay, never a fact panel; only the devil and the cube poster keep fact panels.
+  - The mug is black coffee, with a white Monster beside it.
+- **Photos:** Jay's own photos are in `public/photos/me/`. The CubePalm screenshot was captured from the live site.
+
 ## How the work runs
 
 One agent, top to bottom. There are no parallel agents. Each section goes through this loop:
