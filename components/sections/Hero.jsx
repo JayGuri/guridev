@@ -1,37 +1,26 @@
 import HeroField from '@/components/effects/HeroField';
+import HeroName from '@/components/sections/HeroName';
 import { PERSON } from '@/lib/content';
 import './sections.css';
 
 // The load animation is one CSS sequence (see .hero-* in sections.css): the
 // name rises letter by letter, then everything else settles in together. The
-// text is complete in the server-rendered HTML; only the dot field needs JS.
+// text is complete in the server-rendered HTML; only the contour map and the
+// name's response to the cursor need JS.
 export default function Hero() {
-  const letters = Array.from(PERSON.name);
-
   return (
     <section id="hero" className="hero">
       <div className="hero-bg" aria-hidden="true">
-        <div className="hero-glow" />
-        <div className="hero-orb hero-orb--a" />
-        <div className="hero-orb hero-orb--b" />
         <HeroField className="hero-field" />
       </div>
 
       <div className="wrap hero-inner">
         <p className="hero-meta hero-late">
           <span>{PERSON.role}</span>
-          <span>{PERSON.location}</span>
+          <span className="readout">Mumbai 19.07° N, 72.88° E</span>
         </p>
 
-        <h1 className="hero-name" aria-label={PERSON.name}>
-          {letters.map((ch, i) => (
-            <span key={i} className="hero-letter-mask" aria-hidden="true">
-              <span className="hero-letter" style={{ '--i': i }}>
-                {ch === ' ' ? ' ' : ch}
-              </span>
-            </span>
-          ))}
-        </h1>
+        <HeroName name={PERSON.name} />
 
         <div className="hero-lower hero-late">
           <p className="hero-question">
