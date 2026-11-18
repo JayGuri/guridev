@@ -6,9 +6,7 @@ import { Frame, Rail, Panel, Figure, Stack, clamp } from './shared';
 
 // Left monitor: a log viewer with two tabs, internships and leadership. Scroll
 // still steps through every entry in order; the tab follows the entry shown, and
-// picking a tab jumps to its first entry.
-const GROUP_COLOR = { work: '#28C840', lead: '#F4C430' };
-
+// picking a tab jumps to its first entry. Numbers live only in the right column.
 export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0, onSelect }) {
   const uid = useId();
   const i = clamp(activeIndex, EXPERIENCE.length);
@@ -18,7 +16,7 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
 
   return (
     <Frame id="experience" variant={variant}>
-      <div className="xp-side-col" style={{ '--grp': GROUP_COLOR[e.group] }}>
+      <div className="xp-side-col">
         <div className="xp-groups" role="group" aria-label="Kind of experience">
           {EXPERIENCE_GROUPS.map((g) => {
             const first = EXPERIENCE.findIndex((x) => x.group === g.id);
@@ -28,7 +26,6 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
                 key={g.id}
                 type="button"
                 className="xp-group"
-                style={{ '--grp': GROUP_COLOR[g.id] }}
                 aria-pressed={g.id === e.group}
                 onClick={() => g.id !== e.group && onSelect?.(first)}
               >
@@ -48,16 +45,14 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
           className="xp-rail"
           render={(x) => (
             <>
-              <span className="xp-rail__kind">{x.kind}</span>
               <span className="xp-rail__org">{x.org}</span>
               <span className="xp-rail__role">{x.role}</span>
               <span className="xp-rail__period">{x.period}</span>
-              <span className="xp-rail__teaser">{x.stats[0].value} <small>{x.stats[0].label}</small></span>
             </>
           )}
         />
       </div>
-      <Panel key={e.id} uid={uid} active={local} className="xp-panel" style={{ '--grp': GROUP_COLOR[e.group] }}>
+      <Panel key={e.id} uid={uid} active={local} className="xp-panel">
         <div className="xp-main">
           <header className="xp-head">
             <p className="xp-role">{e.role}</p>
@@ -74,13 +69,17 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
           </ul>
           {e.status && (
             <p className="xp-status">
-              <span className="xp-status__key">{e.group === 'lead' ? 'award' : 'status'}</span>
+              <span className="xp-status__key">{e.group === 'lead' ? 'Award' : 'Status'}</span>
               <span>{e.status}</span>
             </p>
           )}
         </div>
         <aside className="xp-side">
-          <ul className="xp-stats">
+          {e.photo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="xp-photo" src={e.photo.src} alt={e.photo.alt} loading="lazy" />
+          )}
+          <ul className="xp-stats" data-photo={e.photo ? true : undefined}>
             {e.stats.map((s) => <Figure key={s.label} {...s} />)}
           </ul>
           <Stack items={e.stack} />

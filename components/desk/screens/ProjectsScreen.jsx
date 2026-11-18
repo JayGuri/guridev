@@ -3,9 +3,10 @@
 import { useId } from 'react';
 import { PROJECTS } from '@/lib/content';
 import { Frame, Rail, Panel, Figure, Stack, clamp } from './shared';
-import Motif from './motifs';
 
-// Centre monitor: an editor. Explorer sidebar of the six projects, main pane, numbers docked below.
+// Centre monitor: an editor. Explorer sidebar of the six projects, main pane,
+// numbers docked below. A project shows a real screenshot when there is one,
+// never a drawing standing in for it.
 export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, onSelect }) {
   const uid = useId();
   const i = clamp(activeIndex, PROJECTS.length);
@@ -49,8 +50,11 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
             )}
             {p.note && <p className="pj-note">{p.note}</p>}
           </div>
-          <div className="pj-aside">
-            <Motif id={p.id} />
+          <div className="pj-aside" data-shot={p.shot ? true : undefined}>
+            {p.shot && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="pj-shot" src={p.shot.src} alt={p.shot.alt} loading="lazy" />
+            )}
             <Stack items={p.stack} />
           </div>
         </div>

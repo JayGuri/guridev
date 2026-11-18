@@ -26,7 +26,6 @@ export function Frame({ id, variant, children }) {
   return (
     <section
       className={`scr scr--${variant === 'flow' ? 'flow' : 'monitor'} scr--${id}`}
-      style={{ '--accent': s.color }}
       aria-label={s.title}
     >
       <header className="scr-bar">
@@ -46,7 +45,6 @@ export function Frame({ id, variant, children }) {
                 key={sid}
                 type="button"
                 className="scr-wintab"
-                style={{ '--tab': SCREENS[sid].color }}
                 aria-current={sid === id ? 'page' : undefined}
                 onClick={() => sid !== id && desk.jump(i)}
               >

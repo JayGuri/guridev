@@ -3,14 +3,14 @@
    .scr--flow is the same markup as responsive document flow (container queries). */
 
 .scr {
-  --bg: #0b0c12;
-  --text: #f2f0eb;
-  --soft: #d2d0cc;
-  --dim: #a3a2ab;
-  --line: rgba(242, 240, 235, 0.11);
-  --tint: color-mix(in srgb, var(--accent) 14%, transparent);
-  --display: 'Clash Display', 'Inter', sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --bg: #15120f;
+  --text: #eee8de;
+  --soft: #d4cdc2;
+  --dim: #a59d92;
+  --line: rgba(238, 232, 222, 0.11);
+  --tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --display: var(--font-display);
+  --mono: var(--font-mono);
 
   position: relative;
   isolation: isolate;
@@ -18,9 +18,7 @@
   flex-direction: column;
   box-sizing: border-box;
   color: var(--text);
-  background:
-    radial-gradient(90% 80% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%),
-    var(--bg);
+  background: var(--bg);
   font-size: 18px;
   line-height: 1.5;
   text-align: left;
@@ -89,10 +87,10 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
   color: var(--dim);
   transition: color 150ms ease, background 150ms ease;
 }
-.scr-wintab::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--tab); opacity: 0.6; }
+.scr-wintab::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--accent); opacity: 0.45; }
 .scr-wintab:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
 .scr-wintab[aria-current] { color: var(--text); background: rgba(255, 255, 255, 0.1); cursor: default; }
-.scr-wintab[aria-current]::before { opacity: 1; box-shadow: 0 0 10px var(--tab); }
+.scr-wintab[aria-current]::before { opacity: 1; }
 
 .scr-body { flex: 1; min-height: 0; min-width: 0; }
 
@@ -114,8 +112,8 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 
 .scr-fig { display: flex; flex-direction: column; min-width: 0; }
 .scr-fig__value {
-  font-family: var(--display); font-weight: 600;
-  letter-spacing: -0.01em; line-height: 1; white-space: nowrap;
+  font-family: var(--mono); font-weight: 500;
+  letter-spacing: -0.04em; line-height: 1; white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .scr-fig__from { font-size: 0.4em; font-weight: 500; letter-spacing: 0; color: var(--dim); }
@@ -132,7 +130,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr-motif .m-line { stroke: rgba(242, 240, 235, 0.34); stroke-width: 3; }
 .scr-motif .m-ink { stroke: var(--text); stroke-width: 3; }
 .scr-motif .m-acc { stroke: var(--accent); stroke-width: 4; }
-.scr-motif .m-warn { stroke: #e8935a; stroke-width: 4; }
+.scr-motif .m-warn { stroke: var(--accent); stroke-width: 4; }
 .scr-motif .m-fill { fill: var(--text); }
 .scr-motif .m-accfill { fill: var(--accent); }
 .scr-motif .m-hollow { fill: var(--bg); }
@@ -140,7 +138,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 
 /* ── Experience: shared type ──────────────────────────────────────────────── */
 .xp-rail__kind, .xp-rail__period, .xp-when { font-family: var(--mono); }
-.xp-rail__org, .xp-org { font-family: var(--display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.02; }
+.xp-rail__org, .xp-org { font-family: var(--display); font-weight: 760; font-stretch: 115%; letter-spacing: -0.015em; line-height: 1.02; }
 .xp-role { color: var(--accent); font-weight: 500; }
 .xp-unit { color: var(--dim); }
 .xp-when { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--soft); }
@@ -162,7 +160,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .pj-rail__kind, .pj-meta { font-family: var(--mono); }
 .pj-meta { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--dim); }
 .pj-meta span:first-child { color: var(--accent); filter: brightness(1.25); }
-.pj-name { font-family: var(--display); font-weight: 600; letter-spacing: -0.015em; line-height: 1; text-wrap: balance; }
+.pj-name { font-family: var(--display); font-weight: 780; font-stretch: 118%; letter-spacing: -0.02em; line-height: 1; text-wrap: balance; }
 .pj-tagline { font-weight: 500; line-height: 1.32; letter-spacing: -0.005em; text-wrap: balance; }
 .pj-body { color: var(--soft); }
 .pj-links { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -173,7 +171,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
   font-weight: 600; color: var(--text); text-decoration: none;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
-.pj-links a:first-child { background: var(--accent); border-color: var(--accent); color: #0b0c12; }
+.pj-links a:first-child { background: var(--accent); border-color: var(--accent); color: #160A04; }
 .pj-links a:hover { background: var(--tint); border-color: var(--accent); }
 .pj-links a:first-child:hover { background: color-mix(in srgb, var(--accent) 86%, #fff); }
 .pj-note { padding-left: 16px; border-left: 4px solid var(--accent); color: var(--dim); }
@@ -340,8 +338,6 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
   .scr *, .scr *::before { transition: none !important; }
 }
 
-/* Clash Display sets its word space tight at heavy weights; open it a little. */
-.scr :where(.xp-org, .xp-rail__org, .pj-name, .ab-heading, .scr-fig__value, .ab-card h4, .ab-shelf strong) { word-spacing: 0.08em; }
 
 /* ═══ 1600x900 balance pass: no empty columns ═══════════════════════════════ */
 .scr--monitor.scr--experience .scr-body { grid-template-columns: 380px minmax(0, 1fr); }
@@ -353,22 +349,20 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr--monitor .xp-summary { font-size: 26px; }
 .scr--monitor .xp-points { gap: 12px; font-size: 18.5px; }
 .scr--monitor .xp-status { font-size: 18px; }
-/* The numbers fill the side column as lit tiles instead of floating at the top. */
-.scr--monitor .xp-side { gap: 20px; padding: 28px 28px 28px; }
-.scr--monitor .xp-stats { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+/* The numbers are instrument readouts: a ruled scale, the value, the label. */
+.scr--monitor .xp-side { gap: 24px; padding: 40px 36px 32px; }
+.scr--monitor .xp-stats { display: flex; flex-direction: column; gap: 40px; }
 .scr--monitor .xp-stats .scr-fig {
-  flex: 1; justify-content: flex-end; gap: 10px;
-  padding: 22px 26px; border-top: 0; border-radius: 16px;
+  gap: 10px; padding-top: 22px; border-top: 0;
   background:
-    radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    color-mix(in srgb, var(--accent) 6%, rgba(255, 255, 255, 0.02));
-  border: 2px solid color-mix(in srgb, var(--accent) 24%, transparent);
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 56px 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 14px) 0 0 / 100% 10px no-repeat;
 }
-.scr--monitor .xp-stats .scr-fig__value { font-size: 74px; }
-.scr--monitor .xp-stats .scr-fig[data-size='m'] .scr-fig__value { font-size: 64px; }
-.scr--monitor .xp-stats .scr-fig[data-size='l'] .scr-fig__value { font-size: 54px; }
+.scr--monitor .xp-stats .scr-fig__value { font-size: 64px; }
+.scr--monitor .xp-stats .scr-fig[data-size='m'] .scr-fig__value { font-size: 56px; }
+.scr--monitor .xp-stats .scr-fig[data-size='l'] .scr-fig__value { font-size: 44px; }
 .scr--monitor .xp-stats .scr-fig__label { font-size: 18px; color: var(--soft); }
-.scr--monitor .xp-side .scr-stack { margin-top: 0; }
+.scr--monitor .xp-side .scr-stack { margin-top: auto; }
 
 .scr--monitor.scr--projects .scr-body { grid-template-columns: 340px minmax(0, 1fr); }
 .scr--monitor .pj-rail__name { font-size: 21px; }
@@ -379,8 +373,5 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr--monitor .pj-body { font-size: 19px; }
 .scr--monitor .scr-motif { width: 260px; height: 260px; }
 .scr--monitor .pj-stats { padding: 28px 64px 32px; }
-.scr--monitor .pj-stats .scr-fig__value {
-  background: linear-gradient(180deg, #fff 20%, color-mix(in srgb, var(--accent) 55%, #fff));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
+.scr--monitor .pj-stats .scr-fig { padding-top: 18px; background: linear-gradient(var(--accent), var(--accent)) 0 0 / 48px 3px no-repeat; }
 

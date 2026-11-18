@@ -1,131 +1,104 @@
 'use client';
 
 import { useId } from 'react';
-import { ABOUT, PERSON } from '@/lib/content';
+import { ABOUT } from '@/lib/content';
 import { Frame, Rail, Panel, clamp } from './shared';
-import TechIcon, { techColor } from './TechIcon';
+import TechIcon from './TechIcon';
 
-// A ring that fills to the CGPA when the tab opens.
-function Gauge({ value, max = 10 }) {
-  const r = 52, c = 2 * Math.PI * r;
-  return (
-    <div className="ab-gauge" style={{ '--c': c, '--to': c * (1 - value / max) }}>
-      <svg viewBox="0 0 128 128" aria-hidden="true">
-        <circle cx="64" cy="64" r={r} className="ab-gauge__track" />
-        <circle cx="64" cy="64" r={r} className="ab-gauge__fill" />
-      </svg>
-      <span className="ab-gauge__value">{value.toFixed(2)}</span>
-      <span className="ab-gauge__label">CGPA out of {max}</span>
-    </div>
-  );
-}
+const PORTRAIT = { src: '/photos/me/portrait-djsce.jpg', alt: 'Jay Guri outside Dwarkadas J. Sanghvi College of Engineering' };
 
 function Profile({ tab }) {
   const ed = tab.education[0];
   return (
-    <div className="ab-bento">
-      <section className="ab-card ab-card--story">
+    <div className="ab-profile">
+      <figure className="ab-portrait">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PORTRAIT.src} alt={PORTRAIT.alt} width="960" height="1280" loading="lazy" />
+        <figcaption>Outside DJ Sanghvi, Mumbai</figcaption>
+      </figure>
+
+      <div className="ab-story">
         <h3 className="ab-heading">{tab.heading}</h3>
         <div className="ab-prose">
           {tab.paragraphs.map((p) => <p key={p}>{p}</p>)}
         </div>
-      </section>
 
-      <section className="ab-card ab-card--edu">
-        <Gauge value={ed.cgpa} />
-        <h4>{ed.school}</h4>
-        <p>{ed.detail}</p>
-        <p className="ab-edu__meta">{ed.meta}</p>
-        <ul className="ab-facts">
-          {tab.facts.map((f) => <li key={f}>{f}</li>)}
-        </ul>
-      </section>
+        <div className="ab-rows">
+          <section className="ab-row">
+            <h4>Studying</h4>
+            <div className="ab-edu">
+              <div>
+                <p className="ab-edu__school">{ed.school}</p>
+                <p className="ab-edu__detail">{ed.detail}, {ed.meta.toLowerCase()}</p>
+                <ul className="ab-facts">
+                  {tab.facts.map((f) => <li key={f}>{f}</li>)}
+                </ul>
+              </div>
+              <p className="ab-cgpa readout" aria-label={`CGPA ${ed.cgpa} out of 10`}>
+                {ed.cgpa.toFixed(2)}<small>/10 CGPA</small>
+              </p>
+            </div>
+          </section>
 
-      <section className="ab-card ab-card--now">
-        <h4 className="ab-card__title">On the bench now</h4>
-        <ul className="ab-now">
-          {tab.now.map((n) => (
-            <li key={n.what} style={{ '--dot': n.color }}>
-              <i aria-hidden="true" />
-              <span>{n.what}</span>
-              <small>{n.where}</small>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="ab-card ab-card--question">
-        <h4 className="ab-card__title">The question I keep working on</h4>
-        <p className="ab-question">
-          {PERSON.question}
-          <span className="ab-caret" aria-hidden="true" />
-        </p>
-      </section>
+          <section className="ab-row">
+            <h4>On the bench</h4>
+            <ul className="ab-now">
+              {tab.now.map((n) => (
+                <li key={n.what}>
+                  <span>{n.what}</span>
+                  <small>{n.where}</small>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
-
-const KIT_COLORS = ['#61DAFB', '#EE4C2C', '#A99FFA', '#2496ED', '#28C840', '#F4C430'];
 
 function Toolkit({ tab }) {
   return (
-    <div className="ab-kitgrid">
-      {tab.groups.map((g, k) => (
-        <section key={g.name} className="ab-kitcard" style={{ '--kc': KIT_COLORS[k % KIT_COLORS.length] }}>
-          <header>
-            <h4>{g.name}</h4>
-            <span className="ab-kitcard__n">{g.items.length}</span>
-          </header>
-          <ul>
-            {g.items.map((it) => (
-              <li key={it} style={{ '--ic': techColor(it) ?? 'var(--kc)' }}>
-                <TechIcon name={it} />
-                {it}
-              </li>
-            ))}
-          </ul>
-        </section>
+    <dl className="ab-kit">
+      {tab.groups.map((g) => (
+        <div key={g.name} className="ab-kit__row">
+          <dt>{g.name}</dt>
+          <dd>
+            <ul>
+              {g.items.map((it) => (
+                <li key={it}>
+                  <TechIcon name={it} />
+                  {it}
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
       ))}
-    </div>
-  );
-}
-
-// Medal colour by placing.
-const MEDAL = {
-  Winner: '#F4C430',
-  'Runner-Up': '#D7DCE3',
-  '2nd Runner-Up': '#D08A55',
-  'Top 10': '#A99FFA',
-  'Chapter of the Year': '#28C840',
-};
-
-function Medal() {
-  return (
-    <svg viewBox="0 0 64 64" className="ab-medal" aria-hidden="true">
-      <path d="M20 4 L32 26 L44 4" className="ab-medal__ribbon" />
-      <circle cx="32" cy="40" r="19" className="ab-medal__disc" />
-      <circle cx="32" cy="40" r="13" className="ab-medal__ring" />
-      <path d="M32 31.5 l2.6 5.3 5.8 .8 -4.2 4.1 1 5.8 -5.2 -2.7 -5.2 2.7 1 -5.8 -4.2 -4.1 5.8 -.8 Z" className="ab-medal__star" />
-    </svg>
+    </dl>
   );
 }
 
 function Trophies({ tab }) {
-  const wins = tab.awards.filter((a) => a.place === 'Winner').length;
+  const wins = tab.awards.filter((a) => a.place === 'Winner');
+  const rest = tab.awards.filter((a) => a.place !== 'Winner');
   return (
     <div className="ab-trophies">
-      <p className="ab-tally">
-        <strong>{tab.awards.length}</strong> on the shelf, <strong>{wins}</strong> of them wins.
-      </p>
-      <ul className="ab-shelf">
-        {tab.awards.map((a, k) => (
-          <li key={a.event} style={{ '--m': MEDAL[a.place] ?? 'var(--accent)', '--k': k }}>
-            <Medal />
-            <div>
-              <strong>{a.place}</strong>
-              <span className="ab-shelf__event">{a.event}</span>
-              <span className="ab-shelf__detail">{a.detail}</span>
-            </div>
+      <ul className="ab-wins">
+        {wins.map((a) => (
+          <li key={a.event}>
+            <span className="ab-wins__place">{a.place}</span>
+            <strong>{a.event}</strong>
+            <span className="ab-wins__detail">{a.detail}</span>
+          </li>
+        ))}
+      </ul>
+      <ul className="ab-list">
+        {rest.map((a) => (
+          <li key={a.event}>
+            <span className="ab-list__place">{a.place}</span>
+            <strong>{a.event}</strong>
+            <span className="ab-list__detail">{a.detail}</span>
           </li>
         ))}
       </ul>

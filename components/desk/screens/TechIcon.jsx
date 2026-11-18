@@ -1,12 +1,15 @@
 import {
-  SiPython, SiTypescript, SiJavascript, SiC, SiCplusplus, SiOpenjdk, SiMysql, SiPytorch, SiTensorflow,
+  SiPython, SiTypescript, SiJavascript, SiC, SiCplusplus, SiOpenjdk, SiPytorch, SiTensorflow,
   SiScikitlearn, SiPandas, SiNumpy, SiOpencv, SiHuggingface, SiReact, SiNextdotjs, SiThreedotjs,
   SiTailwindcss, SiNodedotjs, SiFastapi, SiStrapi, SiApachekafka, SiApacheflink, SiDocker,
   SiGithubactions, SiMongodb, SiPostgresql, SiRedis, SiEspressif, SiArduino, SiSympy,
 } from 'react-icons/si';
+import { TbDatabase, TbSql, TbSparkles, TbAntenna, TbGauge, TbTemperature, TbMapPin, TbMathFunction, TbLambda } from 'react-icons/tb';
 
 // Brand marks for the toolkit, in colours lifted enough to read on the dark screen.
-// Anything without a mark gets a two-letter badge in the screen's accent.
+// Tools with no brand mark get a plain glyph for what they are (a sensor, a
+// solver), in the neutral ink. Never a made-up badge.
+const NEUTRAL = 'rgba(238, 232, 222, 0.72)';
 const ICONS = {
   Python: [SiPython, '#FFD43B'],
   TypeScript: [SiTypescript, '#4A8FE0'],
@@ -14,7 +17,7 @@ const ICONS = {
   C: [SiC, '#A8B9CC'],
   'C++': [SiCplusplus, '#659AD2'],
   Java: [SiOpenjdk, '#F29111'],
-  SQL: [SiMysql, '#5FA0D0'],
+  SQL: [TbSql, NEUTRAL],
   PyTorch: [SiPytorch, '#EE4C2C'],
   TensorFlow: [SiTensorflow, '#FF8F00'],
   'scikit-learn': [SiScikitlearn, '#F7931E'],
@@ -22,6 +25,7 @@ const ICONS = {
   NumPy: [SiNumpy, '#4DABCF'],
   OpenCV: [SiOpencv, '#8A74FF'],
   'Hugging Face': [SiHuggingface, '#FFD21E'],
+  'LLM APIs': [TbSparkles, NEUTRAL],
   React: [SiReact, '#61DAFB'],
   'Next.js': [SiNextdotjs, '#FFFFFF'],
   'Three.js': [SiThreedotjs, '#FFFFFF'],
@@ -35,18 +39,23 @@ const ICONS = {
   'GitHub Actions': [SiGithubactions, '#2088FF'],
   MongoDB: [SiMongodb, '#47A248'],
   PostgreSQL: [SiPostgresql, '#6D8CF0'],
-  MySQL: [SiMysql, '#5FA0D0'],
+  MySQL: [TbDatabase, '#5FA0D0'],
   Redis: [SiRedis, '#FF4438'],
   'ESP32-S3': [SiEspressif, '#E7352C'],
   Arduino: [SiArduino, '#22B7BD'],
+  LoRa: [TbAntenna, NEUTRAL],
+  BMP388: [TbGauge, NEUTRAL],
+  DS18B20: [TbTemperature, NEUTRAL],
+  GPS: [TbMapPin, NEUTRAL],
+  Z3: [TbMathFunction, NEUTRAL],
+  cvc5: [TbMathFunction, NEUTRAL],
   SymPy: [SiSympy, '#6BBF59'],
+  'Lean 4': [TbLambda, NEUTRAL],
 };
 
 export default function TechIcon({ name }) {
   const hit = ICONS[name];
-  if (!hit) {
-    return <span className="tk-mono" aria-hidden="true">{name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2)}</span>;
-  }
+  if (!hit) return null;
   const [Icon, color] = hit;
   return <Icon className="tk-icon" style={{ color }} aria-hidden="true" />;
 }
