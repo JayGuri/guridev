@@ -2,116 +2,154 @@
 
 import { useRef } from 'react';
 import { useInView } from 'framer-motion';
-import { PERSON, PROJECTS, EXPERIENCE } from '@/lib/content';
+import { PROJECTS, EXPERIENCE } from '@/lib/content';
 import './sections.css';
 import './research.css';
 
 const byId = (list, id) => list.find((x) => x.id === id);
 const sentences = (text) => text.split(/(?<=[.?!])\s+/);
 
-// Deterministic pseudo-signals, so server and client draw the same path.
-function trace(seed, kind, w = 600, h = 80, step = 4) {
+// Seeded noise, so server and client draw the same figure.
+function rng(seed) {
+  let s = seed;
+  return () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5;
+}
+
+// Two seconds of signal on a 600 x 90 plot. EEG: a 10 Hz alpha rhythm that
+// waxes and wanes, with faster noise on top. EMG: a quiet baseline and two bursts.
+function trace(kind, W = 600, H = 90) {
+  const r = rng(kind === 'eeg' ? 7 : 19);
   let d = '';
-  for (let x = 0; x <= w; x += step) {
-    const t = x / w;
+  for (let x = 0; x <= W; x += 2) {
+    const t = (x / W) * 2;
     let y;
     if (kind === 'eeg') {
-      y = Math.sin(t * 52 + seed) * 0.35 + Math.sin(t * 131 + seed * 2) * 0.22 + Math.sin(t * 17 + seed * 3) * 0.3;
+      const env = 0.55 + 0.45 * Math.sin(t * Math.PI * 1.1 + 0.6);
+      y = Math.sin(t * Math.PI * 2 * 10) * 0.55 * env + Math.sin(t * Math.PI * 2 * 23 + 1) * 0.12 + r() * 0.22;
     } else {
-      // EMG: quiet baseline with two bursts of muscle activity.
-      const burst = Math.exp(-((t - 0.3) ** 2) / 0.004) + Math.exp(-((t - 0.75) ** 2) / 0.006);
-      y = (Math.sin(t * 410 + seed) * 0.6 + Math.sin(t * 977 + seed) * 0.4) * (0.08 + burst * 0.9);
+      const burst = Math.exp(-((t - 0.55) ** 2) / 0.012) + 0.8 * Math.exp(-((t - 1.45) ** 2) / 0.02);
+      y = r() * (0.12 + burst * 1.6);
     }
-    d += `${x === 0 ? 'M' : 'L'}${x} ${(h / 2 - y * h * 0.42).toFixed(1)} `;
+    d += `${x === 0 ? 'M' : 'L'}${x} ${(H / 2 - y * H * 0.42).toFixed(1)} `;
   }
   return d;
 }
-const EEG = trace(1.3, 'eeg');
-const EMG = trace(4.1, 'emg');
+const EEG = trace('eeg');
+const EMG = trace('emg');
 
-function Signal() {
-  return (
-    <div className="rs-signal" aria-hidden="true">
-      {[['EEG', EEG], ['EMG', EMG]].map(([name, d]) => (
-        <div key={name} className="rs-signal__row">
-          <span>{name}</span>
-          <svg viewBox="0 0 1200 80" preserveAspectRatio="none">
-            <g className="rs-signal__run">
-              <path d={d} />
-              <path d={d} transform="translate(600 0)" />
-              <path d={d} transform="translate(1200 0)" />
-            </g>
-          </svg>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Bars({ stat }) {
+// Figure 1: two channels with a time axis, then the F1 result on a 0 to 100 scale.
+function SignalFigure({ stat }) {
   const ours = parseFloat(stat.value);
   const base = parseFloat(stat.label.match(/([\d.]+)%/)?.[1]);
-  if (!Number.isFinite(ours) || !Number.isFinite(base)) return null;
   return (
-    <div className="rs-bars" role="img" aria-label={`${stat.value} ${stat.label}`}>
-      {[['Our teacher-student pipeline', ours, true], ['Supervised baseline', base, false]].map(([name, v, mine]) => (
-        <div key={name}>
-          <span className="rs-bar-text">{name} <b>{v}%</b></span>
-          <span className="rs-bar-track">
-            <span className={`rs-bar-fill${mine ? ' rs-bar-ours' : ''}`} style={{ '--w': `${v}%` }} />
-          </span>
+    <figure className="rs-fig">
+      <svg className="rs-plot" viewBox="0 0 680 250" role="img" aria-label="Two seconds of EEG, a 10 Hz rhythm, and EMG, a quiet baseline with two bursts">
+        {[0, 0.5, 1, 1.5, 2].map((s) => (
+          <g key={s}>
+            <line className="rs-plot__grid" x1={60 + s * 300} x2={60 + s * 300} y1="10" y2="214" />
+            <text className="rs-plot__tick" x={60 + s * 300} y="236" textAnchor="middle">{s} s</text>
+          </g>
+        ))}
+        <line className="rs-plot__axis" x1="60" x2="660" y1="214" y2="214" />
+        <text className="rs-plot__label" x="0" y="64">EEG</text>
+        <text className="rs-plot__label" x="0" y="166">EMG</text>
+        <g transform="translate(60 14)"><path className="rs-plot__eeg" d={EEG} /></g>
+        <g transform="translate(60 116)"><path className="rs-plot__emg" d={EMG} /></g>
+        <line className="rs-plot__scan" x1="60" x2="60" y1="10" y2="214" />
+      </svg>
+      {Number.isFinite(ours) && Number.isFinite(base) && (
+        <div className="rs-score" role="img" aria-label={`Macro F1: ${ours}% for our pipeline, ${base}% for the supervised baseline`}>
+          {[['Our teacher-student pipeline', ours, true], ['Supervised baseline', base, false]].map(([name, v, mine]) => (
+            <div key={name} className="rs-score__row" data-ours={mine || undefined}>
+              <span className="rs-score__name">{name}</span>
+              <span className="rs-score__track"><span className="rs-score__fill" style={{ '--w': `${v}%` }} /></span>
+              <b className="readout">{v}%</b>
+            </div>
+          ))}
+          <div className="rs-score__scale readout" aria-hidden="true">
+            <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+          </div>
         </div>
-      ))}
-    </div>
+      )}
+      <figcaption><b>Fig. 1</b> Macro F1 on our low-cost EEG and EMG device.</figcaption>
+    </figure>
   );
 }
 
-// 39 problems, each lit as it is certified; the row below is the run without repair.
-function Certificates({ total = 39, without = 31 }) {
+// Figure 2: 39 literature problems as tally marks, with repair and without.
+function TallyFigure({ total = 39, without = 31, extra = [] }) {
   return (
-    <div className="rs-certs" role="img" aria-label={`${total} of ${total} certified with solver-guided repair, ${without} without`}>
-      {[['With solver-guided repair', total], ['Without', without]].map(([name, n], r) => (
-        <div key={name} className="rs-certs__row" data-row={r}>
-          <span className="rs-certs__name">{name} <b>{n} / {total}</b></span>
-          <span className="rs-certs__grid">
-            {Array.from({ length: total }, (_, k) => (
-              <i key={k} data-on={k < n || undefined} style={{ '--k': k }} />
-            ))}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// A buoy sending its 63-byte packet: rings go out, bytes light up in order.
-function Packet() {
-  return (
-    <div className="rs-packet" aria-hidden="true">
-      <div className="rs-packet__buoy">
-        <i /><i /><i />
-        <b />
+    <figure className="rs-fig">
+      <div className="rs-tally" role="img" aria-label={`${total} of ${total} certified with solver-guided repair, ${without} of ${total} without`}>
+        {[['With solver-guided repair', total, 0], ['Without', without, 1]].map(([name, n, r]) => (
+          <div key={name} className="rs-tally__row" data-row={r}>
+            <span className="rs-tally__name">{name}</span>
+            <span className="rs-tally__marks">
+              {Array.from({ length: total }, (_, k) => <i key={k} data-on={k < n || undefined} style={{ '--k': k }} />)}
+            </span>
+            <b className="readout">{n}/{total}</b>
+          </div>
+        ))}
       </div>
-      <div className="rs-packet__bytes">
+      {extra.length > 0 && (
+        <dl className="rs-readouts">
+          {extra.map((s) => (
+            <div key={s.label}>
+              <dt className="readout">{s.value}</dt>
+              <dd>{s.label}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <figcaption><b>Fig. 2</b> Literature problems certified incentive compatible and individually rational.</figcaption>
+    </figure>
+  );
+}
+
+// Figure 3: a lake in contours, the buoy pinging from it, and its packet.
+const LAKE = (() => {
+  const r = rng(41);
+  const bumps = Array.from({ length: 7 }, () => r());
+  return [1, 0.78, 0.58, 0.4, 0.24].map((k) => {
+    let d = '';
+    for (let a = 0; a <= 64; a++) {
+      const t = (a / 64) * Math.PI * 2;
+      const wob = bumps.reduce((acc, b, i) => acc + b * 0.14 * Math.sin(t * (i + 2) + i), 0);
+      const R = 120 * k * (1 + wob);
+      d += `${a === 0 ? 'M' : 'L'}${(300 + Math.cos(t) * R * 1.7).toFixed(1)} ${(130 + Math.sin(t) * R * 0.8).toFixed(1)} `;
+    }
+    return `${d}Z`;
+  });
+})();
+
+function BuoyFigure() {
+  return (
+    <figure className="rs-fig">
+      <div className="rs-lake" aria-hidden="true">
+        <svg viewBox="0 0 600 260">
+          {LAKE.map((d, i) => <path key={d} d={d} className="rs-lake__line" data-shore={i === 0 || undefined} />)}
+        </svg>
+        <span className="rs-lake__buoy"><i /><i /><i /><b /></span>
+      </div>
+      <div className="rs-bytes" aria-hidden="true">
         {Array.from({ length: 63 }, (_, k) => <i key={k} style={{ '--k': k }} />)}
       </div>
-      <p className="rs-packet__caption">63 bytes, every 15 s, sealed with AES-256-GCM</p>
-    </div>
+      <figcaption><b>Fig. 3</b> One packet: 63 bytes every 15 seconds over LoRa, sealed with AES-256-GCM.</figcaption>
+    </figure>
   );
 }
 
-function Study({ c, cText, flip, visual, children }) {
+function Study({ method, meta, title, flip, figure, children }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, amount: 0.25 });
+  const inView = useInView(ref, { once: true, amount: 0.2 });
   return (
-    <article
-      ref={ref}
-      className={`rs-study${flip ? ' rs-study--flip' : ''}`}
-      style={{ '--c': c, '--c-text': cText }}
-      data-inview={inView || undefined}
-    >
-      <div className="rs-study__visual">{visual}</div>
-      <div className="rs-study__copy">{children}</div>
+    <article ref={ref} className={`rs-study${flip ? ' rs-study--flip' : ''}`} data-inview={inView || undefined}>
+      <div className="rs-study__copy">
+        <p className="rs-kicker"><b>{method}</b> {meta}</p>
+        <h3 className="rs-title">{title}</h3>
+        {children}
+      </div>
+      <div className="rs-study__figure">{figure}</div>
     </article>
   );
 }
@@ -130,95 +168,58 @@ export default function Research() {
         <header className="rs-head">
           <h2 className="h-section">Research</h2>
           <p className="lede">
-            The long answer to “{PERSON.question}” So far I have three ways of checking: measure it,
-            prove it, or take it outside and try to break it.
+            Three ways of checking a machine: measure it, prove it, or take it outside and try to break it.
           </p>
         </header>
 
         <div className="rs-studies">
-          {/* Measured: the published paper comes first. */}
           <Study
-            c="#28C840"
-            cText="#5BDB6E"
-            visual={(
-              <>
-                <Signal />
-                <Bars stat={hunger.stats[0]} />
-                <p className="rs-caption">Macro F1 on our low-cost EEG and EMG device.</p>
-              </>
-            )}
+            method="Measure it."
+            meta={`${hunger.kind}, ${hunger.period}`}
+            title={hunger.name}
+            figure={<SignalFigure stat={hunger.stats[0]} />}
           >
-            <p className="rs-kicker"><b>Measure it.</b> {hunger.kind}, {hunger.period}</p>
-            <h3 className="rs-title">{hunger.name}</h3>
             <p className="rs-standfirst">{hunger.tagline}</p>
             <p className="rs-body">{hungerBody.slice(1, -1).join(' ')}</p>
-            <blockquote className="rs-pull">{hungerBody.slice(-1)[0]}</blockquote>
-            <div className="rs-meta">
-              <span className="rs-badge">Q2, Scopus-indexed</span>
-              <span className="rs-badge">2nd Runner-Up, DJS Sanshodhan</span>
-            </div>
-            <p className="rs-note">Journal of Intelligent Decision Making and Information Science, Vol. 3, No. 18s (2026), pp. 644 to 661.</p>
+            <p className="rs-pull">{hungerBody.slice(-1)[0]}</p>
+            <ul className="rs-honours">
+              <li>Q2, Scopus-indexed journal</li>
+              <li>2nd Runner-Up, DJS Sanshodhan</li>
+            </ul>
+            <p className="rs-cite">Journal of Intelligent Decision Making and Information Science, Vol. 3, No. 18s (2026), pp. 644 to 661.</p>
             {paper && (
-              <a className="rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-primary rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">
                 Read the paper
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
               </a>
             )}
           </Study>
 
-          {/* Proved */}
           <Study
-            c="#7C6FF7"
-            cText="#A99FFA"
+            method="Prove it."
+            meta={`${mech.kind}, ${mech.period}`}
+            title={mech.name}
             flip
-            visual={(
-              <>
-                <div className="rs-hero-stat">
-                  <span className="rs-hero-stat__value">{mech.stats[0].value}</span>
-                  <span className="rs-hero-stat__label">{mech.stats[0].label}</span>
-                </div>
-                <Certificates />
-                <div className="rs-substats">
-                  {mech.stats.slice(1).map((s) => (
-                    <div key={s.label} className="rs-mini">
-                      <b>{s.value}</b>
-                      <span>{s.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
+            figure={<TallyFigure extra={mech.stats.slice(1)} />}
           >
-            <p className="rs-kicker"><b>Prove it.</b> {mech.kind}, {mech.period}</p>
-            <h3 className="rs-title">{mech.name}</h3>
             <p className="rs-standfirst">{mech.tagline}</p>
             <p className="rs-body">{mechBody.slice(0, -2).join(' ')}</p>
-            <blockquote className="rs-pull">{mechBody.slice(-2).join(' ')}</blockquote>
-            <p className="rs-note">{mech.note}</p>
+            <p className="rs-pull">{mechBody.slice(-2).join(' ')}</p>
+            {mech.note && <p className="rs-cite">{mech.note}</p>}
           </Study>
 
-          {/* Field-tested */}
           <Study
-            c="#E8935A"
-            cText="#F0A877"
-            visual={(
-              <>
-                <div className="rs-hero-stat">
-                  <span className="rs-hero-stat__value">{buoy.stats[0].value}</span>
-                  <span className="rs-hero-stat__label">{buoy.stats[0].label}</span>
-                </div>
-                <Packet />
-              </>
-            )}
+            method="Try to break it."
+            meta={`${buoy.org}, ${buoy.period}`}
+            title="A flood-warning buoy for glacial lakes"
+            figure={<BuoyFigure />}
           >
-            <p className="rs-kicker"><b>Try to break it.</b> {buoy.org}, {buoy.period}</p>
-            <h3 className="rs-title">A flood-warning buoy for glacial lakes</h3>
             <p className="rs-standfirst">{buoy.summary}</p>
             <ul className="rs-points">
               <li>{buoy.points[2]}</li>
               <li>{buoy.points[0]}</li>
             </ul>
-            <p className="rs-note">{buoy.status}</p>
+            <p className="rs-cite">{buoy.status}</p>
           </Study>
         </div>
       </div>
