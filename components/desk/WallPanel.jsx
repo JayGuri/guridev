@@ -1,12 +1,15 @@
 'use client';
 
-// The side panel that opens after a second click on something on the wall:
-// a few things worth knowing about Manchester United, or about cubes and CubePalm.
-// Facts come from WALL in lib/content.js.
+// The side panel that opens after a second click on something on the wall.
+// Each fact is printed on a ticket stub, with its year on the stub; "Another one"
+// tears off the next. Facts come from WALL in lib/content.js.
 
 import { useEffect, useRef, useState } from 'react';
 import { WALL } from '@/lib/content';
 import './wall.css';
+
+// The year a fact is about, for the stub. Facts without one get their number.
+const yearOf = (s) => s.match(/\b(18|19|20)\d{2}\b/)?.[0];
 
 export default function WallPanel({ id, onClose }) {
   const item = id ? WALL[id] : null;
@@ -36,15 +39,17 @@ export default function WallPanel({ id, onClose }) {
 
   const open = Boolean(item?.facts.length);
   const n = item?.facts.length ?? 0;
+  const fact = open ? item.facts[k] : '';
+  const year = yearOf(fact);
 
   return (
     <aside
       className="wall-panel"
       data-open={open || undefined}
+      data-id={id || undefined}
       role="dialog"
       aria-label={item?.title ?? 'Wall'}
       inert={!open}
-      style={{ '--c': item?.color ?? '#7C6FF7' }}
       data-lenis-prevent
     >
       {open && (
@@ -59,15 +64,17 @@ export default function WallPanel({ id, onClose }) {
             </button>
           </header>
 
-          <div className="wall-panel__fact" aria-live="polite">
-            <span className="wall-panel__count">{String(k + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}</span>
-            <p key={k}>{item.facts[k]}</p>
+          <div className="wall-ticket" key={k} aria-live="polite">
+            <div className="wall-ticket__stub" aria-hidden={year ? undefined : 'true'}>
+              <span className="wall-ticket__year readout">{year ?? String(k + 1).padStart(2, '0')}</span>
+              <span className="wall-ticket__club">{id === 'united' ? 'MUFC' : 'CUBE'}</span>
+            </div>
+            <p className="wall-ticket__fact">{fact}</p>
           </div>
+
           <div className="wall-panel__nav">
             <button type="button" onClick={() => setK((v) => (v + 1) % n)}>Another one</button>
-            <span className="wall-panel__dots" aria-hidden="true">
-              {item.facts.map((f, i) => <i key={f} data-on={i === k || undefined} />)}
-            </span>
+            <span className="wall-panel__count readout">{k + 1} of {n}</span>
           </div>
 
           {item.project && (

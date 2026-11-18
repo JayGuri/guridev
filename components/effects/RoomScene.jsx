@@ -17,7 +17,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
-import { SCREENS, SCREEN_ORDER, PERSON } from '@/lib/content';
+import { SCREEN_ORDER, PERSON } from '@/lib/content';
 
 // ─── Scene Layout ─────────────────────────────────────────────────────────────
 const DESK_Y = 0.80;
@@ -39,7 +39,22 @@ const MONITORS = [
 ];
 
 const OVERVIEW_LOOK = [0, 1.98, 0];
-const MUG_X = -3.62, MUG_Z = 0.55;
+// The desk has three zones: hobbies on the left, work in the middle, personal
+// things on the right. The mug sits in the personal zone.
+const MUG_X = 2.24, MUG_Z = 1.06;
+
+// Canvas text uses the page's own typeface (next/font sets --font-mona).
+const fontStack = () =>
+  (typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue('--font-mona').trim())
+  || '"Mona Sans", system-ui, sans-serif';
+const monoStack = () =>
+  (typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue('--font-geist-mono').trim())
+  || '"Geist Mono", ui-monospace, monospace';
+// Redraw once the web fonts are in, so canvas text does not stay in a fallback face.
+const whenFonts = (fn) => {
+  if (typeof document === 'undefined' || !document.fonts) return;
+  document.fonts.ready.then(fn).catch(() => {});
+};
 
 // Space kept clear around a docked screen, in CSS px. Docked, the screen is the
 // whole page: the floating nav and the switcher step aside (body.desk-docked).
@@ -294,17 +309,6 @@ function roundedRectGeo(w, h, r) {
   return new THREE.ShapeGeometry(s, 6);
 }
 
-function regularPolyGeo(sides, radius) {
-  const s = new THREE.Shape();
-  for (let i = 0; i < sides; i++) {
-    const a = (i / sides) * Math.PI * 2 - Math.PI / 2;
-    const px = Math.cos(a) * radius, py = Math.sin(a) * radius;
-    i === 0 ? s.moveTo(px, py) : s.lineTo(px, py);
-  }
-  s.closePath();
-  return new THREE.ShapeGeometry(s);
-}
-
 function makeRubiks(type) {
   const g = new THREE.Group();
   const plasticMat = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.38, metalness: 0.05 });
@@ -316,9 +320,11 @@ function makeRubiks(type) {
       side: THREE.DoubleSide,
     }));
 
-  if (type === '3x3') {
-    const cs = 0.052;                 // cubie edge
-    const p  = cs + 0.006;            // cubie pitch (gap = 0.006)
+  if (type === '3x3' || type === '2x2' || type === '4x4') {
+    const N  = type === '2x2' ? 2 : type === '4x4' ? 4 : 3;
+    const cs = N === 2 ? 0.07 : N === 4 ? 0.042 : 0.052; // cubie edge
+    const p  = cs + 0.006;                                // cubie pitch (gap = 0.006)
+    const half = (N - 1) / 2;
     const cubieGeo = new RoundedBoxGeometry(cs, cs, cs, 3, 0.008);
     const tileGeo  = roundedRectGeo(cs * 0.76, cs * 0.76, cs * 0.14);
     const COL = { px: 0x1f5fd0, nx: 0x1fa64a, py: 0xf6f6f6, ny: 0xffd21f, pz: 0xd11a1a, nz: 0xff7a1a };
@@ -326,16 +332,20 @@ function makeRubiks(type) {
       ['px', [1, 0, 0]], ['nx', [-1, 0, 0]], ['py', [0, 1, 0]],
       ['ny', [0, -1, 0]], ['pz', [0, 0, 1]], ['nz', [0, 0, -1]],
     ];
-    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
-      if (x === 0 && y === 0 && z === 0) continue;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+      // -1 / +1 on an outer layer, 0 inside: only outer layers carry stickers.
+      const side = (v) => (v === 0 ? -1 : v === N - 1 ? 1 : 0);
+      const x = side(i), y = side(j), z = side(k);
+      if (!x && !y && !z) continue;
+      const cx = (i - half) * p, cy = (j - half) * p, cz = (k - half) * p;
       const cubie = new THREE.Mesh(cubieGeo, plasticMat);
-      cubie.position.set(x * p, y * p, z * p);
+      cubie.position.set(cx, cy, cz);
       cubie.castShadow = true;
       g.add(cubie);
       faces.forEach(([key, n]) => {
         if ((n[0] && n[0] === x) || (n[1] && n[1] === y) || (n[2] && n[2] === z)) {
           const tile = new THREE.Mesh(tileGeo, sticker(COL[key]));
-          tile.position.set(x * p + n[0] * (cs / 2 + 0.001), y * p + n[1] * (cs / 2 + 0.001), z * p + n[2] * (cs / 2 + 0.001));
+          tile.position.set(cx + n[0] * (cs / 2 + 0.001), cy + n[1] * (cs / 2 + 0.001), cz + n[2] * (cs / 2 + 0.001));
           if (n[0]) tile.rotation.y = n[0] * Math.PI / 2;
           else if (n[1]) tile.rotation.x = -n[1] * Math.PI / 2;
           else if (n[2] < 0) tile.rotation.y = Math.PI;
@@ -343,6 +353,7 @@ function makeRubiks(type) {
         }
       });
     }
+    g.userData.size = N * p;
     return g;
   }
 
@@ -449,8 +460,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     mount.appendChild(renderer.domElement);
 
     const scene  = new THREE.Scene();
-    scene.fog    = new THREE.FogExp2(0x0a0a11, 0.026);
-    scene.background = new THREE.Color(0x0a0a11);
+    scene.fog    = new THREE.FogExp2(0x0d0b0a, 0.026);
+    scene.background = new THREE.Color(0x0d0b0a);
     const cssScene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.1, 80);
@@ -504,9 +515,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // LIGHTING — rebuilt for visibility
     // ══════════════════════════════════════════════════
 
-    // Base ambient — room is dark but not black
-    scene.add(new THREE.AmbientLight(0x1a1828, 6.4));
-    scene.add(new THREE.HemisphereLight(0x182040, 0x080610, 3.2));
+    // Base ambient: the room is dark but not black, and warm, like a lamp-lit room at night.
+    scene.add(new THREE.AmbientLight(0x221c18, 6.0));
+    scene.add(new THREE.HemisphereLight(0x2a221c, 0x0a0806, 3.0));
 
     // Overhead warm fill (simulates ceiling track light)
     const overheadLight = new THREE.PointLight(0xffd090, 8.0, 12, 1.6);
@@ -520,12 +531,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     ceilL2.position.set(-1.5, 4.8, -1.2);
     scene.add(ceilL2);
 
-    const camFill = new THREE.PointLight(0x1e2c50, 4.5, 18, 1.2);
+    const camFill = new THREE.PointLight(0x3a3028, 4.5, 18, 1.2);
     camFill.position.set(0, 3.2, 6.0);
     scene.add(camFill);
 
-    // Rim light from back (cool blue)
-    const rimLight = new THREE.PointLight(0x0a1ad0, 2.8, 12, 1.4);
+    // Faint rim from the back wall, so the monitors separate from it.
+    const rimLight = new THREE.PointLight(0x4a3a30, 2.2, 12, 1.4);
     rimLight.position.set(0, 3.5, -3.6);
     scene.add(rimLight);
 
@@ -542,25 +553,21 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     scene.add(muDeskSpill);
 
     // ══════════════════════════════════════════════════
-    // FLOOR — reflective dark surface
+    // FLOOR — dark, slightly polished concrete
     // ══════════════════════════════════════════════════
     const floorGeo = new THREE.PlaneGeometry(22, 22);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x07080e, roughness: 0.18, metalness: 0.62,
+      color: 0x0d0b0a, roughness: 0.42, metalness: 0.25,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
-    const grid = new THREE.GridHelper(22, 36, 0x0f1526, 0x0f1526);
-    grid.position.y = 0.003;
-    scene.add(grid);
-
     // ══════════════════════════════════════════════════
     // WALLS
     // ══════════════════════════════════════════════════
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x080a12, roughness: 1.0 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x100d0c, roughness: 1.0 });
 
     const addWall = (w, h, x, y, z, ry) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
@@ -571,24 +578,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     addWall(16, 10, -5.6, 5, 2.4, Math.PI / 2);
     addWall(16, 10,  5.6, 5, 2.4, -Math.PI / 2);
 
-    // Back wall LED strip (blue accent)
-    const ledMat = new THREE.MeshStandardMaterial({
-      color: 0x0c1030, emissive: new THREE.Color(0x1428c0), emissiveIntensity: 1.6,
-    });
-    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.06, 0.06), ledMat);
-    ledStrip.position.set(0, 0.62, -4.52);
-    scene.add(ledStrip);
-
-    // Under-desk LED strip (purple glow on floor)
-    const deskLedMat = new THREE.MeshStandardMaterial({
-      color: 0x100820, emissive: new THREE.Color(0x5020c0), emissiveIntensity: 1.6,
-    });
-    const deskLed = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.04, 0.04), deskLedMat);
-    deskLed.position.set(0, DESK_Y - 0.06, -0.35);
-    scene.add(deskLed);
-
-    // Under-desk LED light source (actual illumination on floor)
-    const deskLedLight = new THREE.PointLight(0x5020c0, 1.6, 3.5, 2.0);
+    // A warm wash under the desk, so its edge reads against the floor.
+    const deskLedLight = new THREE.PointLight(0xff7a3a, 0.9, 3.5, 2.0);
     deskLedLight.position.set(0, DESK_Y - 0.08, 0.0);
     scene.add(deskLedLight);
 
@@ -718,17 +709,37 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     scene.add(crossbar);
 
     // ══════════════════════════════════════════════════
-    // FOREGROUND KEYBOARD (key depth element)
+    // CLICKABLE THINGS ON THE DESK
     // ══════════════════════════════════════════════════
-    const kbBodyMat = new THREE.MeshStandardMaterial({ color: 0x13172a, roughness: 0.82, metalness: 0.18 });
-    const kbKeyMat  = new THREE.MeshStandardMaterial({ color: 0x1c2038, roughness: 0.88, metalness: 0.06 });
+    // Each gets an invisible box to raycast against (real meshes are too thin to
+    // hit reliably). id -> { proxies, center, radius, node, hl, apply }.
+    const PICK = {};
+    const pickMat = new THREE.MeshBasicMaterial({ visible: false });
+    const addPick = (id, { center, size, node = null, apply = null }) => {
+      const proxy = new THREE.Mesh(new THREE.BoxGeometry(...size), pickMat);
+      proxy.position.copy(center);
+      proxy.userData.pickId = id;
+      scene.add(proxy);
+      const e = PICK[id] || (PICK[id] = {
+        id, proxies: [], center: center.clone(), radius: Math.max(...size), node,
+        base: node ? node.scale.clone() : null, hl: 0, react: -1, apply,
+      });
+      e.proxies.push(proxy);
+      return e;
+    };
+
+    // ══════════════════════════════════════════════════
+    // KEYBOARD (centre, on the mat). A click opens the console.
+    // ══════════════════════════════════════════════════
+    const kbBodyMat = new THREE.MeshStandardMaterial({ color: 0x151312, roughness: 0.82, metalness: 0.18 });
+    const kbKeyMat  = new THREE.MeshStandardMaterial({ color: 0x24201d, roughness: 0.88, metalness: 0.06 });
     const kbGlowMat = new THREE.MeshStandardMaterial({
-      color: 0x1c2038, roughness: 0.88,
-      emissive: new THREE.Color(0x4030b0), emissiveIntensity: 0.5,
+      color: 0x24201d, roughness: 0.88,
+      emissive: new THREE.Color(0xff6a2b), emissiveIntensity: 0.45,
     });
     const kbFnMat = new THREE.MeshStandardMaterial({
-      color: 0x1c2038, roughness: 0.88,
-      emissive: new THREE.Color(0x7C6FF7), emissiveIntensity: 0.3,
+      color: 0x24201d, roughness: 0.88,
+      emissive: new THREE.Color(0xffe2c8), emissiveIntensity: 0.12,
     });
 
     // Keyboard body
@@ -775,35 +786,78 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     });
 
     // Keyboard backlight spill on desk surface
-    const kbLight = new THREE.PointLight(0x7C6FF7, 0.7, 1.2, 2.0);
+    const kbLight = new THREE.PointLight(0xff6a2b, 0.5, 1.2, 2.0);
     kbLight.position.set(kbX, DESK_Y + 0.12, kbZ);
     scene.add(kbLight);
     S.kbLight = kbLight;
+    addPick('keyboard', {
+      center: new THREE.Vector3(kbX, DESK_Y + 0.05, kbZ), size: [1.76, 0.12, 0.64],
+      apply: (hl) => { kbGlowMat.emissiveIntensity = 0.45 + hl * 0.9; kbFnMat.emissiveIntensity = 0.12 + hl * 0.5; },
+    });
 
     // ══════════════════════════════════════════════════
     // FOREGROUND MOUSE + MOUSEPAD
     // ══════════════════════════════════════════════════
     const deskSurf = DESK_Y + 0.036;
     {
-      const MX = 1.42, MZ = 0.92;
+      const MX = 1.48, MZ = 0.95;
 
-      // Pad: dark cloth with a stitched accent edge (canvas texture, faintly self-lit).
+      // The desk mat: Jay's real one is Old Trafford at night, with the ground's
+      // coordinates printed in the corner. It runs under the keyboard and mouse.
+      const MAT_W = 3.0, MAT_D = 0.92, MAT_X = 0.36, MAT_Z = 0.96;
       const pc = document.createElement('canvas');
-      pc.width = 512; pc.height = 346;
-      const pctx = pc.getContext('2d');
-      pctx.fillStyle = '#0c0e16'; pctx.fillRect(0, 0, 512, 346);
-      pctx.strokeStyle = 'rgba(124,111,247,0.9)'; pctx.lineWidth = 4;
-      pctx.setLineDash([12, 8]);
-      pctx.strokeRect(12, 12, 488, 322);
-      const padTex = new THREE.CanvasTexture(pc);
-      padTex.colorSpace = THREE.SRGBColorSpace;
+      pc.width = 2048; pc.height = Math.round(2048 * (MAT_D / MAT_W));
+      const drawMat = () => {
+        const c = pc.getContext('2d'), w = pc.width, h = pc.height;
+        c.fillStyle = '#0b0a0a'; c.fillRect(0, 0, w, h);
+        // Stands: tiers of seats rising to a roof line, lit red from the pitch.
+        const sky = c.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#120c0c'); sky.addColorStop(0.55, '#3a0d0b'); sky.addColorStop(0.78, '#170707'); sky.addColorStop(1, '#0b0a0a');
+        c.fillStyle = sky; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(218,41,28,0.42)'; c.lineWidth = 3;
+        for (let r = 0; r < 14; r++) {
+          const y = h * 0.2 + r * h * 0.032;
+          c.beginPath();
+          c.moveTo(0, y + 30);
+          c.quadraticCurveTo(w / 2, y - 26, w, y + 30);
+          c.stroke();
+        }
+        // Floodlight dots along the roof.
+        c.fillStyle = 'rgba(255,236,214,0.9)';
+        for (let i = 0; i < 46; i++) { c.beginPath(); c.arc(40 + i * (w - 80) / 45, h * 0.15 + Math.sin(i / 45 * Math.PI) * -18, 3.5, 0, Math.PI * 2); c.fill(); }
+        // The pitch, in perspective.
+        c.fillStyle = '#123018';
+        c.beginPath(); c.moveTo(w * 0.08, h * 0.86); c.lineTo(w * 0.92, h * 0.86); c.lineTo(w * 0.78, h * 0.66); c.lineTo(w * 0.22, h * 0.66); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; c.stroke();
+        c.beginPath(); c.moveTo(w / 2, h * 0.66); c.lineTo(w / 2, h * 0.86); c.stroke();
+        // Print in the corners, as on the real mat.
+        c.fillStyle = 'rgba(238,232,222,0.88)';
+        c.font = `700 46px ${fontStack()}`;
+        if ('letterSpacing' in c) c.letterSpacing = '6px';
+        c.fillText('OLD TRAFFORD', 64, h - 48);
+        c.font = `500 40px ${monoStack()}`;
+        if ('letterSpacing' in c) c.letterSpacing = '0px';
+        c.textAlign = 'right';
+        c.fillText('53.4631° N   |   2.2913° W', w - 64, h - 48);
+        c.textAlign = 'left';
+        // Stitched edge.
+        c.strokeStyle = 'rgba(238,232,222,0.28)'; c.lineWidth = 5; c.setLineDash([16, 10]);
+        c.strokeRect(14, 14, w - 28, h - 28); c.setLineDash([]);
+      };
+      drawMat();
+      const matTex = new THREE.CanvasTexture(pc);
+      matTex.colorSpace = THREE.SRGBColorSpace;
+      matTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      whenFonts(() => { drawMat(); matTex.needsUpdate = true; });
       const pad = new THREE.Mesh(
-        new THREE.BoxGeometry(0.80, 0.008, 0.56),
-        new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: padTex, emissiveIntensity: 0.45 }),
+        new THREE.BoxGeometry(MAT_W, 0.008, MAT_D),
+        new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: matTex, emissiveIntensity: 0.38 }),
       );
-      pad.position.set(MX, deskSurf + 0.004, MZ);
+      pad.position.set(MAT_X, deskSurf + 0.004, MAT_Z);
       pad.receiveShadow = true;
       scene.add(pad);
+      // Only the strip of mat not under the keyboard or mouse is a target.
+      addPick('mat', { center: new THREE.Vector3(MAT_X, deskSurf + 0.01, MAT_Z + MAT_D / 2 - 0.1), size: [MAT_W, 0.03, 0.2] });
 
       // Mouse: a sphere squashed into a tapered shell, flat underneath, higher
       // at the palm. The accent ring is the same deformation at a fixed height,
@@ -824,7 +878,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const mouse = new THREE.Group();
       const shell = new THREE.Mesh(
         shape(new THREE.SphereGeometry(1, 40, 24)),
-        new THREE.MeshStandardMaterial({ color: 0x5a6078, roughness: 0.35, metalness: 0.25 }),
+        new THREE.MeshStandardMaterial({ color: 0x2c2826, roughness: 0.35, metalness: 0.25 }),
       );
       shell.castShadow = true;
       mouse.add(shell);
@@ -832,7 +886,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const ringGeo = new THREE.TorusGeometry(0.99, 0.035, 6, 72);
       ringGeo.rotateX(Math.PI / 2);
       ringGeo.translate(0, 0.16, 0);
-      const ring = new THREE.Mesh(shape(ringGeo), new THREE.MeshBasicMaterial({ color: 0x7C6FF7 }));
+      const ring = new THREE.Mesh(shape(ringGeo), new THREE.MeshBasicMaterial({ color: 0xff6a2b }));
       mouse.add(ring);
 
       const grooveMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
@@ -849,7 +903,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       const wheel = new THREE.Mesh(
         new THREE.CylinderGeometry(0.021, 0.021, 0.016, 18),
-        new THREE.MeshStandardMaterial({ color: 0x3a3f55, roughness: 0.6, emissive: new THREE.Color(0x7C6FF7), emissiveIntensity: 0.6 }),
+        new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 0.6, emissive: new THREE.Color(0xff6a2b), emissiveIntensity: 0.6 }),
       );
       wheel.rotation.z = Math.PI / 2;
       wheel.position.set(0, MH * 0.86, -ML * 0.42);
@@ -858,33 +912,60 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       mouse.position.set(MX, deskSurf + 0.008 + MH * 0.15, MZ);
       mouse.rotation.y = -0.5; // angled so its length reads from the overview
       scene.add(mouse);
+      addPick('mouse', { center: new THREE.Vector3(MX, deskSurf + 0.05, MZ), size: [0.28, 0.12, 0.3], node: mouse });
     }
 
     // ══════════════════════════════════════════════════
-    // RUBIK'S PUZZLES — desk toys flanking the keyboard + mouse
+    // LEFT ZONE: hobbies. A cube tower like the ones at home, the mirror cube,
+    // and the table tennis bat (further down).
     // ══════════════════════════════════════════════════
-    [
-      { type: '3x3',      pos: [-1.14, deskSurf + 0.086, 1.00], rotY:  0.5,  baseX:  0.12, spin:  0.13 },
-      { type: 'mirror',   pos: [ 2.06, deskSurf + 0.106, 0.96], rotY:  0.7,  baseX:  0.12, spin:  0.11 },
-    ].forEach((def) => {
-      const grp = makeRubiks(def.type);
-      grp.position.set(...def.pos);
-      grp.rotation.set(def.baseX, def.rotY, 0);
-      grp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-      scene.add(grp);
-      S.rubiks.push({ grp, spin: def.spin, baseX: def.baseX, phase: Math.random() * 6.28 });
-    });
-    // Warm key light so the Mirror Blocks' tiles catch something as they turn.
-    const mirrorLight = new THREE.PointLight(0xffc27a, 1.2, 1.4, 2.0);
-    mirrorLight.position.set(2.3, deskSurf + 0.36, 1.26);
-    scene.add(mirrorLight);
+    {
+      const STACK_X = -3.9, STACK_Z = 0.3, K = 1.3;
+      const tower = new THREE.Group();
+      let y = 0;
+      // Each cube turned to show different faces, so the tower reads as three puzzles.
+      [['4x4', 0.1], ['3x3', Math.PI / 2 - 0.25], ['2x2', Math.PI + 0.3]].forEach(([type, turn]) => {
+        const cube = makeRubiks(type);
+        const s = cube.userData.size;
+        cube.position.y = y + s / 2;
+        cube.rotation.y = turn;
+        cube.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        tower.add(cube);
+        y += s + 0.004;
+      });
+      tower.scale.setScalar(K);
+      tower.position.set(STACK_X, deskSurf, STACK_Z);
+      tower.rotation.y = 0.45;
+      scene.add(tower);
+      // The top cube turns slowly, like one somebody just put down.
+      S.rubiks.push({ grp: tower.children[2], spin: 0.18, baseX: 0, phase: 0 });
+      addPick('cubes', { center: new THREE.Vector3(STACK_X, deskSurf + (y * K) / 2, STACK_Z), size: [0.32, y * K + 0.04, 0.32], node: tower });
+
+      const mirror = makeRubiks('mirror');
+      mirror.scale.setScalar(1.35);
+      mirror.position.set(-3.22, deskSurf + 0.13, 1.16);
+      mirror.rotation.set(0.12, 0.7, 0);
+      mirror.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      scene.add(mirror);
+      S.rubiks.push({ grp: mirror, spin: 0.11, baseX: 0.12, phase: 1.2 });
+      addPick('mirror', { center: new THREE.Vector3(-3.22, deskSurf + 0.13, 1.16), size: [0.3, 0.3, 0.3], node: mirror });
+
+      // Warm key light so the mirror tiles catch something as they turn.
+      const mirrorLight = new THREE.PointLight(0xffc27a, 1.2, 1.4, 2.0);
+      mirrorLight.position.set(-2.9, deskSurf + 0.4, 1.3);
+      scene.add(mirrorLight);
+    }
 
     // ══════════════════════════════════════════════════
     // DESK ACCESSORIES — personality elements
     // ══════════════════════════════════════════════════
 
-    // Coffee mug and denser mist volume.
-    const mugMat = new THREE.MeshStandardMaterial({ color: 0x200c1c, roughness: 0.72, metalness: 0.14 });
+    // ══════════════════════════════════════════════════
+    // RIGHT ZONE: personal. Fuel (black coffee or a white Monster), the camera,
+    // the Lions Club pin, the plant and the lamp.
+    // ══════════════════════════════════════════════════
+    // Matte black mug of black coffee, with steam.
+    const mugMat = new THREE.MeshStandardMaterial({ color: 0x141211, roughness: 0.62, metalness: 0.08 });
     const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.074, 0.19, 12), mugMat);
     mug.position.set(MUG_X, DESK_Y + 0.095, MUG_Z);
     mug.castShadow = true; scene.add(mug);
@@ -901,7 +982,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // Coffee surface
     const coffeeFluid = new THREE.Mesh(
       new THREE.CircleGeometry(0.078, 10),
-      new THREE.MeshStandardMaterial({ color: 0x190c04, roughness: 1.0 }),
+      new THREE.MeshStandardMaterial({ color: 0x0c0604, roughness: 0.2, metalness: 0.1 }),
     );
     coffeeFluid.rotation.x = -Math.PI / 2;
     coffeeFluid.position.set(MUG_X, DESK_Y + 0.189, MUG_Z);
@@ -910,6 +991,48 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const coffeeGlow = new THREE.PointLight(0xff9050, 0.32, 0.95, 2.0);
     coffeeGlow.position.set(MUG_X, DESK_Y + 0.22, MUG_Z);
     scene.add(coffeeGlow);
+
+    // A white Monster beside it: white can, three dark claw marks, silver lid.
+    {
+      const cc = document.createElement('canvas');
+      cc.width = 512; cc.height = 512;
+      const c = cc.getContext('2d');
+      c.fillStyle = '#f2f1ee'; c.fillRect(0, 0, 512, 512);
+      c.fillStyle = '#d9d8d4'; c.fillRect(0, 0, 512, 26); c.fillRect(0, 486, 512, 26);
+      // Claw marks: three jagged strokes, front and centre.
+      c.strokeStyle = '#1a1a1a'; c.lineWidth = 15; c.lineCap = 'round'; c.lineJoin = 'round';
+      [[-46, 0.9], [0, 1], [46, 0.88]].forEach(([dx, k]) => {
+        c.beginPath();
+        const x0 = 128 + dx;
+        c.moveTo(x0 - 8, 110);
+        for (let i = 1; i <= 9; i++) c.lineTo(x0 + (i % 2 ? 9 : -7), 110 + i * 32 * k);
+        c.stroke();
+      });
+      c.fillStyle = 'rgba(26,26,26,0.55)';
+      c.font = `800 30px ${fontStack()}`;
+      c.save(); c.translate(250, 400); c.rotate(-Math.PI / 2); c.fillText('ZERO SUGAR', 0, 0); c.restore();
+      const canTex = new THREE.CanvasTexture(cc);
+      canTex.colorSpace = THREE.SRGBColorSpace;
+      const lid = new THREE.MeshStandardMaterial({ color: 0xc9c9c9, roughness: 0.3, metalness: 0.85 });
+      const can = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.066, 0.066, 0.3, 32, 1, true),
+        new THREE.MeshStandardMaterial({ map: canTex, roughness: 0.32, metalness: 0.35, emissive: 0xffffff, emissiveMap: canTex, emissiveIntensity: 0.12 }),
+      );
+      body.position.y = 0.15;
+      body.rotation.y = -Math.PI / 2 - 0.5; // claws toward the room
+      body.castShadow = true;
+      can.add(body);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.066, 0.02, 32), lid);
+      top.position.y = 0.31;
+      can.add(top);
+      const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.06, 0.012, 32), lid);
+      bottom.position.y = 0.006;
+      can.add(bottom);
+      can.position.set(MUG_X + 0.3, DESK_Y + 0.036, MUG_Z - 0.2);
+      scene.add(can);
+      addPick('fuel', { center: new THREE.Vector3(MUG_X + 0.14, DESK_Y + 0.17, MUG_Z - 0.1), size: [0.5, 0.36, 0.42] });
+    }
 
     const steamTex = buildSteamTexture();
     const STEAM_PUFF_COUNT = 18;
@@ -949,101 +1072,111 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       p.life = Math.random() * p.maxLife;
     }
 
-    // Diary (open pages) for a lived-in but controlled desk feel.
-    const diaryCanvas = (() => {
-      const dc = document.createElement('canvas');
-      dc.width = 256; dc.height = 384;
-      const dctx = dc.getContext('2d');
-      dctx.fillStyle = '#f5ead8'; dctx.fillRect(0, 0, 128, 384);
-      dctx.fillStyle = '#f0e4ce'; dctx.fillRect(128, 0, 128, 384);
-      dctx.fillStyle = 'rgba(0,0,0,0.25)'; dctx.fillRect(120, 0, 16, 384);
-      dctx.strokeStyle = '#c8bfa8'; dctx.lineWidth = 0.8;
-      for (let ly = 32; ly < 370; ly += 22) {
-        dctx.beginPath(); dctx.moveTo(136, ly); dctx.lineTo(248, ly); dctx.stroke();
-      }
-      dctx.strokeStyle = '#1a2040'; dctx.lineWidth = 1.1;
-      [[54, 210], [76, 228], [98, 195], [120, 220], [142, 200], [164, 185]].forEach(([y, x2]) => {
-        dctx.beginPath(); dctx.moveTo(136, y); dctx.lineTo(x2, y); dctx.stroke();
+    // Plant (front corner of the right zone). A click makes it rustle.
+    const plant = new THREE.Group();
+    {
+      const potMat  = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.9 });
+      const cactMat = new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 0.82 });
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.105, 0.22, 16), potMat);
+      pot.position.y = 0.11; plant.add(pot);
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.022, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1a1008, roughness: 1.0 }));
+      soil.position.y = 0.221; plant.add(soil);
+      const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.30, 10), cactMat);
+      cactus.position.y = 0.37; plant.add(cactus);
+      [-1, 1].forEach((side) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.030, 0.15, 8), cactMat);
+        arm.rotation.z = side * 0.75;
+        arm.position.set(side * 0.095, 0.44, 0);
+        plant.add(arm);
       });
-      dctx.strokeStyle = '#6050a0'; dctx.lineWidth = 1.3;
-      [60, 96, 132, 168].forEach((cy, ci) => {
-        dctx.strokeRect(18, cy - 12, 14, 14);
-        if (ci < 2) {
-          dctx.beginPath();
-          dctx.moveTo(20, cy - 3); dctx.lineTo(24, cy + 2); dctx.lineTo(30, cy - 8);
-          dctx.stroke();
+      plant.position.set(4.02, DESK_Y + 0.036, 1.08);
+      plant.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      scene.add(plant);
+      addPick('plant', { center: new THREE.Vector3(4.02, DESK_Y + 0.3, 1.08), size: [0.32, 0.56, 0.32], node: plant });
+    }
+
+    // Lions Club pin on a little display stand: blue enamel, gold rim, the L.
+    {
+      const pc = document.createElement('canvas');
+      pc.width = 512; pc.height = 512;
+      const drawPin = () => {
+        const c = pc.getContext('2d');
+        c.clearRect(0, 0, 512, 512);
+        c.fillStyle = '#d9b04a'; c.beginPath(); c.arc(256, 256, 250, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#1d3f8f'; c.beginPath(); c.arc(256, 256, 218, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#d9b04a'; c.lineWidth = 10; c.beginPath(); c.arc(256, 256, 150, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#f3c44a';
+        c.font = `800 210px ${fontStack()}`;
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('L', 256, 270);
+        c.font = `700 40px ${fontStack()}`;
+        // Lettering around the ring.
+        const word = 'LIONS CLUBS · BOMBAY UPTOWN · ';
+        for (let i = 0; i < word.length; i++) {
+          const a = (i / word.length) * Math.PI * 2 - Math.PI / 2;
+          c.save();
+          c.translate(256 + Math.cos(a) * 184, 256 + Math.sin(a) * 184);
+          c.rotate(a + Math.PI / 2);
+          c.fillText(word[i], 0, 0);
+          c.restore();
         }
-        dctx.strokeStyle = '#8070a8'; dctx.lineWidth = 0.9;
-        dctx.beginPath(); dctx.moveTo(40, cy - 2); dctx.lineTo(100, cy - 2); dctx.stroke();
-        dctx.strokeStyle = '#6050a0'; dctx.lineWidth = 1.3;
-      });
-      dctx.fillStyle = '#ffdd44'; dctx.fillRect(200, 6, 48, 44);
-      dctx.strokeStyle = '#e0c020'; dctx.lineWidth = 0.5; dctx.strokeRect(200, 6, 48, 44);
-      dctx.fillStyle = '#333'; dctx.font = '8px Arial'; dctx.fillText('TODO:', 204, 20); dctx.fillText('ship!', 204, 34);
-      return new THREE.CanvasTexture(dc);
-    })();
-    const diaryTop = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.60, 0.90),
-      new THREE.MeshBasicMaterial({ map: diaryCanvas }),
-    );
-    diaryTop.rotation.x = -Math.PI / 2;
-    diaryTop.position.set(-3.50, DESK_Y + 0.017, -0.08);
-    diaryTop.rotation.z = 0.18;
-    scene.add(diaryTop);
-    const diaryBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.60, 0.022, 0.90),
-      new THREE.MeshStandardMaterial({ color: 0x1a1030, roughness: 0.88 }),
-    );
-    diaryBody.position.set(-3.50, DESK_Y + 0.009, -0.08);
-    diaryBody.rotation.y = 0.18;
-    scene.add(diaryBody);
+      };
+      drawPin();
+      const pinTex = new THREE.CanvasTexture(pc);
+      pinTex.colorSpace = THREE.SRGBColorSpace;
+      pinTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      whenFonts(() => { drawPin(); pinTex.needsUpdate = true; });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd9b04a, roughness: 0.3, metalness: 0.85, emissive: 0x3a2a08, emissiveIntensity: 0.5 });
+      const pin = new THREE.Group();
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.1, 0.014, 40),
+        [gold, new THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.35, metalness: 0.3, emissive: 0xffffff, emissiveMap: pinTex, emissiveIntensity: 0.3 }), gold],
+      );
+      disc.rotation.x = Math.PI / 2 - 0.5; // leaning back on the stand, face to the room
+      disc.position.y = 0.11;
+      pin.add(disc);
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.09), new THREE.MeshStandardMaterial({ color: 0x1b1715, roughness: 0.7 }));
+      stand.position.y = 0.006;
+      pin.add(stand);
+      const prop = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.12, 0.01), gold);
+      prop.position.set(0, 0.06, -0.04);
+      prop.rotation.x = -0.4;
+      pin.add(prop);
+      pin.position.set(3.0, DESK_Y + 0.036, 1.18);
+      pin.rotation.y = -0.25;
+      pin.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      scene.add(pin);
+      addPick('pin', { center: new THREE.Vector3(3.0, DESK_Y + 0.13, 1.18), size: [0.26, 0.26, 0.2], node: pin });
+    }
 
-    // Pen on notebook
-    const penMat = new THREE.MeshStandardMaterial({ color: 0x28C840, roughness: 0.6, metalness: 0.3, emissive: new THREE.Color(0x28C840), emissiveIntensity: 0.05 });
-    const pen    = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 6), penMat);
-    pen.rotation.set(Math.PI / 2, 0, 0.18); pen.position.set(-3.40, DESK_Y + 0.042, 0.10);
-    scene.add(pen);
-
-    // Mini cactus (right side)
-    const potMat  = new THREE.MeshStandardMaterial({ color: 0x2a1e14, roughness: 0.9 });
-    const cactMat = new THREE.MeshStandardMaterial({ color: 0x1a3418, roughness: 0.88 });
-    const pot     = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.105, 0.22, 8), potMat);
-    pot.position.set(3.9, DESK_Y + 0.11, 0.38); scene.add(pot);
-    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.022, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1a1008, roughness: 1.0 }));
-    soil.position.set(3.9, DESK_Y + 0.221, 0.38); scene.add(soil);
-    const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.30, 7), cactMat);
-    cactus.position.set(3.9, DESK_Y + 0.37, 0.38); scene.add(cactus);
-    [-1, 1].forEach((side) => {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.030, 0.15, 5), cactMat);
-      arm.rotation.z = side * 0.75;
-      arm.position.set(3.9 + side * 0.095, DESK_Y + 0.44, 0.38);
-      scene.add(arm);
-    });
-
-    // USB hub / dock
-    const hubMat = new THREE.MeshStandardMaterial({ color: 0x101418, roughness: 0.6, metalness: 0.45 });
-    const hub    = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.062, 0.13), hubMat);
-    hub.position.set(2.8, DESK_Y + 0.031, 0.28); scene.add(hub);
-    [0, 1, 2].forEach((hi) => {
-      const lit  = hi === 0;
-      const ind  = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.009, 0.014),
-        new THREE.MeshStandardMaterial({
-          color: lit ? 0x28C840 : 0x202830,
-          emissive: lit ? new THREE.Color(0x28C840) : new THREE.Color(0),
-          emissiveIntensity: lit ? 1.0 : 0,
-        }));
-      ind.position.set(2.68 + hi * 0.064, DESK_Y + 0.065, 0.28);
-      scene.add(ind);
-    });
-
-    // Wireless earbuds case (small)
-    const earCase = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.06, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.65, metalness: 0.4 }),
-    );
-    earCase.position.set(3.2, DESK_Y + 0.03, -0.28); earCase.rotation.y = 0.4;
-    scene.add(earCase);
+    // Desk lamp in the back right corner. A click switches it.
+    let lampLight, lampBulbMat;
+    {
+      const metal = new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.35, metalness: 0.7, emissive: 0x1a1612, emissiveIntensity: 0.6 });
+      const lamp = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 28), metal);
+      base.position.y = 0.02; lamp.add(base);
+      const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.8, 10), metal);
+      arm1.position.set(0, 0.42, 0.08); arm1.rotation.x = 0.2; lamp.add(arm1);
+      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), metal);
+      joint.position.set(0, 0.8, 0.16); lamp.add(joint);
+      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 10), metal);
+      arm2.position.set(-0.2, 0.84, 0.34); arm2.rotation.set(1.0, 0, 0.75); lamp.add(arm2);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xff6a2b, roughness: 0.45, metalness: 0.3, emissive: 0x3a1206, emissiveIntensity: 0.6, side: THREE.DoubleSide }));
+      head.position.set(-0.4, 0.78, 0.52); head.rotation.set(0.5, 0, 0.6); lamp.add(head);
+      lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 2.4 });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), lampBulbMat);
+      bulb.position.set(-0.43, 0.73, 0.55); lamp.add(bulb);
+      lamp.position.set(4.18, DESK_Y + 0.036, -0.42);
+      lamp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      scene.add(lamp);
+      lampLight = new THREE.SpotLight(0xffd9a0, 9, 3.2, 0.6, 0.6, 1.6);
+      lampLight.position.set(4.18 - 0.43, DESK_Y + 0.75, -0.42 + 0.55);
+      lampLight.target.position.set(2.6, DESK_Y, 0.9);
+      scene.add(lampLight, lampLight.target);
+      addPick('lamp', { center: new THREE.Vector3(4.0, DESK_Y + 0.5, -0.2), size: [0.6, 0.95, 0.7], node: lamp });
+    }
 
     // ══════════════════════════════════════════════════
     // SHELVES (RIGHT WALL)
@@ -1069,12 +1202,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       }
     });
 
-    // Small vinyl figure on top shelf
-    const figMat = new THREE.MeshStandardMaterial({ color: 0x28303e, roughness: 0.68, metalness: 0.35 });
-    const figBody = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.13, 0.065), figMat);
-    figBody.position.set(5.42, 2.95 + 0.024 + 0.065, -1.8); scene.add(figBody);
-    const figHead = new THREE.Mesh(new THREE.SphereGeometry(0.044, 7, 7), figMat);
-    figHead.position.set(5.42, 2.95 + 0.024 + 0.178, -1.8); scene.add(figHead);
+    addPick('books', { center: new THREE.Vector3(5.1, 2.4, -1.8), size: [1.6, 1.45, 0.4] });
 
     // ══════════════════════════════════════════════════
     // WALL POSTERS (back wall)
@@ -1097,47 +1225,74 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       return tex;
     };
 
-    const questionTex = posterTex((c) => {
-      c.font = '800 118px "Clash Display", "Inter", Arial, sans-serif';
+    // The question, set as a print: paper-white type, one orange rule.
+    const drawQuestion = (c) => {
+      c.fillStyle = '#16130f'; c.fillRect(0, 0, PW, PH);
+      c.strokeStyle = 'rgba(238,232,222,0.16)'; c.lineWidth = 4;
+      c.strokeRect(22, 22, PW - 44, PH - 44);
+      const font = `760 112px ${fontStack()}`;
+      c.font = font;
+      if ('fontStretch' in c) c.fontStretch = 'expanded';
       const lines = [];
       let line = '';
       PERSON.question.split(' ').forEach((word) => {
         const next = line ? `${line} ${word}` : word;
-        if (c.measureText(next).width > PW - 140 && line) { lines.push(line); line = word; }
+        if (c.measureText(next).width > PW - 150 && line) { lines.push(line); line = word; }
         else line = next;
       });
       lines.push(line);
-      const LH = 132;
-      let y = (PH - lines.length * LH) / 2 + 70;
-      c.fillStyle = '#9d97fa';
-      c.font = '700 38px "Inter", Arial, sans-serif';
-      c.fillText('THE QUESTION', 70, y - 150);
-      c.fillStyle = '#f6f4ef';
-      c.font = '800 118px "Clash Display", "Inter", Arial, sans-serif';
-      lines.forEach((l) => { c.fillText(l, 70, y); y += LH; });
-      c.fillStyle = '#7C6FF7';
-      c.fillRect(70, y - 40, 150, 12);
+      const LH = 122;
+      let y = (PH - lines.length * LH) / 2 + 90;
+      c.fillStyle = '#eee8de';
+      lines.forEach((l) => { c.fillText(l, 72, y); y += LH; });
+      c.fillStyle = '#ff6a2b';
+      c.fillRect(74, y - 30, 160, 12);
+      if ('fontStretch' in c) c.fontStretch = 'normal';
+    };
+    const questionTex = posterTex(drawQuestion);
+    whenFonts(() => { drawQuestion(questionTex.image.getContext('2d')); questionTex.needsUpdate = true; });
+
+    // The cube poster is a framed photo of the real collection.
+    const cubeNetTex = posterTex((c) => {
+      c.fillStyle = '#16130f'; c.fillRect(0, 0, PW, PH);
+    });
+    new THREE.ImageLoader().load('/photos/me/cube-collection.jpg', (img) => {
+      const c = cubeNetTex.image.getContext('2d');
+      const M = 40; // white mount around the print
+      c.fillStyle = '#ece6da'; c.fillRect(0, 0, PW, PH);
+      const bw = PW - M * 2, bh = PH - M * 2;
+      const k = Math.max(bw / img.width, bh / img.height);
+      const sw = bw / k, sh = bh / k;
+      c.drawImage(img, (img.width - sw) / 2, (img.height - sh) * 0.35, sw, sh, M, M, bw, bh);
+      cubeNetTex.needsUpdate = true;
+      if (still) S.renderStill?.();
     });
 
-    const cubeNetTex = posterTex((c) => {
-      // Cross-shaped net: U on top, L F R B in a row, D below.
-      const faces = [['#f2f2f2', 1, 0], ['#ff7a1a', 0, 1], ['#1fa64a', 1, 1], ['#d11a1a', 2, 1], ['#1f5fd0', 3, 1], ['#ffd21f', 1, 2]];
-      const gap = 7, cell = 44, face = cell * 3 + gap * 4, ox = (PW - face * 4) / 2, oy = 170;
-      faces.forEach(([col, fx, fy]) => {
-        c.fillStyle = '#050507';
-        c.fillRect(ox + fx * face, oy + fy * face, face, face);
-        c.fillStyle = col;
-        for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) {
-          c.beginPath();
-          c.roundRect(ox + fx * face + gap + q * (cell + gap), oy + fy * face + gap + r * (cell + gap), cell, cell, 6);
-          c.fill();
-        }
-      });
-      c.fillStyle = '#f6f4ef';
-      c.font = '600 54px "JetBrains Mono", Consolas, monospace';
-      c.textAlign = 'center';
-      c.fillText("R U R' U'", PW / 2, oy + face * 3 + 140);
-    });
+    // The Glory Glory scarf, hung on the back wall: the real one, from a photo.
+    {
+      const SW = 0.42, SH = 1.86;
+      const scarfTex = new THREE.TextureLoader().load('/photos/me/united-scarf.jpg', () => { if (still) S.renderStill?.(); });
+      scarfTex.colorSpace = THREE.SRGBColorSpace;
+      // The scarf runs from x 305 to 555 and y 0 to 1150 of the 960x1280 photo.
+      scarfTex.repeat.set(250 / 960, 1150 / 1280);
+      scarfTex.offset.set(305 / 960, 1 - 1150 / 1280);
+      const scarf = new THREE.Mesh(
+        new THREE.PlaneGeometry(SW, SH, 1, 12),
+        new THREE.MeshStandardMaterial({ map: scarfTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: scarfTex, emissiveIntensity: 0.32, side: THREE.DoubleSide }),
+      );
+      // Pivot at the hook, so it can sway.
+      scarf.position.y = -SH / 2;
+      const hook = new THREE.Group();
+      hook.add(scarf);
+      hook.position.set(4.15, 4.55, -4.5);
+      scene.add(hook);
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0x2a2522, metalness: 0.6, roughness: 0.4 }));
+      peg.rotation.x = Math.PI / 2;
+      peg.position.set(4.15, 4.57, -4.5);
+      scene.add(peg);
+      S.scarf = hook;
+      addPick('scarf', { center: new THREE.Vector3(4.15, 4.55 - SH / 2, -4.45), size: [SW + 0.04, SH, 0.08], node: null });
+    }
 
     // id -> { hit (raycast mesh), center, w, h, hl (eased 0..1), apply(hl) }
     const WALL = {};
@@ -1150,14 +1305,17 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       frame.position.z = -0.018;
       grp.add(frame);
       const base = new THREE.Color(0xd8d8d8), lit = new THREE.Color(0xffffff);
-      const mat = new THREE.MeshBasicMaterial({ map, color: base.clone(), toneMapped: false });
+      const mat = new THREE.MeshBasicMaterial({ map, color: base.clone(), toneMapped: false, transparent: true });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(POSTER_W, POSTER_H), mat);
       mesh.userData.wallId = id;
       grp.add(mesh);
       scene.add(grp);
       WALL[id] = {
-        hit: mesh, center: grp.position.clone(), w: POSTER_W, h: POSTER_H, hl: 0,
+        hit: mesh, center: grp.position.clone(), w: POSTER_W, h: POSTER_H, hl: 0, dim: 0,
         apply: (hl) => { grp.scale.setScalar(1 + 0.04 * hl); mat.color.lerpColors(base, lit, hl); },
+        // Faded out while another wall object has its panel open, so nothing
+        // peeks out from under the panel.
+        setDim: (k) => { mat.opacity = 1 - k; grp.visible = k < 0.98; },
       };
     });
     muMesh.userData.wallId = 'united';
@@ -1169,40 +1327,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         muTubeMat.opacity = 0.38 + 0.22 * hl;
       },
     };
-
-    // ══════════════════════════════════════════════════
-    // HEADPHONES (on a desk stand near left monitor)
-    // ══════════════════════════════════════════════════
-    const hpMat = new THREE.MeshStandardMaterial({ color: 0x0e1018, roughness: 0.62, metalness: 0.52 });
-    const hpCushMat = new THREE.MeshStandardMaterial({ color: 0x1a1420, roughness: 0.92, metalness: 0.04 });
-    const hpPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.48, 8), hpMat);
-    hpPole.position.set(-4.02, DESK_Y + 0.24, -0.55);
-    scene.add(hpPole);
-    const hpBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.016, 10), hpMat);
-    hpBase.position.set(-4.02, DESK_Y + 0.008, -0.55);
-    scene.add(hpBase);
-    const hpBand = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.019, 7, 14, Math.PI), hpMat);
-    hpBand.position.set(-4.02, DESK_Y + 0.48, -0.55);
-    hpBand.rotation.x = -0.18;
-    scene.add(hpBand);
-    [-1, 1].forEach((side) => {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.052, 10), hpMat);
-      cup.rotation.x = Math.PI / 2;
-      cup.position.set(-4.02 + side * 0.215, DESK_Y + 0.44, -0.55);
-      scene.add(cup);
-      const cushion = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.024, 7, 12), hpCushMat);
-      cushion.rotation.x = Math.PI / 2;
-      cushion.position.set(-4.02 + side * 0.218, DESK_Y + 0.44, -0.55);
-      scene.add(cushion);
-    });
-    const hpCable = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.007, 0.007, 0.4, 5),
-      new THREE.MeshStandardMaterial({ color: 0x1a1020, roughness: 0.95 }),
-    );
-    hpCable.position.set(-4.02, DESK_Y + 0.20, -0.51);
-    hpCable.rotation.z = 0.08;
-    scene.add(hpCable);
-
 
     // ══════════════════════════════════════════════════
     // THINGS THAT ARE ACTUALLY JAY'S
@@ -1224,7 +1348,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       add(new THREE.CylinderGeometry(0.082, 0.088, 0.17, 24), bodyMat, 0.03, 0.10, 0.145).rotation.x = Math.PI / 2;
       add(
         new THREE.TorusGeometry(0.084, 0.006, 8, 32),
-        new THREE.MeshStandardMaterial({ color: 0xE8935A, roughness: 0.4, metalness: 0.5, emissive: new THREE.Color(0xE8935A), emissiveIntensity: 0.12 }),
+        new THREE.MeshStandardMaterial({ color: 0xff6a2b, roughness: 0.4, metalness: 0.5, emissive: new THREE.Color(0xff6a2b), emissiveIntensity: 0.12 }),
         0.03, 0.10, 0.19,
       );
       add(
@@ -1234,9 +1358,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       );
       add(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 12), metalMat, -0.13, 0.217, 0.03);
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.018, 16), metalMat, 0.13, 0.219, 0);
-      cam.position.set(3.22, deskSurf, 0.62);
+      cam.position.set(3.38, deskSurf, 0.7);
       cam.rotation.y = -0.45;
       scene.add(cam);
+      addPick('camera', { center: new THREE.Vector3(3.38, deskSurf + 0.13, 0.75), size: [0.46, 0.3, 0.42], node: cam });
     }
 
     // Raspberry Pi 5, scaled up so it reads from the overview. Board-local:
@@ -1358,10 +1483,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       boardLedLight.position.set(-0.215, 0.06, 0.04);
       board.add(boardLedLight);
 
-      board.position.set(-2.42, deskSurf, 0.92);
-      board.rotation.y = 0.35;
+      // Work zone: just left of the keyboard, where a board under test would sit.
+      board.position.set(-1.62, deskSurf, 0.98);
+      board.rotation.y = 0.3;
       board.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(board);
+      addPick('pi', { center: new THREE.Vector3(-1.62, deskSurf + 0.05, 0.98), size: [0.56, 0.14, 0.42], node: board });
     }
 
     // Table tennis bat leaning back, red rubber to the room, and a ball.
@@ -1400,49 +1527,23 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       // Pivot at the butt of the handle on the desk, leaning back ~56 deg from horizontal.
       const lean = new THREE.Group();
       lean.add(bat);
-      lean.rotation.x = -0.6;
+      // Leaned well back, so it shows its red face without standing tall
+      // enough to cover the left monitor.
+      lean.rotation.x = -1.0;
       const set = new THREE.Group();
       set.add(lean);
       const ball = new THREE.Mesh(
         new THREE.SphereGeometry(0.055, 20, 14),
-        new THREE.MeshStandardMaterial({ color: 0xff8a2a, roughness: 0.45, emissive: new THREE.Color(0xff7a1a), emissiveIntensity: 0.3 }),
+        new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.4, emissive: new THREE.Color(0xf4f1ea), emissiveIntensity: 0.18 }),
       );
-      ball.position.set(-0.29, 0.055, 0.08);
+      ball.position.set(-0.3, 0.055, 0.12);
       set.add(ball);
-      set.position.set(-1.62, deskSurf, 0.78);
-      set.rotation.y = 0.26;
+      set.position.set(-2.42, deskSurf, 0.98);
+      set.rotation.y = 0.32;
       set.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(set);
-    }
-
-    // Football on the floor beside the desk: white ball, twelve dark pentagons.
-    {
-      const R = 0.17;
-      const ball = new THREE.Group();
-      const skin = new THREE.Mesh(
-        new THREE.SphereGeometry(R, 24, 16),
-        new THREE.MeshStandardMaterial({ color: 0xb9bcc4, roughness: 0.6 }),
-      );
-      skin.castShadow = true;
-      ball.add(skin);
-      const patchMat = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.6, side: THREE.DoubleSide });
-      const patchGeo = regularPolyGeo(5, R * 0.36);
-      const verts = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
-      const seen = new Set();
-      const up = new THREE.Vector3(0, 0, 1);
-      for (let i = 0; i < verts.count; i++) {
-        const n = new THREE.Vector3().fromBufferAttribute(verts, i).normalize();
-        const key = `${n.x.toFixed(2)},${n.y.toFixed(2)},${n.z.toFixed(2)}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const patch = new THREE.Mesh(patchGeo, patchMat);
-        patch.position.copy(n).multiplyScalar(R * 0.985);
-        patch.quaternion.setFromUnitVectors(up, n);
-        ball.add(patch);
-      }
-      ball.position.set(4.95, R, -0.5);
-      ball.rotation.set(0.4, 0.8, 0.2);
-      scene.add(ball);
+      S.batBall = ball;
+      addPick('bat', { center: new THREE.Vector3(-2.46, deskSurf + 0.2, 1.0), size: [0.62, 0.42, 0.62], node: set });
     }
 
     // ══════════════════════════════════════════════════
@@ -1463,7 +1564,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
     MONITORS.forEach((cfg, idx) => {
       const id    = SCREEN_ORDER[idx];
-      const color = new THREE.Color(SCREENS[id].color);
+      const color = new THREE.Color(0xffe2c8); // screen light, the same warm white on all three
       const group = new THREE.Group();
       group.position.set(...cfg.pos);
       group.rotation.y = cfg.rotY;
@@ -1485,7 +1586,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       el.dataset.screen = id;
       el.style.width  = `${SCREEN_PX.w}px`;
       el.style.height = `${SCREEN_PX.h}px`;
-      el.style.setProperty('--accent', SCREENS[id].color);
       const cssObj = new CSS3DObject(el);
       el.style.userSelect = '';
       cssObj.scale.setScalar(SCREEN_W / SCREEN_PX.w);
@@ -1522,17 +1622,36 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.052, 0.40), standMat);
       base.position.set(0, -0.81 - 0.42 - 0.026, 0); group.add(base);
 
-      // Post-it notes along the top edge. Lit by the room, so they stay dim.
-      const postItColors = [0x8f7a26, 0x8a4840, 0x356d8a];
-      const postItCount  = idx === 0 ? 2 : idx === 2 ? 3 : 1;
-      for (let pi = 0; pi < postItCount; pi++) {
-        const piMesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.19, 0.19),
-          new THREE.MeshStandardMaterial({ color: postItColors[pi % postItColors.length], roughness: 0.95, side: THREE.DoubleSide }),
+      // One sticky note per monitor, stuck over the top edge of the bezel, each
+      // with one thing that is on the bench right now.
+      {
+        const NOTE = [['buoy', 'glacial lakes'], ['CubePalm', 'hand signs'], ['mech design', 'paper']][idx];
+        const nc = document.createElement('canvas');
+        nc.width = 256; nc.height = 256;
+        const drawNote = () => {
+          const c = nc.getContext('2d');
+          c.fillStyle = ['#e9c75a', '#ef8a5c', '#e9c75a'][idx]; c.fillRect(0, 0, 256, 256);
+          c.fillStyle = 'rgba(0,0,0,0.06)'; c.fillRect(0, 0, 256, 34);
+          c.fillStyle = '#2a2018';
+          c.font = `650 44px ${fontStack()}`;
+          c.fillText(NOTE[0], 24, 118);
+          c.font = `500 34px ${fontStack()}`;
+          c.fillText(NOTE[1], 24, 170);
+        };
+        drawNote();
+        const noteTex = new THREE.CanvasTexture(nc);
+        noteTex.colorSpace = THREE.SRGBColorSpace;
+        whenFonts(() => { drawNote(); noteTex.needsUpdate = true; });
+        const note = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.22, 0.22),
+          new THREE.MeshStandardMaterial({ map: noteTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: noteTex, emissiveIntensity: 0.2, side: THREE.DoubleSide }),
         );
-        piMesh.position.set(-0.4 + pi * 0.44, BEZEL_H / 2 + 0.095, 0.06);
-        piMesh.rotation.z = (Math.random() - 0.5) * 0.35;
-        group.add(piMesh);
+        const nx = [0.82, -0.86, 0.8][idx];
+        note.position.set(nx, BEZEL_H / 2 + 0.03, 0.0595);
+        note.rotation.z = [0.06, -0.08, 0.05][idx];
+        group.add(note);
+        const world = new THREE.Vector3(nx, BEZEL_H / 2 + 0.03, 0.08).applyEuler(new THREE.Euler(0, cfg.rotY, 0)).add(new THREE.Vector3(...cfg.pos));
+        addPick('notes', { center: world, size: [0.26, 0.26, 0.06] });
       }
 
       const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.75, 5), cableMat);
@@ -1563,7 +1682,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     }
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-    const dustMat = new THREE.PointsMaterial({ color: 0x2a3050, size: 0.018, transparent: true, opacity: 0.5 });
+    const dustMat = new THREE.PointsMaterial({ color: 0x6a5a4c, size: 0.014, transparent: true, opacity: 0.35 });
     scene.add(new THREE.Points(dustGeo, dustMat));
     S.dustGeo = dustGeo; S.dustSpeeds = dSpd;
 
@@ -1575,17 +1694,19 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // ══════════════════════════════════════════════════
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const pickList = [...Object.values(WALL).map((o) => o.hit), ...occluders];
+    const deskProxies = Object.values(PICK).flatMap((o) => o.proxies);
+    const pickList = [...Object.values(WALL).map((o) => o.hit), ...deskProxies, ...occluders];
     const emitWall = (ev) => { onWallRef.current?.(ev); };
-    // The wall object under the pointer, or null. Only from the overview, never
+    // The thing under the pointer, or null. Only from the overview, never
     // through a monitor (DOM screens are behind the canvas, so a click on one
-    // still bubbles here) and only if nothing on the desk is in the way.
+    // still bubbles here) and only if nothing else is in the way.
     const pick = (e) => {
-      if (S.docked >= 0.05 || e.target.closest?.('.desk-screen')) return null;
+      if (S.docked >= 0.05 || e.target.closest?.('.desk-screen, .desk-tag, .wall-panel, .desk-switch')) return null;
       const rect = mount.getBoundingClientRect();
       ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, ((e.clientY - rect.top) / rect.height) * -2 + 1);
       raycaster.setFromCamera(ndc, camera);
-      return raycaster.intersectObjects(pickList, false)[0]?.object.userData.wallId || null;
+      const ud = raycaster.intersectObjects(pickList, false)[0]?.object.userData;
+      return ud?.wallId || ud?.pickId || null;
     };
     const setHover = (id) => {
       if (id === S.hover) return;
@@ -1595,14 +1716,26 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     };
     const focus = (id) => {
       S.focus = id;
+      S.open = false;
       S.focusLift = frameRef?.current?.()?.lift || 0;
       emitWall({ type: 'focus', id });
     };
     const release = () => {
       if (!S.focus) return;
       S.focus = null;
+      S.open = false;
       emitWall({ type: 'release', id: null });
     };
+    // Things that only react, and the keyboard, which opens the console.
+    const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp']);
+    S.lampOn = 1; S.lampK = 1;
+    const react = (id) => {
+      const o = PICK[id];
+      if (o) o.react = S.t;
+      if (id === 'lamp') S.lampOn = S.lampOn ? 0 : 1;
+      if (id === 'fuel') for (let i = 0; i < 8; i++) spawnSteamPuff();
+    };
+    const camRight = new THREE.Vector3(), camUp = new THREE.Vector3(0, 1, 0), toCam = new THREE.Vector3();
 
     let steamSpawnTimer = 0;
     let muFlickerTimer = 0;
@@ -1700,7 +1833,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         muDeskSpill.intensity = 0.32 + Math.sin(t * 0.75) * 0.04;
       }
 
-      if (S.kbLight) S.kbLight.intensity = 0.7 + Math.sin(t * 1.8) * 0.2;
+      if (S.kbLight) S.kbLight.intensity = 0.45 + Math.sin(t * 1.8) * 0.12;
 
       // Dev board LED: two short blinks, then a pause.
       const ledOn = still || (t % 2.4) < 0.09 || ((t % 2.4) > 0.22 && (t % 2.4) < 0.31);
@@ -1734,17 +1867,70 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       // A wall object in focus overrides the scroll pose until scroll moves.
       if (S.focus && (docked > 0.05 || Math.abs((f.lift || 0) - S.focusLift) > 0.05)) release();
       if (S.hover && docked >= 0.05) setHover(null);
-      if (S.focus) {
+      if (S.focus && WALL[S.focus]) {
         const o = WALL[S.focus];
         const d = Math.max(o.h / (0.66 * 2 * TAN), o.w / (0.85 * 2 * TAN * camera.aspect));
         S.targetLook.copy(o.center);
         S.targetPos.copy(o.center).z += d;
+        // With the side panel open, slide so the object sits in the free space
+        // to the left of the panel (440px wide, docked right).
+        if (S.open && camera.aspect > 1) {
+          const shift = (Math.min(460, mount.clientWidth * 0.45) / mount.clientWidth) * d * TAN * camera.aspect;
+          S.targetLook.x += shift; S.targetPos.x += shift;
+        }
+      } else if (S.focus && PICK[S.focus]) {
+        // Lean in on a desk object from the overview's direction, and leave room
+        // for its tag: to the right on wide screens, below on tall ones.
+        const o = PICK[S.focus];
+        const d = THREE.MathUtils.clamp(o.radius * 3.4, 1.0, 2.6);
+        toCam.copy(S.overview.pos).sub(o.center).normalize();
+        S.targetLook.copy(o.center);
+        S.targetPos.copy(o.center).addScaledVector(toCam, d);
+        camRight.crossVectors(toCam, camUp).normalize().negate();
+        if (camera.aspect > 1) {
+          const shift = d * TAN * camera.aspect * 0.34;
+          S.targetLook.addScaledVector(camRight, shift); S.targetPos.addScaledVector(camRight, shift);
+        } else {
+          const shift = d * TAN * 0.32;
+          S.targetLook.y -= shift; S.targetPos.y -= shift;
+        }
       }
       for (const id in WALL) {
         const o = WALL[id];
         o.hl += ((S.hover === id ? 1 : 0) - o.hl) * (1 - Math.exp(-dt * 10));
         o.apply(o.hl);
+        if (o.setDim) {
+          const want = S.open && S.focus && S.focus !== id ? 1 : 0;
+          o.dim += (want - o.dim) * (1 - Math.exp(-dt * 8));
+          o.setDim(o.dim);
+        }
       }
+      if (S.scarf) S.scarf.visible = !(S.open && S.focus === 'united');
+      // Desk things: a small lift on hover, and their own reaction to a click.
+      for (const id in PICK) {
+        const o = PICK[id];
+        o.hl += ((S.hover === id || S.focus === id ? 1 : 0) - o.hl) * (1 - Math.exp(-dt * 10));
+        if (o.apply) o.apply(o.hl);
+        else if (o.node && o.base) o.node.scale.copy(o.base).multiplyScalar(1 + 0.06 * o.hl);
+        const age = o.react >= 0 ? S.t - o.react : 99;
+        if (age < 2.5 && o.node) {
+          const fall = Math.exp(-age * 2.6);
+          if (id === 'plant') o.node.rotation.z = Math.sin(age * 22) * 0.12 * fall;
+          if (id === 'mouse') o.node.position.x = 1.48 + Math.sin(age * 30) * 0.03 * fall;
+          if (id === 'cubes') o.node.rotation.y = 0.45 + Math.sin(age * 14) * 0.08 * fall;
+        }
+        if (id === 'bat' && S.batBall) {
+          S.batBall.position.y = 0.055 + (age < 2.5 ? Math.abs(Math.sin(age * 7)) * 0.32 * Math.exp(-age * 1.6) : 0);
+        }
+      }
+      if (S.scarf) {
+        const age = PICK.scarf.react >= 0 ? S.t - PICK.scarf.react : 99;
+        S.scarf.rotation.z = Math.sin(t * 0.7) * 0.012 + (age < 4 ? Math.sin(age * 5) * 0.09 * Math.exp(-age * 1.1) : 0);
+      }
+      // The lamp eases on and off.
+      S.lampK += (S.lampOn - S.lampK) * (1 - Math.exp(-dt * 8));
+      lampLight.intensity = 9 * S.lampK;
+      lampBulbMat.emissiveIntensity = 0.1 + 2.3 * S.lampK;
 
       // A little mouse parallax, only while looking at the whole desk.
       const par = S.focus ? 0 : free;
@@ -1805,8 +1991,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const onPointerLeave = () => setHover(null);
     const onClick = (e) => {
       const id = pick(e);
+      if (id === 'keyboard') { window.dispatchEvent(new Event('jg:console')); return; }
+      if (id && REACT_ONLY.has(id)) { react(id); return; }
+      if (id && PICK[id]) { react(id); if (S.focus !== id) focus(id); return; }
       if (!S.focus) { if (id) focus(id); return; }
-      if (id === S.focus) emitWall({ type: 'open', id });
+      if (id === S.focus) { S.open = true; emitWall({ type: 'open', id }); }
+      else if (id) focus(id);
       else release();
     };
     const onKey = (e) => { if (e.key === 'Escape') release(); };

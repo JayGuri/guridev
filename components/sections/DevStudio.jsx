@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
-import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT } from '@/lib/content';
+import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK } from '@/lib/content';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
 import ExperienceScreen from '@/components/desk/screens/ExperienceScreen';
@@ -20,6 +20,7 @@ import ProjectsScreen from '@/components/desk/screens/ProjectsScreen';
 import AboutScreen from '@/components/desk/screens/AboutScreen';
 import PhotoReel from '@/components/desk/PhotoReel';
 import WallPanel from '@/components/desk/WallPanel';
+import DeskTag from '@/components/desk/DeskTag';
 import { DeskContext } from '@/components/desk/deskContext';
 import '@/components/desk/desk.css';
 
@@ -62,7 +63,7 @@ function Intro({ innerRef, pinned }) {
       <h2 className="desk-intro__title" id="desk-title">This is where the work lives.</h2>
       <p className="desk-intro__text">
         {pinned
-          ? 'Three monitors: experience, projects and a bit about me. Keep scrolling to sit down at each one, or click the things on the wall.'
+          ? 'Three monitors: experience, projects and a bit about me. Scroll to sit down at each one. Everything on the desk and the wall can be clicked.'
           : 'Experience, projects and a bit about me, one screen each.'}
       </p>
       {pinned && <span className="desk-intro__cue" aria-hidden="true">Scroll</span>}
@@ -78,7 +79,6 @@ function Switcher({ active, items, showCount, onJump }) {
           key={id}
           type="button"
           className="desk-switch__item"
-          style={{ '--accent': SCREENS[id].color }}
           aria-current={active === i ? 'true' : undefined}
           onClick={() => onJump(i)}
         >
@@ -93,17 +93,19 @@ function Switcher({ active, items, showCount, onJump }) {
   );
 }
 
-const WALL_NAMES = { united: 'Manchester United', cube: 'The cube', quote: 'The question' };
+const WALL_NAMES = { united: 'Manchester United', cube: 'Cubes, and CubePalm', quote: 'The question' };
 
-// A small caption at the foot of the stage that says what the wall will do.
+// A small caption at the foot of the stage that says what the thing under the
+// pointer will do.
 function WallHint({ wall }) {
   let text = null;
-  if (wall.open) text = null;
-  else if (wall.focus) {
+  if (wall.open || DESK[wall.focus]?.line) text = null;
+  else if (wall.focus && WALL_NAMES[wall.focus]) {
     text = wall.focus === 'quote'
       ? 'Esc or click anywhere to step back'
       : 'Click it again for more. Esc to step back';
-  } else if (wall.hover) text = `${WALL_NAMES[wall.hover]}. Click to look closer`;
+  } else if (wall.hover && WALL_NAMES[wall.hover]) text = `${WALL_NAMES[wall.hover]}. Click to look closer`;
+  else if (wall.hover && DESK[wall.hover]) text = DESK[wall.hover].name;
   return (
     <p className="desk-wallhint" data-show={text ? true : undefined} aria-live="polite">
       {text}
@@ -296,6 +298,7 @@ export default function DevStudio() {
       {pinned && <Intro innerRef={introRef} pinned />}
       <WallHint wall={wall} />
       <WallPanel id={wall.open} onClose={closeWall} />
+      <DeskTag id={wall.focus} onClose={closeWall} />
     </div>
   );
 
