@@ -36,9 +36,9 @@ function CubeMark() {
 }
 
 const LINKS = [
-  { label: 'GitHub', href: PERSON.links.github, Icon: SiGithub, c: '#F2F0EB' },
-  { label: 'LinkedIn', href: PERSON.links.linkedin, Icon: FaLinkedinIn, c: '#4A9EE8' },
-  { label: 'CubePalm', href: PERSON.links.cubepalm, Icon: CubeMark, c: '#E8935A' },
+  { label: 'GitHub', href: PERSON.links.github, Icon: SiGithub },
+  { label: 'LinkedIn', href: PERSON.links.linkedin, Icon: FaLinkedinIn },
+  { label: 'CubePalm', href: PERSON.links.cubepalm, Icon: CubeMark },
 ];
 
 // Mumbai time, ticking. Rendered only after mount so server and client agree.
@@ -118,12 +118,11 @@ export default function Contact() {
 
   return (
     <section id="contact" className="section contact ct">
-      <div className="ct-aurora" aria-hidden="true"><i /><i /><i /></div>
       <div className="wrap ct-grid">
         <div className="ct-intro">
           <p className="ct-status-line">
             <span className="ct-live" aria-hidden="true" />
-            Mumbai{time ? `, ${time} IST` : ''}
+            <span className="readout">Mumbai{time ? `, ${time} IST` : ''}</span>
           </p>
           <h2 className="ct-title">Got a hard problem? Write to me.</h2>
           <p className="lede">
@@ -138,16 +137,14 @@ export default function Contact() {
             </button>
           </div>
 
-          <ul className="ct-cards" role="list">
-            {LINKS.map(({ label, href, Icon, c }) => (
+          <ul className="ct-links" role="list">
+            {LINKS.map(({ label, href, Icon }) => (
               <li key={label}>
-                <a className="ct-card" href={href} target="_blank" rel="noopener noreferrer" style={{ '--c': c }}>
-                  <span className="ct-card__icon"><Icon /></span>
-                  <span className="ct-card__text">
-                    <b>{label}</b>
-                    <small>{handle(href)}</small>
-                  </span>
-                  <svg className="ct-card__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
+                <a className="ct-link" href={href} target="_blank" rel="noopener noreferrer">
+                  <span className="ct-link__icon"><Icon /></span>
+                  <b>{label}</b>
+                  <span className="ct-link__handle readout">{handle(href)}</span>
+                  <svg className="ct-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
                 </a>
               </li>
             ))}
@@ -173,7 +170,7 @@ export default function Contact() {
             </Field>
 
             <div className="ct-submit">
-              <button type="submit" className="ct-send" disabled={state === 'sending'}>
+              <button type="submit" className="btn btn-primary ct-send" disabled={state === 'sending'}>
                 <span>{state === 'sending' ? 'Sending' : 'Send message'}</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-6 16-3-7-7-1Z" /></svg>
               </button>
