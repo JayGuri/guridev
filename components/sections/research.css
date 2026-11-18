@@ -3,7 +3,7 @@
 
 .rs-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 24px clamp(32px, 6vw, 96px);
   align-items: end;
   margin-bottom: clamp(40px, 6vw, 80px);
