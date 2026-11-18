@@ -34,6 +34,22 @@
   pointer-events: none;
   z-index: 20;
 }
+/* A progressive blur that fades into the page colour, so text scrolling up under
+   the header dissolves instead of colliding with the controls. */
+.staggered-menu-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -28px;
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--bg-base) 0%, rgba(18, 16, 14, 0.82) 45%, rgba(18, 16, 14, 0) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.staggered-menu-wrapper[data-open] .staggered-menu-header::before { opacity: 0; }
 .staggered-menu-header > * {
   pointer-events: auto;
 }
@@ -48,9 +64,9 @@
 .sm-wordmark,
 .sm-toggle {
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: rgba(8, 8, 9, 0.55);
+  background: rgba(18, 16, 14, 0.6);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   color: var(--text-primary, #f2f0eb);
@@ -68,9 +84,10 @@
   min-width: 44px;
   padding: 0 14px;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.0625rem;
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
   line-height: 1;
   text-decoration: none;
   user-select: none;
