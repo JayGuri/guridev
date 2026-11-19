@@ -47,3 +47,6 @@ next-env.d.ts
 lib/Images/
 lib/images/
 .playwright-mcp/
+
+# working notes and plans (kept locally)
+/docs/
