@@ -147,3 +147,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ct-live { animation: none; }
 }
+
+.ct-flap { display: inline-flex; }
+.ct-flap .split-flap-text { font-family: var(--font-mono); font-weight: 500; }

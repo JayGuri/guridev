@@ -74,7 +74,7 @@
 /* Community: one row of readouts. */
 .oc-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); margin: 24px 0 0; }
 .oc-counts > div { padding-top: 16px; background: linear-gradient(var(--accent), var(--accent)) 0 0 / 40px 2px no-repeat; }
-.oc-counts dt { font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.04em; }
+.oc-counts dt { font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.04em; }
 .oc-counts dd { margin: 10px 0 0; color: var(--text-secondary); line-height: 1.5; max-width: 26ch; }
 .oc-row--community { border-bottom: 1px solid var(--rule); }
 

@@ -113,6 +113,32 @@ function WallHint({ wall }) {
   );
 }
 
+// Everything the pointer can click, for keyboard users: a row of buttons that
+// stays out of sight until Tab reaches it (like a skip link).
+const THINGS = [
+  ['cubes', 'The cube stack'], ['mirror', 'Mirror cube'], ['bat', 'Table tennis bat'],
+  ['pi', 'Raspberry Pi'], ['keyboard', 'Keyboard: open the console'], ['mat', 'Desk mat'],
+  ['notes', 'Sticky notes'], ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'],
+  ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
+  ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
+];
+function DeskKeys() {
+  return (
+    <nav className="desk-keys" aria-label="Things on the desk and the wall">
+      {THINGS.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          className="desk-keys__btn"
+          onClick={() => window.dispatchEvent(new CustomEvent('desk:pick', { detail: { id } }))}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export default function DevStudio() {
   const layout  = useSyncExternalStore(subscribeLayout, getLayout, getServerLayout);
   const reduced = useReducedMotion();
@@ -299,6 +325,7 @@ export default function DevStudio() {
       <WallHint wall={wall} />
       <WallPanel id={wall.open} onClose={closeWall} />
       <DeskTag id={wall.focus} onClose={closeWall} />
+      {mode !== 'still' && <DeskKeys />}
     </div>
   );
 

@@ -5,7 +5,7 @@
 // left (or up, on tall screens), so the tag sits in the space that leaves.
 // Content comes from DESK in lib/content.js.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DESK } from '@/lib/content';
 import { scramble } from '@/lib/commands';
 import { scrollToHash } from '@/lib/scroll';
@@ -13,13 +13,24 @@ import { scrollToHash } from '@/lib/scroll';
 export default function DeskTag({ id, onClose }) {
   const item = id && DESK[id]?.line ? DESK[id] : null;
   const [mix, setMix] = useState(null);
+  const closeRef = useRef(null);
 
+  // On open: clear the old scramble and move focus into the tag. On close: hand
+  // focus back to whatever had it (the keyboard row, for keyboard users).
   useEffect(() => {
     if (!item) return undefined;
-    const raf = requestAnimationFrame(() => setMix(null));
+    const back = document.activeElement;
+    const raf = requestAnimationFrame(() => {
+      setMix(null);
+      closeRef.current?.focus({ preventScroll: true });
+    });
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); };
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey);
+      if (back?.isConnected && back !== document.body) back.focus?.({ preventScroll: true });
+    };
   }, [item, onClose]);
 
   const a = item?.action;
@@ -35,7 +46,7 @@ export default function DeskTag({ id, onClose }) {
         <div className="desk-tag__card" key={id}>
           <header className="desk-tag__head">
             <h3>{item.name}</h3>
-            <button type="button" className="desk-tag__close" onClick={onClose} aria-label="Close, back to the desk">
+            <button ref={closeRef} type="button" className="desk-tag__close" onClick={onClose} aria-label="Close, back to the desk">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
           </header>

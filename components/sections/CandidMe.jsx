@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { OFFCLOCK } from '@/lib/content';
 import { scramble } from '@/lib/commands';
+import Readout from '@/components/ui/Readout';
 import './sections.css';
 import './offclock.css';
 
@@ -44,7 +45,7 @@ export default function CandidMe() {
             <figcaption>Six towers, on the Old Trafford mat</figcaption>
           </figure>
           <div className="oc-copy">
-            <p className="oc-figure readout">{cubing.figure}<span>{cubing.figureLabel}</span></p>
+            <p className="oc-figure readout"><Readout value={cubing.figure} /><span>{cubing.figureLabel}</span></p>
             <h3 className="oc-title">{cubing.title}</h3>
             <p className="oc-text">{cubing.text}</p>
             <button type="button" className="btn btn-primary oc-btn" onClick={() => setMix(scramble())}>
@@ -87,7 +88,7 @@ export default function CandidMe() {
           <dl className="oc-counts">
             {COUNTS.map(([n, label]) => (
               <div key={label}>
-                <dt className="readout">{n}</dt>
+                <dt className="readout"><Readout value={n} /></dt>
                 <dd>{label}</dd>
               </div>
             ))}

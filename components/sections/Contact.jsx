@@ -8,6 +8,7 @@ import emailjs from '@emailjs/browser';
 import { SiGithub } from 'react-icons/si';
 import { FaLinkedinIn } from 'react-icons/fa6';
 import { PERSON } from '@/lib/content';
+import SplitFlapText from '@/components/SplitFlapText';
 import './sections.css';
 import './contact.css';
 
@@ -120,10 +121,16 @@ export default function Contact() {
     <section id="contact" className="section contact ct">
       <div className="wrap ct-grid">
         <div className="ct-intro">
-          <p className="ct-status-line">
+          <div className="ct-status-line">
             <span className="ct-live" aria-hidden="true" />
-            <span className="readout">Mumbai{time ? `, ${time} IST` : ''}</span>
-          </p>
+            <span>Mumbai</span>
+            {time && (
+              <div className="ct-flap" aria-label={`${time.slice(0, 5)} IST`}>
+                <SplitFlapText text={time.slice(0, 5)} padTo={5} charset="0123456789:" flipsPerChar={3} flipDuration={0.09} stagger={0.05} fontSize={22} gap={3} tileRadius={4} tileColor="#221E1A" textColor="#EEE8DE" intro loop={false} />
+              </div>
+            )}
+            <span>IST</span>
+          </div>
           <h2 className="ct-title">Got a hard problem? Write to me.</h2>
           <p className="lede">
             Research, a product to build, or just a good cube scramble. The form lands in my inbox,

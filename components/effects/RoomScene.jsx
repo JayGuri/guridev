@@ -2000,12 +2000,26 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       else release();
     };
     const onKey = (e) => { if (e.key === 'Escape') release(); };
+    // The same actions without a pointer: DevStudio's keyboard row dispatches
+    // 'desk:pick' with an id. Wall objects open their panel straight away.
+    const onPickEvent = (e) => {
+      const id = e.detail?.id;
+      if (!id || S.docked >= 0.05) return;
+      if (id === 'keyboard') { window.dispatchEvent(new Event('jg:console')); return; }
+      if (REACT_ONLY.has(id)) { react(id); return; }
+      if (PICK[id]) { react(id); if (S.focus !== id) focus(id); return; }
+      if (WALL[id]) {
+        if (S.focus !== id) focus(id);
+        if (id !== 'quote') { S.open = true; emitWall({ type: 'open', id }); }
+      }
+    };
     if (!still) {
       mount.addEventListener('pointermove', onPointerMove, { passive: true });
       mount.addEventListener('pointerleave', onPointerLeave);
       mount.addEventListener('click', onClick);
       window.addEventListener('keydown', onKey);
       window.addEventListener('desk:wall-release', release);
+      window.addEventListener('desk:pick', onPickEvent);
     }
 
     // Focusing something inside a screen can make the browser scroll the
@@ -2053,6 +2067,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       mount.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('desk:wall-release', release);
+      window.removeEventListener('desk:pick', onPickEvent);
       mount.style.cursor = '';
       cssEl.removeEventListener('scroll', onCssScroll);
       delete mount.dataset.ready;
