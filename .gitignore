@@ -47,3 +47,6 @@ next-env.d.ts
 lib/Images/
 lib/images/
 .playwright-mcp/
+
+# Git Bash crash dumps
+*.stackdump
