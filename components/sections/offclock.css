@@ -37,10 +37,15 @@
   gap: clamp(28px, 5vw, 80px);
   align-items: center;
 }
-.oc-photo--wide { aspect-ratio: 16 / 10; }
-.oc-photo--wide img { object-position: 50% 62%; }
+/* 5:4 from the bottom keeps every tower and the mat in frame; only the
+   cupboards above them are trimmed. */
+.oc-photo--wide { aspect-ratio: 5 / 4; }
+.oc-photo--wide img { object-position: 50% 100%; }
+/* Top left, over the cupboards, so the mat's own lettering stays readable. */
+.oc-photo--wide figcaption { top: 12px; bottom: auto; }
 .oc-figure { display: flex; align-items: baseline; gap: 14px; font-size: clamp(3rem, 6vw, 5.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: var(--accent-text); }
-.oc-figure span { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; color: var(--text-secondary); }
+/* The label only (the last child): the number's own spans must keep the size. */
+.oc-figure > span:last-child { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; color: var(--text-secondary); }
 .oc-row--cubes .oc-title { margin-top: 22px; }
 .oc-btn { margin-top: 24px; }
 .oc-scramble { min-height: 1.6em; margin-top: 14px; font-size: 0.9375rem; color: var(--accent-text); word-spacing: 0.2em; }
@@ -49,8 +54,8 @@
 .oc-pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px); border-top: 1px solid var(--rule); }
 .oc-pair > .oc-row { border-top: 0; }
 .oc-row--football { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: end; }
+/* The photo's own shape, so the whole scarf hangs in frame, crest included. */
 .oc-photo--tall { aspect-ratio: 3 / 4; }
-.oc-photo--tall img { object-position: 42% 40%; }
 .oc-chant {
   font-family: var(--font-display);
   font-weight: 860;
@@ -85,6 +90,6 @@
 }
 @media (max-width: 560px) {
   .oc-row--football { grid-template-columns: 1fr; }
-  .oc-photo--tall { aspect-ratio: 4 / 3; }
+  .oc-photo--tall { max-width: 320px; }
   .oc-results > div { grid-template-columns: 1fr; gap: 2px; }
 }

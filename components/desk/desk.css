@@ -102,10 +102,8 @@
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  background: rgba(18, 16, 14, 0.85);
+  background: rgba(18, 16, 14, 0.92);
   border: 1px solid var(--rule);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 .desk-switch__item {
   display: inline-flex;
@@ -206,8 +204,7 @@
   bottom: 26px;
   padding: 10px 18px;
   border-radius: 8px;
-  background: rgba(18, 16, 14, 0.7);
-  backdrop-filter: blur(8px);
+  background: rgba(18, 16, 14, 0.82);
   font: 500 19px/1 var(--font-mono);
   color: rgba(242, 240, 235, 0.85);
 }
@@ -239,10 +236,15 @@
   animation: reel-fade calc(var(--n) * 7s) linear infinite;
   animation-delay: calc(var(--i) * 7s - 1s);
 }
+/* The slow pan is transform-only (the photo is taller than the frame and
+   slides up), so the compositor moves it without repainting the image inside
+   the 3D monitor every frame. */
 .reel-slide img {
-  object-position: 50% 15%;
+  height: 135%;
+  transform-origin: 50% 0;
   animation: reel-pan calc(var(--n) * 7s) linear infinite;
   animation-delay: inherit;
+  will-change: transform;
 }
 .reel-slide figcaption {
   position: absolute;
@@ -274,10 +276,11 @@
   14.5%     { opacity: 1; transform: none; }
   16%, 100% { opacity: 0; transform: none; }
 }
+/* -25.93% of the photo's 135% height is the 35% it overhangs: bottom aligned. */
 @keyframes reel-pan {
-  0%      { object-position: 50% 15%; transform: scale(1.07); }
-  19.5%   { object-position: 50% 85%; transform: scale(1); }
-  100%    { object-position: 50% 85%; transform: scale(1); }
+  0%      { transform: translateY(0) scale(1.07); }
+  19.5%   { transform: translateY(-25.93%) scale(1); }
+  100%    { transform: translateY(-25.93%) scale(1); }
 }
 
 .reel--strip {

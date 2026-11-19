@@ -111,9 +111,11 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr-panel { animation: scr-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
 .scr-fig { display: flex; flex-direction: column; min-width: 0; }
+/* Mona Sans's tabular figures: digits line up like an instrument, but the
+   point and the units keep their own width (mono spaced "0 . 5 %"). */
 .scr-fig__value {
-  font-family: var(--mono); font-weight: 500;
-  letter-spacing: -0.04em; line-height: 1; white-space: nowrap;
+  font-family: var(--display); font-weight: 600; font-stretch: 105%;
+  letter-spacing: -0.03em; line-height: 1; white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .scr-fig__from { font-size: 0.4em; font-weight: 500; letter-spacing: 0; color: var(--dim); }

@@ -445,10 +445,26 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       onFail?.();
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.5 : 2));
+    // The monitors' text is DOM (CSS3D), so it stays sharp at any GL resolution;
+    // the GL layer is the dark room and objects, so 1.5x is plenty, and the
+    // tick below steps it down on GPUs that cannot hold the frame rate.
+    const PR_MAX = Math.min(window.devicePixelRatio || 1, 1.5);
+    const PR_MIN = Math.min(PR_MAX, 0.75);
+    let pixelRatio = PR_MAX;
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(W, H);
     renderer.shadowMap.enabled     = !lite;
     renderer.shadowMap.type        = THREE.PCFShadowMap;
+    // The overhead light's shadow is a cube map, six extra passes over every
+    // shadow caster. The room barely moves, so shadows are drawn on demand
+    // (shadowsFor) instead of every frame.
+    renderer.shadowMap.autoUpdate  = false;
+    renderer.shadowMap.needsUpdate = true;
+    let shadowUntil = 0; // scene time until which shadows redraw every frame
+    const shadowsFor = (seconds) => {
+      renderer.shadowMap.needsUpdate = true;
+      shadowUntil = Math.max(shadowUntil, S.t + seconds);
+    };
     renderer.toneMapping           = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure   = 2.6;
     renderer.outputColorSpace      = THREE.SRGBColorSpace;
@@ -483,7 +499,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       rubiks:      [],
       muSign: null,
       dustGeo: null, dustSpeeds: null,
-      kbLight: null,
       snap: true, inView: true,
       hover: null, focus: null, focusLift: 0, docked: 0,
       disposed: false, raf: 0, running: false, last: 0, t: 0,
@@ -788,11 +803,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       scene.add(wideKey);
     });
 
-    // Keyboard backlight spill on desk surface
-    const kbLight = new THREE.PointLight(0xff6a2b, 0.5, 1.2, 2.0);
-    kbLight.position.set(kbX, DESK_Y + 0.12, kbZ);
-    scene.add(kbLight);
-    S.kbLight = kbLight;
+    // No point light for the keyboard's glow (nor the mirror cube, the coffee or
+    // the Pi's LED): every light is evaluated for every pixel of every lit
+    // material, and these reached less than 1.5 units. Their glow is emissive.
     addPick('keyboard', {
       center: new THREE.Vector3(kbX, DESK_Y + 0.05, kbZ), size: [1.76, 0.12, 0.64],
       apply: (hl) => { kbGlowMat.emissiveIntensity = 0.45 + hl * 0.9; kbFnMat.emissiveIntensity = 0.12 + hl * 0.5; },
@@ -954,9 +967,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('mirror', { center: new THREE.Vector3(-3.22, deskSurf + 0.13, 1.16), size: [0.3, 0.3, 0.3], node: mirror });
 
       // Warm key light so the mirror tiles catch something as they turn.
-      const mirrorLight = new THREE.PointLight(0xffc27a, 1.2, 1.4, 2.0);
-      mirrorLight.position.set(-2.9, deskSurf + 0.4, 1.3);
-      scene.add(mirrorLight);
     }
 
     // ══════════════════════════════════════════════════
@@ -991,9 +1001,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     coffeeFluid.position.set(MUG_X, DESK_Y + 0.189, MUG_Z);
     scene.add(coffeeFluid);
 
-    const coffeeGlow = new THREE.PointLight(0xff9050, 0.32, 0.95, 2.0);
-    coffeeGlow.position.set(MUG_X, DESK_Y + 0.22, MUG_Z);
-    scene.add(coffeeGlow);
 
     // A white Monster beside it: white can, three dark claw marks, silver lid.
     {
@@ -1062,8 +1069,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         mat,
         life: 0,
         maxLife: 1.8 + Math.random() * 1.2,
-        vx: (Math.random() - 0.5) * 0.012,
-        vz: (Math.random() - 0.5) * 0.008,
+        // A narrow column over the mug, not puffs wandering across the monitor.
+        vx: (Math.random() - 0.5) * 0.0024,
+        vz: (Math.random() - 0.5) * 0.0016,
         baseScale: scale,
         wobblePhase: Math.random() * Math.PI * 2,
       };
@@ -1262,12 +1270,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     });
     new THREE.ImageLoader().load('/photos/me/cube-collection.jpg', (img) => {
       const c = cubeNetTex.image.getContext('2d');
-      const M = 40; // white mount around the print
+      // The whole print on a gallery mount, heavier at the bottom: no tower cut.
+      const M = 40;
       c.fillStyle = '#ece6da'; c.fillRect(0, 0, PW, PH);
-      const bw = PW - M * 2, bh = PH - M * 2;
-      const k = Math.max(bw / img.width, bh / img.height);
-      const sw = bw / k, sh = bh / k;
-      c.drawImage(img, (img.width - sw) / 2, (img.height - sh) * 0.35, sw, sh, M, M, bw, bh);
+      const bw = PW - M * 2;
+      const bh = bw * (img.height / img.width);
+      c.drawImage(img, M, M, bw, bh);
       cubeNetTex.needsUpdate = true;
       if (still) S.renderStill?.();
     });
@@ -1362,17 +1370,19 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       );
       add(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 12), metalMat, -0.13, 0.217, 0.03);
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.018, 16), metalMat, 0.13, 0.219, 0);
-      cam.position.set(3.38, deskSurf, 0.7);
+      // Behind the Lions pin, not on top of it: from the overview the two
+      // used to read as one lump.
+      cam.position.set(3.5, deskSurf, 0.28);
       cam.rotation.y = -0.45;
       scene.add(cam);
       S.camGroup = cam;
-      addPick('camera', { center: new THREE.Vector3(3.38, deskSurf + 0.13, 0.75), size: [0.46, 0.3, 0.42], node: cam });
+      addPick('camera', { center: new THREE.Vector3(3.5, deskSurf + 0.13, 0.33), size: [0.46, 0.3, 0.42], node: cam });
     }
 
     // Raspberry Pi 5, scaled up so it reads from the overview. Board-local:
     // x along the long edge, GPIO header at the back (-z), USB + Ethernet on
     // the +x short edge, USB-C and two micro-HDMI facing the room (+z).
-    let boardLedMat, boardLedLight;
+    let boardLedMat;
     {
       const BL = 0.46, BD = 0.30, TOP = 0.022;
       const board = new THREE.Group();
@@ -1484,9 +1494,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         -0.215, TOP + 0.0035, 0.06);
       boardLedMat = new THREE.MeshStandardMaterial({ color: 0x0c2a12, emissive: new THREE.Color(0x28C840), emissiveIntensity: 0 });
       add(new THREE.BoxGeometry(0.012, 0.007, 0.01), boardLedMat, -0.215, TOP + 0.0035, 0.04);
-      boardLedLight = new THREE.PointLight(0x28C840, 0, 0.7, 2.0);
-      boardLedLight.position.set(-0.215, 0.06, 0.04);
-      board.add(boardLedLight);
 
       // Work zone: just left of the keyboard, where a board under test would sit.
       board.position.set(-1.62, deskSurf, 0.98);
@@ -1735,6 +1742,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           group.children.forEach((ch) => { ch.visible = false; });
           group.add(model);
           after?.(model);
+          shadowsFor(0);
           if (still) S.renderStill?.();
         }, undefined, () => {});
       };
@@ -1796,6 +1804,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const react = (id) => {
       const o = PICK[id];
       if (o) o.react = S.t;
+      shadowsFor(2.6); // the reactions below run for 2.5 s
       if (id === 'lamp') S.lampOn = S.lampOn ? 0 : 1;
       if (id === 'fuel') for (let i = 0; i < 8; i++) spawnSteamPuff();
     };
@@ -1837,12 +1846,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         const p = S.steamPuffs[i];
         p.life += dt;
         const progress = p.life / p.maxLife;
-        const rawOpacity = progress < 0.3 ? (progress / 0.3) * 0.38 : (1 - (progress - 0.3) / 0.7) * 0.38;
+        const rawOpacity = progress < 0.3 ? (progress / 0.3) * 0.22 : (1 - (progress - 0.3) / 0.7) * 0.22;
         p.mat.opacity = Math.max(0, rawOpacity);
         const s = p.baseScale * (1 + progress * 2.4);
         p.sprite.scale.set(s, s, 1);
         p.sprite.position.y += 0.0045 * step;
-        p.sprite.position.x += (p.vx + Math.sin(t * 1.4 + p.wobblePhase) * 0.0006) * step;
+        p.sprite.position.x += (p.vx + Math.sin(t * 1.4 + p.wobblePhase) * 0.0003) * step;
         p.sprite.position.z += p.vz * step;
         if (p.life >= p.maxLife) {
           scene.remove(p.sprite);
@@ -1897,12 +1906,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         muDeskSpill.intensity = 0.32 + Math.sin(t * 0.75) * 0.04;
       }
 
-      if (S.kbLight) S.kbLight.intensity = 0.45 + Math.sin(t * 1.8) * 0.12;
-
       // Dev board LED: two short blinks, then a pause.
       const ledOn = still || (t % 2.4) < 0.09 || ((t % 2.4) > 0.22 && (t % 2.4) < 0.31);
       boardLedMat.emissiveIntensity = ledOn ? 2.4 : 0.05;
-      boardLedLight.intensity = ledOn ? 0.5 : 0;
 
       // Rubik's puzzles: slow idle turn with a gentle tilt wobble
       for (let i = 0; i < S.rubiks.length; i++) {
@@ -2023,8 +2029,30 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       overheadLight.intensity = 8.0 + Math.sin(t * 0.42) * 0.2;
 
+      if (t < shadowUntil) renderer.shadowMap.needsUpdate = true;
+      if (!still) adaptResolution(dt);
       renderer.render(scene, camera);
       cssRenderer.render(cssScene, camera);
+    };
+
+    // Dynamic resolution: average the frame time over one-second windows; two
+    // slow windows in a row (under ~45 fps) step the GL pixel ratio down. It
+    // only ever steps down: a docked monitor hides most of the room and renders
+    // fast, so stepping back up there would just make the next overview slow.
+    // The window after a change, and the first loading ones, are skipped.
+    let prTime = 0, prFrames = 0, prSkip = 2, prSlow = 0;
+    const adaptResolution = (dt) => {
+      if (pixelRatio <= PR_MIN) return;
+      prTime += dt; prFrames += 1;
+      if (prTime < 1) return;
+      const avg = prTime / prFrames;
+      prTime = 0; prFrames = 0;
+      if (prSkip > 0) { prSkip -= 1; return; }
+      prSlow = avg > 1 / 45 ? prSlow + 1 : 0;
+      if (prSlow < 2) return;
+      pixelRatio = Math.max(PR_MIN, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      prSkip = 1; prSlow = 0;
     };
 
     const start = () => {
@@ -2109,7 +2137,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const io = new IntersectionObserver(([entry]) => {
       S.inView = entry.isIntersecting;
       if (S.inView) start(); else stop();
-    }, { rootMargin: '120px' });
+    // Not a pixel early: the hero is one screen tall, so the stage touches the
+    // viewport's bottom edge at scroll 0, and edge contact counts as in view.
+    }, { rootMargin: '-2px 0px' });
     io.observe(mount);
     const onVisibility = () => { if (document.hidden) stop(); else start(); };
     document.addEventListener('visibilitychange', onVisibility);

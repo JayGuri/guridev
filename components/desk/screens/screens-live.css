@@ -26,9 +26,13 @@
 .scr--flow .xp-group { font-size: 16px; }
 
 .xp-status__key { font-weight: 600; }
-.xp-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; border-radius: 8px; }
-.scr--monitor .xp-stats[data-photo] .scr-fig__value { font-size: 48px; }
-.scr--monitor .xp-stats[data-photo] .scr-fig[data-size='l'] .scr-fig__value { font-size: 38px; }
+/* Square, low in the frame: the S4DS sign, headroom over the face, the hoodie
+   and its logo, the folded arms. */
+.xp-photo { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 80%; border-radius: 8px; }
+.scr--monitor .xp-stats[data-photo] { gap: 18px; }
+.scr--monitor .xp-stats[data-photo] .scr-fig { padding-top: 18px; }
+.scr--monitor .xp-stats[data-photo] .scr-fig__value { font-size: 42px; }
+.scr--monitor .xp-stats[data-photo] .scr-fig[data-size='l'] .scr-fig__value { font-size: 36px; }
 
 /* ═══ About: shared ═════════════════════════════════════════════════════════ */
 .ab-heading { font-family: var(--display); font-weight: 760; font-stretch: 115%; letter-spacing: -0.02em; line-height: 1.06; text-wrap: balance; }
@@ -37,7 +41,7 @@
 /* Profile: the portrait, then the story and two ruled rows. */
 .ab-profile { display: grid; min-height: 0; }
 .ab-portrait { margin: 0; position: relative; min-height: 0; }
-.ab-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; border-radius: 10px; }
+.ab-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; border-radius: 10px; }
 .ab-portrait figcaption {
   position: absolute; left: 12px; bottom: 12px;
   padding: 6px 10px; border-radius: 6px;
@@ -50,7 +54,7 @@
 .ab-row h4 { font-weight: 600; color: var(--dim); }
 .ab-edu { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .ab-edu__school { font-weight: 650; }
-.ab-edu__detail { color: var(--soft); }
+.ab-edu__detail { color: var(--soft); text-wrap: pretty; }
 .scr .ab-facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 8px; color: var(--dim); }
 .ab-facts li { position: relative; padding-left: 16px; }
 .ab-facts li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--accent); }
@@ -97,7 +101,8 @@
 .scr--monitor .ab-panel { display: flex; flex-direction: column; gap: 28px; padding: 36px 52px 40px; }
 .scr--monitor .ab-heading--tab { font-size: 56px; }
 
-.scr--monitor .ab-profile { flex: 1; grid-template-columns: 420px minmax(0, 1fr); gap: 52px; }
+/* 530px is 3:4 at the panel's 706px height: the whole college sign fits. */
+.scr--monitor .ab-profile { flex: 1; grid-template-columns: 530px minmax(0, 1fr); gap: 52px; }
 .scr--monitor .ab-heading { font-size: 40px; }
 .scr--monitor .ab-story .ab-heading { margin-bottom: 18px; }
 .scr--monitor .ab-prose { font-size: 18.5px; max-width: 62ch; }
