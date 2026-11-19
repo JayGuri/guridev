@@ -50,3 +50,6 @@ lib/images/
 
 # Git Bash crash dumps
 *.stackdump
+
+# working notes and plans (kept locally)
+/docs/
