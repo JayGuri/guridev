@@ -317,39 +317,3 @@
   .lb-close { top: 10px; bottom: auto; }
   .lb-meta { text-align: left; }
 }
-
-.me-snaps {
-  position: relative;
-  height: clamp(220px, 22vw, 320px);
-  margin-top: clamp(28px, 4vw, 48px);
-}
-.me-snap {
-  position: absolute;
-  top: 0;
-  left: calc(var(--i) * 27%);
-  width: 44%;
-  max-width: 230px;
-  margin: 0;
-  padding: 10px 10px 34px;
-  background: #F2F0EB;
-  border-radius: 4px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
-  transform: rotate(var(--r)) translateY(calc(var(--i) * 10px));
-  transition: transform 0.45s var(--ease-out);
-}
-.me-snap img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-.me-snap figcaption {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 9px;
-  font: 500 0.8125rem/1.2 var(--font-body);
-  color: #3a3833;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.me-snaps:hover .me-snap { transform: rotate(calc(var(--r) * 1.6)) translateY(calc(var(--i) * 10px - 8px)); }
-@media (max-width: 900px) {
-  .me-snaps { height: 240px; max-width: 460px; }
-}
