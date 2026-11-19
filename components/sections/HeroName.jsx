@@ -24,10 +24,12 @@ export default function HeroName({ name }) {
 
     const tick = () => {
       raf = 0;
+      // Read every position first, then write: no layout per letter.
       const radius = h1.getBoundingClientRect().width * 0.28;
+      const rects = spans.map((s) => s.getBoundingClientRect());
       let moving = false;
       spans.forEach((s, i) => {
-        const r = s.getBoundingClientRect();
+        const r = rects[i];
         const d = Math.hypot(cur.x - (r.left + r.width / 2), cur.y - (r.top + r.height / 2));
         const want = Math.max(0, 1 - d / radius);
         const p = pressure[i] + (want - pressure[i]) * 0.18;

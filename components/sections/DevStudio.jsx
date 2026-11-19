@@ -186,15 +186,29 @@ export default function DevStudio() {
   // rect (three in compact), and only touches React state when the monitor or
   // item actually changes.
   useEffect(() => {
+    let ro = null;
     if (mode === 'pinned') {
       let lastKey = '';
       let lastIntro = -1, lastFade = -1, lastDocked = false, lastFocus = -2;
-      frameRef.current = () => {
+      // The section's page offset and height, measured only when something
+      // resizes, so the per-frame read below never forces a layout.
+      const geom = { top: 0, height: 0 };
+      const measure = () => {
         const sec = sectionRef.current;
-        if (!sec) return IDLE;
+        if (!sec) return;
         const r = sec.getBoundingClientRect();
-        const span = r.height - window.innerHeight;
-        const s = sample(TL, span > 0 ? (-r.top / span) * TL.total : 0);
+        geom.top = r.top + window.scrollY;
+        geom.height = r.height;
+      };
+      measure();
+      ro = new ResizeObserver(measure);
+      ro.observe(document.body);
+      if (sectionRef.current) ro.observe(sectionRef.current);
+      frameRef.current = () => {
+        if (!sectionRef.current) return IDLE;
+        const y = window.__lenis?.animatedScroll ?? window.scrollY;
+        const span = geom.height - window.innerHeight;
+        const s = sample(TL, span > 0 ? ((y - geom.top) / span) * TL.total : 0);
 
         const key = `${s.active}|${s.items.join()}`;
         if (key !== lastKey) {
@@ -256,6 +270,7 @@ export default function DevStudio() {
       frameRef.current = null;
     }
     return () => {
+      ro?.disconnect();
       frameRef.current = null;
       document.body.classList.remove('desk-docked');
     };

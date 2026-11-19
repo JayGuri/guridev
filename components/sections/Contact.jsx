@@ -148,7 +148,7 @@ export default function Contact() {
             {LINKS.map(({ label, href, Icon }) => (
               <li key={label}>
                 <a className="ct-link" href={href} target="_blank" rel="noopener noreferrer">
-                  <span className="ct-link__icon"><Icon /></span>
+                  <span className="ct-link__icon" aria-hidden="true"><Icon /></span>
                   <b>{label}</b>
                   <span className="ct-link__handle readout">{handle(href)}</span>
                   <svg className="ct-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>

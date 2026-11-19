@@ -19,7 +19,7 @@ export default function ClientWrapper({ children }) {
         email={PERSON.email}
         colors={['#221E1A', '#FF6A2B']}
         wordmark="JG"
-        wordmarkLabel={`${PERSON.name}, back to the top`}
+        wordmarkLabel={`JG, ${PERSON.name}, back to the top`}
         headerExtra={<ConsoleButton />}
       />
       <Console />
