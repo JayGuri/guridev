@@ -1,9 +1,12 @@
 'use client';
 
-// The hero's background: a contour map that slowly drifts, like the terrain
-// around a glacial lake. The cursor raises a hill, so the level lines bend
-// around it. One level is drawn in the signal orange. 2D canvas, marching
-// squares over a noise field; paused off screen, static under reduced motion.
+// The hero's background: a field of small square dots that draws a slowly
+// drifting contour map. Dots light up where they sit on a level line, so the
+// terrain reads as a dotted survey map; one level is in the signal orange.
+// Near the cursor the dots swell and lean away, and the ground rises, so the
+// lines bend around it. Every few seconds a faint scan sweeps across.
+// 2D canvas at ~30 fps, drawn in brightness batches; paused off screen and in
+// hidden tabs; one still frame under reduced motion.
 
 import { useEffect, useRef } from 'react';
 
@@ -31,9 +34,17 @@ function noise(x, y) {
   return l1 + v * (l2 - l1);
 }
 
-const CELL = 16;          // grid spacing in CSS px
-const LEVELS = 14;        // contour lines across the field's range
-const ORANGE_LEVEL = 9;   // the one drawn in the signal colour
+const GAP = 13;            // dot spacing, CSS px
+const LEVELS = 12;         // contour levels across the field's range
+const ORANGE_LEVEL = 8;    // the one drawn in the signal colour
+const LO = -0.6, HI = 0.85;
+const STEP = (HI - LO) / LEVELS;
+const LINE = GAP * 0.6;    // a dot this close to a level line (px) lights up
+const REACH = 170;         // cursor radius, px
+const SWEEP_EVERY = 9;     // seconds between scans
+const BUCKETS = 10;        // brightness steps per colour (one fillStyle each)
+const INK = '238, 232, 222';
+const ORANGE = '255, 106, 43';
 
 export default function HeroField({ className }) {
   const ref = useRef(null);
@@ -43,88 +54,110 @@ export default function HeroField({ className }) {
     const ctx = canvas?.getContext('2d');
     if (!ctx) return undefined;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let w = 0, h = 0, cols = 0, rows = 0, field = new Float32Array(0);
+    let w = 0, h = 0, n = 0, cols = 1;
+    let gx = new Float32Array(0), gy = new Float32Array(0), diag = new Float32Array(0), val = new Float32Array(0);
+    // Per frame: position, size and brightness bucket of every dot.
+    let px = new Float32Array(0), py = new Float32Array(0), ps = new Float32Array(0), pb = new Int16Array(0);
     let raf = 0, running = false, visible = true, last = 0, t = 0;
     const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, on: 0, ton: 0 };
+    const styles = [];
+    for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${INK}, ${(0.05 + ((k + 1) / BUCKETS) * 0.5).toFixed(3)})`);
+    for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${ORANGE}, ${(0.12 + ((k + 1) / BUCKETS) * 0.7).toFixed(3)})`);
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
       w = r.width; h = r.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.ceil(w / CELL) + 1; rows = Math.ceil(h / CELL) + 1;
-      field = new Float32Array(cols * rows);
-    };
-
-    const sample = () => {
-      const s = 0.0026, k = t * 0.035;
-      const R = 220;
-      for (let j = 0; j < rows; j++) {
-        for (let i = 0; i < cols; i++) {
-          const x = i * CELL, y = j * CELL;
-          let v = noise(x * s + k, y * s - k * 0.6) * 0.75
-                + noise(x * s * 2.1 - k * 0.8, y * s * 2.1 + 3.7) * 0.25;
-          if (mouse.on > 0.001) {
-            const dx = x - mouse.x, dy = y - mouse.y;
-            v += 0.55 * mouse.on * Math.exp(-(dx * dx + dy * dy) / (R * R));
-          }
-          field[j * cols + i] = v;
+      cols = Math.floor(w / GAP) + 1;
+      const rows = Math.floor(h / GAP) + 1;
+      const ox = (w - (cols - 1) * GAP) / 2, oy = (h - (rows - 1) * GAP) / 2;
+      n = cols * rows;
+      gx = new Float32Array(n); gy = new Float32Array(n); diag = new Float32Array(n); val = new Float32Array(n);
+      px = new Float32Array(n); py = new Float32Array(n); ps = new Float32Array(n); pb = new Int16Array(n);
+      let i = 0;
+      for (let row = 0; row < rows; row++) {
+        for (let c = 0; c < cols; c++, i++) {
+          gx[i] = ox + c * GAP; gy[i] = oy + row * GAP;
+          // 0 at the top left, 1 at the bottom right: the scan's coordinate.
+          diag[i] = (gx[i] + gy[i] * 0.7) / (w + h * 0.7);
         }
       }
     };
 
-    // Marching squares: one path per level, segments interpolated along edges.
+    const compute = () => {
+      const s = 0.0026, k = t * 0.035;
+      const sweep = reduced ? -1 : ((t % SWEEP_EVERY) / SWEEP_EVERY) * 1.6 - 0.3;
+      const hill = 0.55 * mouse.on;
+      const R2 = 220 * 220;
+      // Pass 1: the height of the ground under every dot.
+      for (let i = 0; i < n; i++) {
+        const x = gx[i], y = gy[i];
+        let v = noise(x * s + k, y * s - k * 0.6) * 0.75
+              + noise(x * s * 2.1 - k * 0.8, y * s * 2.1 + 3.7) * 0.25;
+        if (hill > 0.001) {
+          const dx = x - mouse.x, dy = y - mouse.y;
+          v += hill * Math.exp(-(dx * dx + dy * dy) / R2);
+        }
+        val[i] = v;
+      }
+      // Pass 2: light the dots that sit on a level line. The distance to the
+      // line is measured in pixels (height gap over the local slope), so every
+      // line is one continuous dot wide, on steep ground and flat alike.
+      for (let i = 0; i < n; i++) {
+        const x = gx[i], y = gy[i];
+        const v = val[i];
+        const c = i % cols;
+        const l = c > 0 ? val[i - 1] : v, r = c < cols - 1 ? val[i + 1] : v;
+        const u = i >= cols ? val[i - cols] : v, d = i + cols < n ? val[i + cols] : v;
+        const slope = Math.hypot(r - l, d - u) / (2 * GAP) + 1e-6;
+        const q = (v - LO) / STEP - 0.5;
+        const level = Math.round(q);
+        const px2line = (Math.abs(q - level) * STEP) / slope;
+        const onLine = px2line < LINE ? 1 - px2line / LINE : 0;
+        const orange = level === ORANGE_LEVEL && onLine > 0;
+
+        const dx = x - mouse.x, dy = y - mouse.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const near = dist < REACH ? (1 - dist / REACH) * mouse.on : 0;
+        const band = sweep < -0.2 ? 0 : Math.exp(-((diag[i] - sweep) ** 2) / 0.0016);
+
+        const push = near * near * 10;
+        px[i] = x + (dist ? (dx / dist) * push : 0);
+        py[i] = y + (dist ? (dy / dist) * push : 0);
+        ps[i] = 1.2 + onLine * 0.9 + near * 2.2 + band * 0.6;
+
+        const bright = Math.min(1, 0.02 + onLine * (orange ? 0.95 : 0.62) + near * 0.55 + band * 0.3);
+        const bucket = Math.min(BUCKETS - 1, Math.floor(bright * BUCKETS));
+        pb[i] = orange ? BUCKETS + bucket : bucket;
+      }
+    };
+
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
-      const lo = -0.6, hi = 0.85;
-      for (let L = 0; L < LEVELS; L++) {
-        const iso = lo + ((L + 0.5) / LEVELS) * (hi - lo);
-        const orange = L === ORANGE_LEVEL;
-        ctx.beginPath();
-        for (let j = 0; j < rows - 1; j++) {
-          for (let i = 0; i < cols - 1; i++) {
-            const a = field[j * cols + i], b = field[j * cols + i + 1];
-            const c = field[(j + 1) * cols + i + 1], d = field[(j + 1) * cols + i];
-            const code = (a > iso ? 8 : 0) | (b > iso ? 4 : 0) | (c > iso ? 2 : 0) | (d > iso ? 1 : 0);
-            if (code === 0 || code === 15) continue;
-            const x = i * CELL, y = j * CELL;
-            const top = [x + CELL * ((iso - a) / (b - a)), y];
-            const right = [x + CELL, y + CELL * ((iso - b) / (c - b))];
-            const bottom = [x + CELL * ((iso - d) / (c - d)), y + CELL];
-            const left = [x, y + CELL * ((iso - a) / (d - a))];
-            const seg = (p, q) => { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); };
-            switch (code) {
-              case 1: case 14: seg(left, bottom); break;
-              case 2: case 13: seg(bottom, right); break;
-              case 3: case 12: seg(left, right); break;
-              case 4: case 11: seg(top, right); break;
-              case 5: seg(left, top); seg(bottom, right); break;
-              case 6: case 9: seg(top, bottom); break;
-              case 7: case 8: seg(left, top); break;
-              case 10: seg(left, bottom); seg(top, right); break;
-              default: break;
-            }
-          }
+      for (let b = 0; b < BUCKETS * 2; b++) {
+        ctx.fillStyle = styles[b];
+        for (let i = 0; i < n; i++) {
+          if (pb[i] !== b) continue;
+          const sz = ps[i];
+          ctx.fillRect(px[i] - sz / 2, py[i] - sz / 2, sz, sz);
         }
-        ctx.lineWidth = orange ? 1.4 : 1;
-        ctx.strokeStyle = orange ? 'rgba(255, 106, 43, 0.6)' : `rgba(238, 232, 222, ${0.06 + (L / LEVELS) * 0.07})`;
-        ctx.stroke();
       }
     };
 
     const frame = (now) => {
       raf = 0;
       if (!running) return;
-      const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
       // About 30 frames a second is plenty for a slow drift.
       if (now - last < 30) { raf = requestAnimationFrame(frame); return; }
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.033;
       last = now;
       t += dt;
-      mouse.x += (mouse.tx - mouse.x) * 0.12;
-      mouse.y += (mouse.ty - mouse.y) * 0.12;
-      mouse.on += (mouse.ton - mouse.on) * 0.06;
-      sample();
+      mouse.x += (mouse.tx - mouse.x) * 0.14;
+      mouse.y += (mouse.ty - mouse.y) * 0.14;
+      mouse.on += (mouse.ton - mouse.on) * 0.08;
+      compute();
       draw();
       raf = requestAnimationFrame(frame);
     };
@@ -139,10 +172,9 @@ export default function HeroField({ className }) {
     };
     const onLeave = () => { mouse.ton = 0; };
 
-    resize();
-    sample();
-    draw();
-    const ro = new ResizeObserver(() => { resize(); sample(); draw(); });
+    const redraw = () => { resize(); compute(); draw(); };
+    redraw();
+    const ro = new ResizeObserver(redraw);
     ro.observe(canvas);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); else stop(); });
     io.observe(canvas);

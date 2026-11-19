@@ -5,12 +5,14 @@ import './sections.css';
 
 // The load animation is one CSS sequence (see .hero-* in sections.css): the
 // name rises letter by letter, then everything else settles in together. The
-// text is complete in the server-rendered HTML; only the contour map and the
-// name's response to the cursor need JS.
+// text is complete in the server-rendered HTML; only the dotted contour field
+// and the name's response to the cursor need JS.
 export default function Hero() {
   return (
     <section id="hero" className="hero">
       <div className="hero-bg" aria-hidden="true">
+        <div className="hero-glow" />
+        <div className="hero-orb" />
         <HeroField className="hero-field" />
       </div>
 

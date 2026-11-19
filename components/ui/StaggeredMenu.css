@@ -34,22 +34,27 @@
   pointer-events: none;
   z-index: 20;
 }
-/* A progressive blur that fades into the page colour, so text scrolling up under
-   the header dissolves instead of colliding with the controls. */
+/* At the top of the page the controls float over the hero with nothing behind
+   them. Once the page scrolls, a soft scrim fades in so text sliding up under
+   the header dissolves instead of colliding with the controls. No blur: a
+   backdrop blur over the 3D desk is re-run every frame. */
 .staggered-menu-header::before {
   content: '';
   position: absolute;
-  inset: 0 0 -28px;
+  inset: 0 0 -36px;
   z-index: -1;
-  background: linear-gradient(to bottom, var(--bg-base) 0%, rgba(18, 16, 14, 0.82) 45%, rgba(18, 16, 14, 0) 100%);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  background: linear-gradient(to bottom, rgba(18, 16, 14, 0.94) 0%, rgba(18, 16, 14, 0.72) 48%, rgba(18, 16, 14, 0) 100%);
   pointer-events: none;
-  transition: opacity 0.3s ease;
 }
-.staggered-menu-wrapper[data-open] .staggered-menu-header::before { opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  .staggered-menu-header::before {
+    animation: sm-scrim linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 180px;
+  }
+}
+@keyframes sm-scrim { from { opacity: 0; } to { opacity: 1; } }
+.staggered-menu-wrapper[data-open] .staggered-menu-header::before { animation: none; opacity: 0; }
 .staggered-menu-header > * {
   pointer-events: auto;
 }
@@ -59,16 +64,14 @@
   gap: 10px;
 }
 
-/* Both header controls sit on a small blurred chip so they stay legible over
+/* Both header controls sit on a small dark chip so they stay legible over
    whatever scrolls underneath. */
 .sm-wordmark,
 .sm-toggle {
   min-height: 44px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: rgba(18, 16, 14, 0.6);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(22, 19, 16, 0.86);
   color: var(--text-primary, #f2f0eb);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
