@@ -17,6 +17,9 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SCREEN_ORDER, PERSON } from '@/lib/content';
 
 // ─── Scene Layout ─────────────────────────────────────────────────────────────
@@ -1090,10 +1093,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         arm.position.set(side * 0.095, 0.44, 0);
         plant.add(arm);
       });
-      plant.position.set(4.02, DESK_Y + 0.036, 1.08);
+      plant.position.set(3.86, DESK_Y + 0.036, 1.0);
       plant.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(plant);
-      addPick('plant', { center: new THREE.Vector3(4.02, DESK_Y + 0.3, 1.08), size: [0.32, 0.56, 0.32], node: plant });
+      addPick('plant', { center: new THREE.Vector3(3.86, DESK_Y + 0.3, 1.0), size: [0.32, 0.56, 0.32], node: plant });
     }
 
     // Lions Club pin on a little display stand: blue enamel, gold rim, the L.
@@ -1171,6 +1174,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       lamp.position.set(4.18, DESK_Y + 0.036, -0.42);
       lamp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(lamp);
+      S.lampGroup = lamp;
       lampLight = new THREE.SpotLight(0xffd9a0, 9, 3.2, 0.6, 0.6, 1.6);
       lampLight.position.set(4.18 - 0.43, DESK_Y + 0.75, -0.42 + 0.55);
       lampLight.target.position.set(2.6, DESK_Y, 0.9);
@@ -1361,6 +1365,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       cam.position.set(3.38, deskSurf, 0.7);
       cam.rotation.y = -0.45;
       scene.add(cam);
+      S.camGroup = cam;
       addPick('camera', { center: new THREE.Vector3(3.38, deskSurf + 0.13, 0.75), size: [0.46, 0.3, 0.42], node: cam });
     }
 
@@ -1692,6 +1697,65 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // ══════════════════════════════════════════════════
     // WALL OBJECTS — hover, focus, open
     // ══════════════════════════════════════════════════
+    // ══════════════════════════════════════════════════
+    // REAL MODELS (Poly Haven, CC0), swapped in once loaded
+    // ══════════════════════════════════════════════════
+    // The hand-built stand-ins render first; each real model replaces the
+    // children of the same group, so picking and reactions keep working.
+    // Files are in public/models, optimised to WebP textures and meshopt.
+    let modelEnv = null;
+    const loadModels = () => {
+      if (S.disposed) return;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      modelEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      // Scale to a target size on one axis, sit it on y = 0, centre it on x and z.
+      const place = (url, group, { size, axis = 'y', rotY = 0, offset = [0, 0, 0], env = 0.7, after }) => {
+        loader.load(url, (gltf) => {
+          if (S.disposed || !group) return;
+          const model = gltf.scene;
+          model.rotation.y = rotY;
+          model.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(model);
+          const dim = box.getSize(new THREE.Vector3());
+          const k = size / dim[axis];
+          model.scale.setScalar(k);
+          model.updateMatrixWorld(true);
+          box.setFromObject(model);
+          const c = box.getCenter(new THREE.Vector3());
+          model.position.set(-c.x + offset[0], -box.min.y + offset[1], -c.z + offset[2]);
+          model.traverse((o) => {
+            if (!o.isMesh) return;
+            o.castShadow = true;
+            o.receiveShadow = true;
+            if (o.material) { o.material.envMap = modelEnv; o.material.envMapIntensity = env; }
+          });
+          group.children.forEach((ch) => { ch.visible = false; });
+          group.add(model);
+          after?.(model);
+          if (still) S.renderStill?.();
+        }, undefined, () => {});
+      };
+      place('/models/camera.glb', S.camGroup, { size: 0.66, axis: 'x', rotY: Math.PI / 2 }); // the strap makes it wide
+      place('/models/plant.glb', plant, { size: 0.42 });
+      place('/models/lamp.glb', S.lampGroup, {
+        size: 1.05,
+        rotY: Math.PI / 2 - 0.4,
+        // The bulb has its own material: make it the part that glows.
+        after: (model) => model.traverse((o) => {
+          if (o.isMesh && /light/i.test(o.material?.name || '')) {
+            o.material.emissive = new THREE.Color(0xffd9a0);
+            o.material.emissiveIntensity = 2;
+            S.lampGlowMat = o.material;
+          }
+        }),
+      });
+    };
+    // After the first frames, so the room shows up before the models stream in.
+    const modelsTimer = setTimeout(loadModels, 900);
+
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const deskProxies = Object.values(PICK).flatMap((o) => o.proxies);
@@ -1931,6 +1995,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       S.lampK += (S.lampOn - S.lampK) * (1 - Math.exp(-dt * 8));
       lampLight.intensity = 9 * S.lampK;
       lampBulbMat.emissiveIntensity = 0.1 + 2.3 * S.lampK;
+      if (S.lampGlowMat) S.lampGlowMat.emissiveIntensity = 0.05 + 2 * S.lampK;
 
       // A little mouse parallax, only while looking at the whole desk.
       const par = S.focus ? 0 : free;
@@ -2072,6 +2137,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       cssEl.removeEventListener('scroll', onCssScroll);
       delete mount.dataset.ready;
 
+      clearTimeout(modelsTimer);
+      modelEnv?.dispose();
       S.steamPuffs.length = 0;
       S.rubiks.length = 0;
       scene.traverse((o) => {
