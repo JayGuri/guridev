@@ -135,11 +135,10 @@ export default function Darkroom() {
                   type="button"
                   className="photo-card"
                   onClick={() => setOpen({ list: 'featured', index: i })}
-                  aria-label={`Open ${p.title}, ${p.place}`}
                 >
                   <img
                     src={photoThumb(p)}
-                    alt={`${p.title}, ${p.place}`}
+                    alt=""
                     loading="lazy"
                     decoding="async"
                     style={{ aspectRatio: String(p.aspect || 1.5), backgroundImage: `url(${p.blurDataURL})` }}
