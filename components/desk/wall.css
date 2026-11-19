@@ -266,19 +266,21 @@ body.desk-wall .desk-intro {
 }
 .desk-tag button:focus-visible, .desk-tag a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* Tall screens: the camera lifts the object, the tag docks at the bottom. */
-@media (max-aspect-ratio: 1/1) {
-  .desk-tag {
-    top: auto;
-    right: 12px;
-    left: 12px;
-    bottom: 12px;
-    width: auto;
-    transform: translateY(24px);
-  }
-  .desk-tag[data-open] { transform: none; }
-  .desk-tag__photo { aspect-ratio: 16 / 9; }
+/* Phones: the desk is a short sticky strip at the top, so the tag pins to the
+   bottom of the screen, clear of the object it describes. */
+.desk--compact .desk-tag {
+  position: fixed;
+  top: auto;
+  right: 12px;
+  left: 12px;
+  bottom: 12px;
+  width: auto;
+  max-height: calc(100svh - 46svh);
+  overflow-y: auto;
+  transform: translateY(24px);
 }
+.desk--compact .desk-tag[data-open] { transform: none; }
+.desk--compact .desk-tag__photo { aspect-ratio: 16 / 9; }
 
 /* ─── The keyboard row: hidden until Tab reaches it ─────────────────────── */
 .desk-keys {

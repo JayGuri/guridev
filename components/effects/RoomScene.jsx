@@ -1951,12 +1951,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         S.targetLook.copy(o.center);
         S.targetPos.copy(o.center).addScaledVector(toCam, d);
         camRight.crossVectors(toCam, camUp).normalize().negate();
-        if (camera.aspect > 1) {
+        // On phones the tag pins below the stage, so the object stays centred.
+        if (mode === 'pinned') {
           const shift = d * TAN * camera.aspect * 0.34;
           S.targetLook.addScaledVector(camRight, shift); S.targetPos.addScaledVector(camRight, shift);
-        } else {
-          const shift = d * TAN * 0.32;
-          S.targetLook.y -= shift; S.targetPos.y -= shift;
         }
       }
       for (const id in WALL) {

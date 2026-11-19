@@ -345,6 +345,9 @@ body.desk-docked .desk-switch {
 
 @media (prefers-reduced-motion: reduce) {
   .reel * { animation-play-state: paused !important; }
+  /* The slideshow fades each slide in and out; with motion off, show the first one. */
+  .reel-slide, .reel-slide img, .reel-slide figcaption { animation: none !important; }
+  .reel-slide:first-child, .reel-slide:first-child figcaption { opacity: 1; }
   .desk-mount { transition: none; }
   .desk-intro__cue::after { animation: none; }
 }
