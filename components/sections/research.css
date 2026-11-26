@@ -16,10 +16,10 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: clamp(28px, 5vw, 88px);
   align-items: start;
-  padding: clamp(36px, 5vw, 64px) 0;
-  border-top: 1px solid var(--rule);
+  /* Space, not rules, between the studies, so the section reads as one run. */
+  padding: clamp(44px, 6vw, 88px) 0;
 }
-.rs-study:last-child { border-bottom: 1px solid var(--rule); }
+.rs-study:first-child { padding-top: clamp(12px, 2vw, 24px); }
 .rs-study--flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 .rs-study--flip .rs-study__figure { order: -1; }
 .rs-study__figure { position: sticky; top: 112px; }

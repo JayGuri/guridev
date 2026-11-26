@@ -9,7 +9,8 @@
   margin-bottom: clamp(40px, 6vw, 72px);
 }
 
-.oc-row { padding: clamp(32px, 4vw, 56px) 0; border-top: 1px solid var(--rule); }
+/* Rows are parted by space, not rules: the section reads as one run. */
+.oc-row { padding: clamp(40px, 5.5vw, 80px) 0; }
 .oc-title {
   font-family: var(--font-display);
   font-weight: 760;
@@ -47,9 +48,33 @@
 .oc-btn { margin-top: 24px; }
 .oc-scramble { min-height: 1.6em; margin-top: 14px; font-size: 0.9375rem; color: var(--accent-text); word-spacing: 0.2em; }
 
+/* The wall of cans: the words, then the photograph with a margin note whose
+   arrow lands on the cans (left third of the frame, a little above middle). */
+.oc-row--monster {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+}
+.oc-row--monster .oc-text { font-size: var(--step-1, 1.25rem); color: var(--text-primary); max-width: 30ch; }
+.oc-photo--monster { aspect-ratio: 3 / 4; max-width: 460px; justify-self: end; width: 100%; }
+.oc-photo--monster .oc-aside {
+  position: absolute; top: 37%; right: calc(100% - 52px); left: auto; bottom: auto;
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 0; background: none; border-radius: 0;
+  font: 550 0.9375rem/1.35 var(--font-body);
+  color: var(--text-primary);
+  pointer-events: none;
+}
+.oc-aside span { flex: none; width: 12em; text-align: right; padding-top: 2px; text-wrap: balance; }
+.oc-aside svg {
+  flex: none; width: 116px; height: 46px; margin-top: 4px;
+  fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(18, 16, 14, 0.9));
+}
+
 /* Football beside sport. */
-.oc-pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px); border-top: 1px solid var(--rule); }
-.oc-pair > .oc-row { border-top: 0; }
+.oc-pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px); }
 .oc-row--football { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: end; }
 /* The photo's own shape, so the whole scarf hangs in frame, crest included. */
 .oc-photo--tall { aspect-ratio: 3 / 4; }
@@ -78,11 +103,14 @@
 .oc-counts > div { padding-top: 16px; border-top: 1px solid var(--rule); }
 .oc-counts dt { font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.04em; }
 .oc-counts dd { margin: 10px 0 0; color: var(--text-secondary); line-height: 1.5; max-width: 26ch; }
-.oc-row--community { border-bottom: 1px solid var(--rule); }
 
 @media (max-width: 960px) {
-  .oc-head, .oc-row--cubes, .oc-pair { grid-template-columns: 1fr; }
-  .oc-pair > .oc-row + .oc-row { border-top: 1px solid var(--rule); }
+  .oc-head, .oc-row--cubes, .oc-pair, .oc-row--monster { grid-template-columns: 1fr; }
+  /* The note moves above the photograph; the arrow turns down onto the cans. */
+  .oc-photo--monster { justify-self: start; max-width: 420px; margin-top: 64px; }
+  .oc-photo--monster .oc-aside { top: -58px; right: auto; left: 4px; flex-direction: row-reverse; align-items: flex-end; }
+  .oc-aside span { text-align: left; width: auto; padding-bottom: 6px; }
+  .oc-aside svg { width: 70px; height: 52px; transform: rotate(68deg) scaleY(-1); margin: 0 0 -26px; }
   .oc-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {

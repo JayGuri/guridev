@@ -53,6 +53,27 @@ export default function CandidMe() {
           </div>
         </article>
 
+        <article className="oc-row oc-row--monster">
+          <div className="oc-copy">
+            <h3 className="oc-title">The great wall of Monster</h3>
+            <p className="oc-text">
+              When the code gets too serious and the dev gods aren’t helping, there is one
+              thing left to do: pray to the great wall of Monster.
+            </p>
+          </div>
+          <figure className="oc-photo oc-photo--monster">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/photos/me/monster-wall.jpg" alt="Jay with his head bowed over folded hands beside a wall of Monster cans, stacked three high next to his laptop" width="1200" height="1600" loading="lazy" />
+            <figcaption className="oc-aside">
+              <span>Tackled by a team of 3 in 20 hours</span>
+              <svg viewBox="0 0 120 48" aria-hidden="true">
+                <path d="M4 10c26-6 52-2 74 10s30 18 34 22" />
+                <path d="M98 40l15 3-4-14" />
+              </svg>
+            </figcaption>
+          </figure>
+        </article>
+
         <div className="oc-pair">
           <article className="oc-row oc-row--football">
             <figure className="oc-photo oc-photo--tall">
