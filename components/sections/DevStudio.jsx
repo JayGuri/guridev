@@ -60,7 +60,7 @@ function scrollPageTo(y, duration) {
 function Intro({ innerRef, pinned }) {
   return (
     <div className="desk-intro" ref={innerRef}>
-      <h2 className="desk-intro__title" id="desk-title">This is where the work lives.</h2>
+      <h2 className="desk-intro__title" id="desk-title">The desk</h2>
       <p className="desk-intro__text">
         {pinned
           ? 'Three monitors: experience, projects and a bit about me. Scroll to sit down at each one. Everything on the desk and the wall can be clicked.'
