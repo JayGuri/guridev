@@ -66,7 +66,6 @@ function Intro({ innerRef, pinned }) {
           ? 'Three monitors: experience, projects and a bit about me. Scroll to sit down at each one. Everything on the desk and the wall can be clicked.'
           : 'Experience, projects and a bit about me, one screen each.'}
       </p>
-      {pinned && <span className="desk-intro__cue" aria-hidden="true">Scroll</span>}
     </div>
   );
 }

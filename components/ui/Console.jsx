@@ -15,7 +15,7 @@ const GREETING = [
   { s: 'or click one of the commands above to run it.', k: 'dim' },
 ];
 // One click runs these, so nobody has to know the commands to start.
-const QUICK = ['help', 'ls', 'whoami', 'cd projects', 'git log', 'neofetch', 'scramble', 'sudo hire jay'];
+const QUICK = ['help', 'projects', 'experience', 'awards', 'whoami', 'scramble', 'email'];
 
 let uid = 0;
 const withIds = (lines) => lines.map((l) => ({ ...l, id: ++uid }));
