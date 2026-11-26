@@ -1193,8 +1193,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // ══════════════════════════════════════════════════
     // SHELVES (RIGHT WALL)
     // ══════════════════════════════════════════════════
-    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x111008, roughness: 0.9, metalness: 0.12 });
-    const bookPalette = [0x8B2252, 0x1f4fa0, 0x2a6b3a, 0x8c6b20, 0x5c2a8c, 0x7a2828];
+    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x4a3526, roughness: 0.82, metalness: 0.0 });
+    const bookPalette = [0x7a2b22, 0x2b3f5c, 0x4f5a2e, 0x9a7a3a, 0x3a3430, 0xcfc4b0];
 
     [{ y: 1.85, bookCount: 5 }, { y: 2.95, bookCount: 4 }].forEach(({ y, bookCount }, si) => {
       const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.048, 0.30), shelfMat);
