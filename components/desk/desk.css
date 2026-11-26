@@ -60,7 +60,7 @@
 .desk__stage .desk-intro {
   position: absolute;
   left: var(--gutter);
-  bottom: 22px;
+  bottom: 78px; /* clear of the monitor switcher below it */
   pointer-events: none;
   will-change: opacity, transform;
   color: var(--text-primary);
