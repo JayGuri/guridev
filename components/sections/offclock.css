@@ -43,7 +43,7 @@
 .oc-photo--wide img { object-position: 50% 100%; }
 /* Top left, over the cupboards, so the mat's own lettering stays readable. */
 .oc-photo--wide figcaption { top: 12px; bottom: auto; }
-.oc-figure { display: flex; align-items: baseline; gap: 14px; font-size: clamp(3rem, 6vw, 5.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: var(--accent-text); }
+.oc-figure { display: flex; align-items: baseline; gap: 14px; font-size: clamp(3rem, 6vw, 5.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: var(--text-primary); }
 /* The label only (the last child): the number's own spans must keep the size. */
 .oc-figure > span:last-child { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; color: var(--text-secondary); }
 .oc-row--cubes .oc-title { margin-top: 22px; }
@@ -74,7 +74,7 @@
 .oc-results > div:last-child { border-bottom: 1px solid var(--rule); }
 .oc-results dt { font-weight: 650; }
 .oc-results dd { margin: 0; color: var(--text-secondary); }
-.oc-results > div:first-child dd { color: var(--accent-text); }
+.oc-results > div:first-child dd { color: var(--text-primary); }
 
 /* Community: one row of readouts. */
 .oc-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); margin: 24px 0 0; }

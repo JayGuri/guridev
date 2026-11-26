@@ -187,7 +187,7 @@
   letter-spacing: -0.015em;
   line-height: 1.1;
 }
-.photo-label__meta { grid-column: 1; font-size: 0.875rem; color: var(--accent-text); white-space: pre-wrap; }
+.photo-label__meta { grid-column: 1; font-size: 0.875rem; color: var(--text-secondary); white-space: pre-wrap; }
 .photo-label__count { grid-column: 2; grid-row: 1; font-size: 0.875rem; color: var(--text-tertiary); }
 .photo-hint {
   display: flex;
