@@ -1379,7 +1379,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('camera', { center: new THREE.Vector3(3.5, deskSurf + 0.13, 0.33), size: [0.46, 0.3, 0.42], node: cam });
     }
 
-    // Raspberry Pi 5, scaled up so it reads from the overview. Board-local:
+    // A dev board (the buoy runs on an ESP32-S3), scaled up so it reads from the overview. Board-local:
     // x along the long edge, GPIO header at the back (-z), USB + Ethernet on
     // the +x short edge, USB-C and two micro-HDMI facing the room (+z).
     let boardLedMat;
@@ -1421,10 +1421,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         // Silkscreen.
         c.fillStyle = '#f2f5f0'; c.strokeStyle = '#f2f5f0'; c.lineWidth = 2;
         c.font = '700 40px Inter, Arial, sans-serif';
-        c.fillText('Raspberry Pi 5', X(-0.205), Y(0.098));
+        c.fillText('ESP32-S3', X(-0.205), Y(0.098));
         c.font = '600 18px Inter, Arial, sans-serif';
-        c.fillText('\u00a9 2023 Raspberry Pi Ltd', X(-0.205), Y(0.118));
-        c.fillText('BCM2712', X(-0.095), Y(-0.058));
+        c.fillText('WROOM-1', X(-0.095), Y(-0.058));
         c.fillText('RP1', X(0.075), Y(-0.022));
         c.fillText('LPDDR4X', X(-0.195), Y(-0.058));
         c.fillText('J8', X(-0.17), Y(-0.088));

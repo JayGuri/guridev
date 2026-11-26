@@ -115,7 +115,7 @@ function WallHint({ wall }) {
 // stays out of sight until Tab reaches it (like a skip link).
 const THINGS = [
   ['cubes', 'The cube stack'], ['mirror', 'Mirror cube'], ['bat', 'Table tennis bat'],
-  ['pi', 'Raspberry Pi'], ['keyboard', 'Keyboard: open the console'], ['mat', 'Desk mat'],
+  ['pi', 'Dev board'], ['keyboard', 'Keyboard: open the console'], ['mat', 'Desk mat'],
   ['notes', 'Sticky notes'], ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'],
   ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
   ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
