@@ -139,6 +139,11 @@
 .scr--flow .ab-rows { margin-top: 18px; }
 .scr--flow .ab-row { grid-template-columns: 1fr; gap: 8px; padding: 14px 0; font-size: 16px; }
 .scr--flow .ab-row h4 { font-size: 14px; }
+@media (max-width: 560px) {
+  /* On a phone the CGPA goes under the degree, not squeezed beside it. */
+  .scr--flow .ab-edu { flex-direction: column; gap: 14px; }
+  .scr--flow .ab-cgpa { text-align: left; }
+}
 .scr--flow .ab-cgpa { font-size: 44px; }
 .scr--flow .ab-cgpa small { font-size: 13px; }
 .scr--flow .ab-kit__row { grid-template-columns: 1fr; gap: 10px; padding: 14px 0; }
