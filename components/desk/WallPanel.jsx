@@ -66,7 +66,7 @@ export default function WallPanel({ id, onClose }) {
 
           <div className="wall-ticket" key={k} aria-live="polite">
             <div className="wall-ticket__stub" aria-hidden={year ? undefined : 'true'}>
-              <span className="wall-ticket__year readout">{year ?? String(k + 1).padStart(2, '0')}</span>
+              {year && <span className="wall-ticket__year">{year}</span>}
               <span className="wall-ticket__club">{id === 'united' ? 'MUFC' : 'CUBE'}</span>
             </div>
             <p className="wall-ticket__fact">{fact}</p>
