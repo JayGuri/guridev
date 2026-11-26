@@ -3,7 +3,6 @@
 import { useId } from 'react';
 import { ABOUT } from '@/lib/content';
 import { Frame, Rail, Panel, clamp } from './shared';
-import TechIcon from './TechIcon';
 
 const PORTRAIT = { src: '/photos/me/portrait-djsce.jpg', alt: 'Jay Guri outside Dwarkadas J. Sanghvi College of Engineering' };
 
@@ -66,10 +65,7 @@ function Toolkit({ tab }) {
           <dd>
             <ul>
               {g.items.map((it) => (
-                <li key={it}>
-                  <TechIcon name={it} />
-                  {it}
-                </li>
+                <li key={it}>{it}</li>
               ))}
             </ul>
           </dd>

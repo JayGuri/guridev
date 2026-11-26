@@ -70,9 +70,10 @@
 .ab-kit__row:last-child { border-bottom: 2px solid var(--line); }
 .ab-kit dt { font-weight: 650; color: var(--text); }
 .ab-kit dd { margin: 0; min-width: 0; }
-.ab-kit ul { display: flex; flex-wrap: wrap; }
-.ab-kit li { display: inline-flex; align-items: center; color: var(--soft); white-space: nowrap; }
-.tk-icon { flex: none; }
+/* Read as a list, like the stack lines on the other screens. */
+.ab-kit ul { display: block; }
+.ab-kit li { display: inline; color: var(--soft); }
+.ab-kit li:not(:last-child)::after { content: ', '; }
 
 /* Trophies: the two wins large, the rest as a list. */
 .ab-trophies { display: grid; min-height: 0; }
@@ -116,9 +117,7 @@
 
 .scr--monitor .ab-kit__row { padding: 24px 0; }
 .scr--monitor .ab-kit dt { font-size: 20px; }
-.scr--monitor .ab-kit ul { gap: 12px 30px; }
-.scr--monitor .ab-kit li { gap: 10px; font-size: 19px; }
-.scr--monitor .tk-icon { width: 24px; height: 24px; }
+.scr--monitor .ab-kit ul { font-size: 20px; line-height: 1.5; }
 
 .scr--monitor .ab-trophies { flex: 1; align-content: center; gap: 64px; }
 .scr--monitor .ab-wins { gap: 52px; }
@@ -144,9 +143,7 @@
 .scr--flow .ab-cgpa small { font-size: 13px; }
 .scr--flow .ab-kit__row { grid-template-columns: 1fr; gap: 10px; padding: 14px 0; }
 .scr--flow .ab-kit dt { font-size: 15px; color: var(--dim); }
-.scr--flow .ab-kit ul { gap: 10px 18px; }
-.scr--flow .ab-kit li { gap: 8px; font-size: 15px; }
-.scr--flow .tk-icon { width: 17px; height: 17px; }
+.scr--flow .ab-kit ul { font-size: 15px; line-height: 1.5; }
 .scr--flow .ab-trophies { gap: 26px; }
 .scr--flow .ab-wins { grid-template-columns: 1fr; gap: 22px; }
 .scr--flow .ab-wins strong { font-size: 34px; }
