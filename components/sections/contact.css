@@ -82,8 +82,8 @@
 /* The form: no window chrome, a rule above it like the links beside it. */
 .ct-window { border-top: 1px solid var(--rule); }
 
-.ct-form { display: grid; gap: 18px; padding-top: 28px; }
-.ct-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ct-form { display: grid; gap: 10px; padding-top: 28px; }
+.ct-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
 .ct-field { display: grid; gap: 8px; }
 .ct-field label { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
 .ct-field input,
@@ -108,13 +108,14 @@
 
 @media (max-width: 960px) {
   .ct-grid { grid-template-columns: 1fr; }
+  /* Stacked, the link list already ends on a rule: no second one over the form. */
+  .ct-window { border-top: 0; }
+  .ct-form { padding-top: 0; }
 }
 @media (max-width: 560px) {
   .ct-row { grid-template-columns: 1fr; }
-  .ct-link { grid-template-columns: 24px minmax(0, 1fr) 16px; }
-  .ct-link__handle { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; padding-bottom: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
+  .ct-link { grid-template-columns: 24px minmax(0, 1fr); row-gap: 2px; min-height: 0; padding: 14px 0; }
+  .ct-link__handle { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; }
 }
 
 .ct-flap { display: inline-flex; }
