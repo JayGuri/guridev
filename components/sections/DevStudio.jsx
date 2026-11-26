@@ -116,7 +116,8 @@ function WallHint({ wall }) {
 const THINGS = [
   ['cubes', 'The cube stack'], ['mirror', 'Mirror cube'], ['bat', 'Table tennis bat'],
   ['pi', 'Dev board'], ['keyboard', 'Keyboard: open the console'], ['mat', 'Desk mat'],
-  ['notes', 'Sticky notes'], ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'],
+  ['note-buoy', 'Note: buoy'], ['note-cubepalm', 'Note: CubePalm'], ['note-paper', 'Note: paper'],
+  ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'],
   ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
   ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
 ];

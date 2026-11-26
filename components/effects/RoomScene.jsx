@@ -733,14 +733,16 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // hit reliably). id -> { proxies, center, radius, node, hl, apply }.
     const PICK = {};
     const pickMat = new THREE.MeshBasicMaterial({ visible: false });
-    const addPick = (id, { center, size, node = null, apply = null }) => {
+    // `normal` and `dist`: come in square along this direction from this far,
+    // instead of leaning in from the overview (flat things like the notes).
+    const addPick = (id, { center, size, node = null, apply = null, normal = null, dist = 0 }) => {
       const proxy = new THREE.Mesh(new THREE.BoxGeometry(...size), pickMat);
       proxy.position.copy(center);
       proxy.userData.pickId = id;
       scene.add(proxy);
       const e = PICK[id] || (PICK[id] = {
         id, proxies: [], center: center.clone(), radius: Math.max(...size), node,
-        base: node ? node.scale.clone() : null, hl: 0, react: -1, apply,
+        base: node ? node.scale.clone() : null, hl: 0, react: -1, apply, normal, dist,
       });
       e.proxies.push(proxy);
       return e;
@@ -1002,44 +1004,111 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     scene.add(coffeeFluid);
 
 
-    // A white Monster beside it: white can, three dark claw marks, silver lid.
+    // A white Monster (Ultra, zero sugar) beside it, built to a real 355 ml can:
+    // 66.2 mm body, 122.7 mm tall, a necked shoulder up to a 202 end (54 mm).
+    // Profiles are in millimetres; MM scales them to the scene, where the
+    // 82 mm mug is 0.176 across.
     {
+      const MM = 0.252 / 122.7;
+      const v = (r, y) => new THREE.Vector2(r * MM, y * MM);
+      const WALL_LO = 8, WALL_HI = 104, R = 33.1;
+
+      // The printed wall wraps 360°: 1024 px is the 208 mm circumference.
       const cc = document.createElement('canvas');
-      cc.width = 512; cc.height = 512;
+      cc.width = 1024; cc.height = 480;
       const c = cc.getContext('2d');
-      c.fillStyle = '#f2f1ee'; c.fillRect(0, 0, 512, 512);
-      c.fillStyle = '#d9d8d4'; c.fillRect(0, 0, 512, 26); c.fillRect(0, 486, 512, 26);
-      // Claw marks: three jagged strokes, front and centre.
-      c.strokeStyle = '#1a1a1a'; c.lineWidth = 15; c.lineCap = 'round'; c.lineJoin = 'round';
-      [[-46, 0.9], [0, 1], [46, 0.88]].forEach(([dx, k]) => {
-        c.beginPath();
-        const x0 = 128 + dx;
-        c.moveTo(x0 - 8, 110);
-        for (let i = 1; i <= 9; i++) c.lineTo(x0 + (i % 2 ? 9 : -7), 110 + i * 32 * k);
-        c.stroke();
-      });
-      c.fillStyle = 'rgba(26,26,26,0.55)';
-      c.font = `800 30px ${fontStack()}`;
-      c.save(); c.translate(250, 400); c.rotate(-Math.PI / 2); c.fillText('ZERO SUGAR', 0, 0); c.restore();
+      const drawCan = () => {
+        const g = c.createLinearGradient(0, 0, 0, 480);
+        g.addColorStop(0, '#e9e8e4'); g.addColorStop(0.5, '#f7f6f3'); g.addColorStop(1, '#e4e3df');
+        c.fillStyle = g; c.fillRect(0, 0, 1024, 480);
+        // Three torn claw marks, front and centre: silver with a darker edge,
+        // each a ragged blade that narrows to a point.
+        const claw = (x0, top, len, w, seed) => {
+          c.beginPath();
+          const n = 7;
+          for (let i = 0; i <= n; i++) {
+            const t = i / n, y = top + t * len;
+            const jag = (i % 2 ? 1 : -1) * w * 0.32 * (1 - t) + Math.sin(seed + i) * 3;
+            c.lineTo(x0 - w * (1 - t * 0.85) / 2 + jag + t * 10, y);
+          }
+          for (let i = n; i >= 0; i--) {
+            const t = i / n, y = top + t * len;
+            const jag = (i % 2 ? -1 : 1) * w * 0.22 * (1 - t) + Math.cos(seed + i) * 3;
+            c.lineTo(x0 + w * (1 - t * 0.85) / 2 + jag + t * 10, y);
+          }
+          c.closePath();
+          c.fillStyle = '#aeb2b8'; c.fill();
+          c.lineWidth = 5; c.strokeStyle = '#555a61'; c.stroke();
+        };
+        claw(452, 70, 300, 46, 1);
+        claw(512, 52, 336, 52, 2);
+        claw(572, 74, 292, 44, 3);
+        c.fillStyle = '#1d1d1f';
+        c.font = `800 54px ${fontStack()}`;
+        c.textAlign = 'center';
+        c.fillText('ULTRA', 512, 432);
+        c.font = `700 19px ${fontStack()}`;
+        c.fillStyle = '#55585c';
+        c.fillText('ZERO SUGAR', 512, 460);
+        // The back: nutrition lines, a barcode and the volume, in grey.
+        c.textAlign = 'left';
+        c.fillStyle = '#9a9da1';
+        for (let i = 0; i < 9; i++) c.fillRect(64, 120 + i * 18, 150 - (i * 37) % 60, 6);
+        for (let x = 0, i = 0; x < 96; i++) { const w = 1 + ((i * 7) % 4); if (i % 2 === 0) c.fillRect(840 + x, 300, w, 70); x += w + 1; }
+        c.font = `600 22px ${fontStack()}`;
+        c.fillText('350 ml', 840, 400);
+      };
+      drawCan();
       const canTex = new THREE.CanvasTexture(cc);
       canTex.colorSpace = THREE.SRGBColorSpace;
-      const lid = new THREE.MeshStandardMaterial({ color: 0xc9c9c9, roughness: 0.3, metalness: 0.85 });
+      canTex.anisotropy = 4;
+      whenFonts(() => { c.clearRect(0, 0, 1024, 480); drawCan(); canTex.needsUpdate = true; });
+
+      const alu = new THREE.MeshStandardMaterial({ color: 0xd4d6d8, roughness: 0.28, metalness: 0.9, side: THREE.DoubleSide });
+      const paint = new THREE.MeshStandardMaterial({ color: 0xf1f0ec, roughness: 0.3, metalness: 0.25, emissive: 0xffffff, emissiveIntensity: 0.06 });
       const can = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.066, 0.066, 0.3, 32, 1, true),
-        new THREE.MeshStandardMaterial({ map: canTex, roughness: 0.32, metalness: 0.35, emissive: 0xffffff, emissiveMap: canTex, emissiveIntensity: 0.12 }),
+
+      const wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(R * MM, R * MM, (WALL_HI - WALL_LO) * MM, 48, 1, true),
+        new THREE.MeshStandardMaterial({ map: canTex, roughness: 0.3, metalness: 0.25, emissive: 0xffffff, emissiveMap: canTex, emissiveIntensity: 0.06 }),
       );
-      body.position.y = 0.15;
-      body.rotation.y = -Math.PI / 2 - 0.5; // claws toward the room
-      body.castShadow = true;
-      can.add(body);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.066, 0.02, 32), lid);
-      top.position.y = 0.31;
+      wall.position.y = ((WALL_LO + WALL_HI) / 2) * MM;
+      wall.rotation.y = Math.PI - 0.5; // the claws toward the room
+      wall.castShadow = true;
+      can.add(wall);
+      // Printed shoulder: the wall necks in from 66.2 mm to the 202 end.
+      const neck = new THREE.Mesh(new THREE.LatheGeometry([
+        v(R, WALL_HI), v(32.6, 108), v(30.4, 112.5), v(28.2, 116.5), v(27.3, 119),
+      ], 48), paint);
+      neck.castShadow = true;
+      can.add(neck);
+      // Bare aluminium: the rolled rim, the countersunk lid and the domed base.
+      can.add(new THREE.Mesh(new THREE.LatheGeometry([
+        v(27.3, 119), v(27.5, 121.6), v(27, 122.7), v(26.2, 122.2), v(25.6, 119.8), v(24.6, 118.6), v(0, 118.9),
+      ], 48), alu));
+      can.add(new THREE.Mesh(new THREE.LatheGeometry([
+        v(0, 11), v(18, 7.5), v(24.5, 3), v(26.5, 0.4), v(28.2, 0), v(30.4, 1.6), v(32.4, 5), v(R, WALL_LO),
+      ], 48), alu));
+      // The tab, its rivet and the scored opening, pointing at the room.
+      const top = new THREE.Group();
+      top.position.y = 119.1 * MM;
+      top.rotation.y = -0.5;
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(13 * MM, 0.7 * MM, 21 * MM), alu);
+      tab.position.set(0, 0.6 * MM, -3 * MM);
+      top.add(tab);
+      const rivet = new THREE.Mesh(new THREE.CylinderGeometry(2.4 * MM, 2.4 * MM, 1.4 * MM, 12), alu);
+      top.add(rivet);
+      const score = new THREE.Mesh(
+        new THREE.CircleGeometry(1, 20),
+        new THREE.MeshStandardMaterial({ color: 0x9a9ea2, roughness: 0.4, metalness: 0.8 }),
+      );
+      score.rotation.x = -Math.PI / 2;
+      score.scale.set(8 * MM, 11 * MM, 1);
+      score.position.set(0, 0.1 * MM, 12 * MM);
+      top.add(score);
       can.add(top);
-      const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.06, 0.012, 32), lid);
-      bottom.position.y = 0.006;
-      can.add(bottom);
-      can.position.set(MUG_X + 0.3, DESK_Y + 0.036, MUG_Z - 0.2);
+
+      can.position.set(MUG_X + 0.3, deskSurf, MUG_Z - 0.2);
       scene.add(can);
       addPick('fuel', { center: new THREE.Vector3(MUG_X + 0.14, DESK_Y + 0.17, MUG_Z - 0.1), size: [0.5, 0.36, 0.42] });
     }
@@ -1635,10 +1704,13 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           c.fillStyle = ['#e9c75a', '#ef8a5c', '#e9c75a'][idx]; c.fillRect(0, 0, 256, 256);
           c.fillStyle = 'rgba(0,0,0,0.06)'; c.fillRect(0, 0, 256, 34);
           c.fillStyle = '#2a2018';
-          c.font = `650 44px ${fontStack()}`;
-          c.fillText(NOTE[0], 24, 118);
-          c.font = `500 34px ${fontStack()}`;
-          c.fillText(NOTE[1], 24, 170);
+          // Shrink a line until it fits inside the note's margins.
+          const fit = (text, weight, px, y) => {
+            do c.font = `${weight} ${px--}px ${fontStack()}`; while (c.measureText(text).width > 208 && px > 20);
+            c.fillText(text, 24, y);
+          };
+          fit(NOTE[0], 650, 44, 118);
+          fit(NOTE[1], 500, 34, 170);
         };
         drawNote();
         const noteTex = new THREE.CanvasTexture(nc);
@@ -1652,8 +1724,15 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         note.position.set(nx, BEZEL_H / 2 + 0.03, 0.0595);
         note.rotation.z = [0.06, -0.08, 0.05][idx];
         group.add(note);
-        const world = new THREE.Vector3(nx, BEZEL_H / 2 + 0.03, 0.08).applyEuler(new THREE.Euler(0, cfg.rotY, 0)).add(new THREE.Vector3(...cfg.pos));
-        addPick('notes', { center: world, size: [0.26, 0.26, 0.06] });
+        const turn = new THREE.Euler(0, cfg.rotY, 0);
+        const world = new THREE.Vector3(nx, BEZEL_H / 2 + 0.03, 0.08).applyEuler(turn).add(new THREE.Vector3(...cfg.pos));
+        // A click flies to this note, square on and a little above, close
+        // enough that the note fills almost a third of the frame.
+        addPick(['note-buoy', 'note-cubepalm', 'note-paper'][idx], {
+          center: world, size: [0.26, 0.26, 0.06],
+          normal: new THREE.Vector3(0, 0.16, 1).applyEuler(turn).normalize(),
+          dist: 0.22 / (0.3 * 2 * TAN),
+        });
       }
 
       const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.75, 5), cableMat);
@@ -1945,8 +2024,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         // Lean in on a desk object from the overview's direction, and leave room
         // for its tag: to the right on wide screens, below on tall ones.
         const o = PICK[S.focus];
-        const d = THREE.MathUtils.clamp(o.radius * 3.4, 1.0, 2.6);
-        toCam.copy(S.overview.pos).sub(o.center).normalize();
+        const d = o.dist || THREE.MathUtils.clamp(o.radius * 3.4, 1.0, 2.6);
+        if (o.normal) toCam.copy(o.normal);
+        else toCam.copy(S.overview.pos).sub(o.center).normalize();
         S.targetLook.copy(o.center);
         S.targetPos.copy(o.center).addScaledVector(toCam, d);
         camRight.crossVectors(toCam, camUp).normalize().negate();

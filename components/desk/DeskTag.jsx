@@ -52,7 +52,7 @@ export default function DeskTag({ id, onClose }) {
           </header>
           {item.photo && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="desk-tag__photo" src={item.photo.src} alt={item.photo.alt} width="1179" height="1280" loading="lazy" />
+            <img className="desk-tag__photo" src={item.photo.src} alt={item.photo.alt} width={item.photo.w || 1179} height={item.photo.h || 1280} loading="lazy" />
           )}
           <p className="desk-tag__line">{item.line}</p>
           {item.list && (
