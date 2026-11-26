@@ -98,7 +98,7 @@ export default function Darkroom() {
                 items={items}
                 count={160}
                 tileSize={0.63}
-                roundness={0.2}
+                roundness={0.05}
                 zoom={1.65}
                 pullBack={1}
                 stretch={0.6}
@@ -118,7 +118,7 @@ export default function Darkroom() {
           <div className="wrap">
             <div className="photo-label" aria-live="polite">
               <p className="photo-label__title">{shown.title}</p>
-              <p className="photo-label__meta readout">{[shown.place, exifLine(shown)].filter(Boolean).join('  ')}</p>
+              <p className="photo-label__meta">{[shown.place, exifLine(shown)].filter(Boolean).join('\n')}</p>
               <p className="photo-label__count readout">{front + 1} of {PHOTOS.length}</p>
             </div>
             <p className="photo-hint">Drag to turn the sphere. Click the photograph in front to open it.</p>
