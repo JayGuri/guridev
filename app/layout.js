@@ -23,7 +23,7 @@ export const metadata = {
     locale: 'en_IN',
     siteName: PERSON.name,
   },
-  twitter: { card: 'summary', title, description },
+  twitter: { card: 'summary_large_image', title, description },
 };
 
 export const viewport = {
