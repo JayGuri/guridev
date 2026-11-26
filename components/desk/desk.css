@@ -112,7 +112,7 @@
 .desk-switch__count {
   font-size: 11px;
   color: rgba(242, 240, 235, 0.5);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums;
 }
 
 /* ─── DOM screens on the monitors (1600 x 900, placed by CSS3DRenderer) ─── */

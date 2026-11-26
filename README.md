@@ -38,5 +38,5 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Credits
 
 - 3D models on the desk, from [Poly Haven](https://polyhaven.com) (CC0): Camera 01, Desk Lamp Arm 01, Potted Plant 04. Optimised with gltf-transform (WebP textures, meshopt) into `public/models/`.
-- Components from [React Bits](https://reactbits.dev): StaggeredMenu, InfiniteMenu, CountUp, SplitFlapText, and the hero name after TextPressure.
+- Components from [React Bits](https://reactbits.dev): StaggeredMenu, InfiniteMenu, SplitFlapText, and the hero name after TextPressure.
 - Typefaces: Mona Sans (GitHub) and Geist Mono (Vercel), both under the SIL Open Font License.

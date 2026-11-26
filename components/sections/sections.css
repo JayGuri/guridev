@@ -300,7 +300,7 @@
 }
 .lb-meta {
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums;
 }
 .lb-btn {
   position: absolute;

@@ -114,7 +114,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr-fig__value {
   font-family: var(--display); font-weight: 600; font-stretch: 105%;
   letter-spacing: -0.03em; line-height: 1; white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums;
 }
 .scr-fig__from { font-size: 0.4em; font-weight: 500; letter-spacing: 0; color: var(--dim); }
 .scr-fig__label { color: var(--dim); line-height: 1.35; }
@@ -135,7 +135,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr-motif .m-gap { stroke: var(--bg); stroke-width: 4; }
 
 /* ── Experience: shared type ──────────────────────────────────────────────── */
-.xp-rail__kind, .xp-rail__period, .xp-when { font-variant-numeric: tabular-nums; }
+.xp-rail__kind, .xp-rail__period, .xp-when { font-variant-numeric: lining-nums; }
 .xp-rail__org, .xp-org { font-family: var(--display); font-weight: 760; font-stretch: 115%; letter-spacing: -0.015em; line-height: 1.02; }
 .xp-role { color: var(--soft); font-weight: 600; }
 .xp-unit { color: var(--dim); }
@@ -155,7 +155,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 
 /* ── Projects: shared type ────────────────────────────────────────────────── */
 .pj-rail__name { font-weight: 600; line-height: 1.25; }
-.pj-rail__kind, .pj-meta { font-variant-numeric: tabular-nums; }
+.pj-rail__kind, .pj-meta { font-variant-numeric: lining-nums; }
 .pj-meta { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--dim); }
 .pj-meta span:first-child { color: var(--soft); font-weight: 600; }
 .pj-name { font-family: var(--display); font-weight: 780; font-stretch: 118%; letter-spacing: -0.02em; line-height: 1; text-wrap: balance; }

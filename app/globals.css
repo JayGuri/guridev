@@ -174,7 +174,7 @@ html.scroll-locked {
    while they count, without mono's full-width point and units. */
 .readout {
   font-family: var(--font-display);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums;
   font-stretch: 105%;
   letter-spacing: -0.02em;
 }

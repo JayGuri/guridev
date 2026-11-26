@@ -3,7 +3,6 @@
 import { useRef } from 'react';
 import { useInView } from 'framer-motion';
 import { PROJECTS, EXPERIENCE } from '@/lib/content';
-import Readout from '@/components/ui/Readout';
 import './sections.css';
 import './research.css';
 
@@ -64,7 +63,7 @@ function SignalFigure({ stat }) {
             <div key={name} className="rs-score__row" data-ours={mine || undefined}>
               <span className="rs-score__name">{name}</span>
               <span className="rs-score__track"><span className="rs-score__fill" style={{ '--w': `${v}%` }} /></span>
-              <b className="readout"><Readout value={`${v}%`} /></b>
+              <b className="readout">{`${v}%`}</b>
             </div>
           ))}
           <div className="rs-score__scale readout" aria-hidden="true">
@@ -96,7 +95,7 @@ function TallyFigure({ total = 39, without = 31, extra = [] }) {
         <dl className="rs-readouts">
           {extra.map((s) => (
             <div key={s.label}>
-              <dt className="readout"><Readout value={s.value} /></dt>
+              <dt className="readout">{s.value}</dt>
               <dd>{s.label}</dd>
             </div>
           ))}
