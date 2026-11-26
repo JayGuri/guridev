@@ -149,7 +149,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 }
 .xp-status {
   display: flex; gap: 14px; align-items: baseline;
-  padding: 12px 16px; border-radius: 10px; background: var(--tint);
+  padding-top: 16px; border-top: 2px solid var(--line);
 }
 .xp-status__key { flex: none; font-weight: 650; color: var(--text); }
 
