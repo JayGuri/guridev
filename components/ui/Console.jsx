@@ -35,12 +35,11 @@ export function ConsoleButton() {
     <button
       type="button"
       className="con-open"
-      aria-label="Open the console (Ctrl + backtick)"
       title="Console (Ctrl + `)"
       onClick={() => window.dispatchEvent(new Event(CONSOLE_EVENT))}
     >
-      <span aria-hidden="true">Console</span>
-      <kbd aria-hidden="true">Ctrl `</kbd>
+      <span>Console</span>
+      <kbd>Ctrl `</kbd>
     </button>
   );
 }
