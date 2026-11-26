@@ -16,14 +16,6 @@
   font-size: 0.875rem;
   color: var(--text-secondary);
 }
-.ct-live {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: ct-pulse 2.4s ease-in-out infinite;
-}
-@keyframes ct-pulse { 50% { opacity: 0.35; } }
 
 .ct-title {
   margin-top: 20px;
@@ -73,7 +65,7 @@
 .ct-links { list-style: none; display: grid; margin-top: 8px; }
 .ct-link {
   display: grid;
-  grid-template-columns: 24px auto minmax(0, 1fr) 16px;
+  grid-template-columns: 24px auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
   min-height: 56px;
@@ -85,33 +77,12 @@
 .ct-link__icon svg { width: 18px; height: 18px; }
 .ct-link b { font-weight: 600; }
 .ct-link__handle { justify-self: end; font-size: 0.875rem; color: var(--text-tertiary); overflow-wrap: anywhere; text-align: right; }
-.ct-link__arrow { width: 14px; height: 14px; fill: none; stroke: var(--text-tertiary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s var(--ease-out), stroke 0.2s ease; }
 .ct-link:hover .ct-link__handle { color: var(--accent-text); }
-.ct-link:hover .ct-link__arrow { stroke: var(--accent); transform: translate(2px, -2px); }
 
-/* The message window */
-.ct-window {
-  border: 1px solid var(--rule);
-  border-radius: var(--r-panel);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-.ct-window__bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--rule);
-  background: rgba(238, 232, 222, 0.03);
-}
-.ct-window__bar i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
-.ct-window__bar i:nth-child(2) { background: #febc2e; }
-.ct-window__bar i:nth-child(3) { background: #28c840; }
-.ct-window__bar span { margin: 0 auto; transform: translateX(-26px); font: 500 0.8125rem var(--font-mono); color: var(--text-tertiary); }
+/* The form: no window chrome, a rule above it like the links beside it. */
+.ct-window { border-top: 1px solid var(--rule); }
 
-.ct-form { display: grid; gap: 18px; padding: clamp(20px, 2.6vw, 32px); }
+.ct-form { display: grid; gap: 18px; padding-top: 28px; }
 .ct-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .ct-field { display: grid; gap: 8px; }
 .ct-field label { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
@@ -132,7 +103,6 @@
 .ct-field [aria-invalid='true'] { border-color: var(--danger); }
 .ct-error { min-height: 1.2em; font-size: 0.8125rem; color: var(--danger); }
 .ct-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-.ct-send svg { width: 16px; height: 16px; fill: currentColor; }
 .ct-status { font-size: 0.875rem; color: var(--text-secondary); }
 .ct-status[data-state='sent'] { color: var(--accent-text); }
 
@@ -145,7 +115,6 @@
   .ct-link__handle { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; padding-bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ct-live { animation: none; }
 }
 
 .ct-flap { display: inline-flex; }

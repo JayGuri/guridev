@@ -191,7 +191,6 @@ export default function Research() {
             {paper && (
               <a className="btn btn-primary rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">
                 Read the paper
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
               </a>
             )}
           </Study>

@@ -26,7 +26,7 @@
 
 /* Copy */
 .rs-kicker { font-size: 0.9375rem; color: var(--text-tertiary); }
-.rs-kicker b { margin-right: 8px; font-weight: 650; color: var(--accent-text); }
+.rs-kicker b { margin-right: 8px; font-weight: 650; color: var(--text-primary); }
 .rs-title {
   margin-top: 12px;
   font-family: var(--font-display);
@@ -39,38 +39,34 @@
 }
 .rs-standfirst { margin-top: 18px; font-size: var(--step-1); font-weight: 500; line-height: 1.45; max-width: 34ch; }
 .rs-body { margin-top: 14px; color: var(--text-secondary); line-height: 1.65; max-width: 60ch; text-wrap: pretty; }
+/* What the project taught: said plainly, in the reading colour, no quote bar. */
 .rs-pull {
-  margin-top: 22px;
-  padding-left: 18px;
-  border-left: 2px solid var(--accent);
-  font-size: 1.125rem;
-  font-weight: 500;
-  line-height: 1.55;
-  max-width: 54ch;
+  margin-top: 18px;
+  color: var(--text-primary);
+  line-height: 1.65;
+  max-width: 60ch;
   text-wrap: pretty;
 }
 .rs-honours { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 22px; }
 .rs-honours li { position: relative; padding-left: 16px; font-size: 0.9375rem; color: var(--text-secondary); }
-.rs-honours li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--accent); }
+.rs-honours li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--text-tertiary); }
 .rs-cite { margin-top: 14px; font-size: 0.875rem; line-height: 1.55; color: var(--text-tertiary); max-width: 60ch; }
 .rs-cta { margin-top: 24px; }
-.rs-cta svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rs-points { list-style: none; display: grid; gap: 12px; margin-top: 18px; max-width: 60ch; }
 .rs-points li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.6; }
-.rs-points li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 8px; height: 2px; background: var(--accent); }
+.rs-points li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 8px; height: 2px; background: var(--text-tertiary); }
 
 /* Figures */
+/* A figure as it would sit in a paper: a rule above, no card. */
 .rs-fig {
   display: grid;
   gap: 22px;
   margin: 0;
-  padding: clamp(18px, 2.4vw, 28px);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-panel);
-  background: var(--bg-surface);
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
 }
 .rs-fig figcaption { font-size: 0.875rem; line-height: 1.5; color: var(--text-tertiary); }
-.rs-fig figcaption b { margin-right: 8px; font-family: var(--font-mono); font-weight: 500; color: var(--text-secondary); }
+.rs-fig figcaption b { margin-right: 8px; font-weight: 500; color: var(--text-secondary); }
 
 /* Fig. 1: the plot */
 .rs-plot { display: block; width: 100%; height: auto; overflow: visible; }

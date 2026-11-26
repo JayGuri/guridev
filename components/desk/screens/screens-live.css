@@ -13,7 +13,7 @@
 }
 .scr .xp-group:hover { color: var(--text); }
 .scr .xp-group[aria-pressed='true'] { color: var(--text); background: rgba(238, 232, 222, 0.1); box-shadow: inset 0 -3px 0 var(--accent); }
-.xp-group__count { font: 500 14px/1 var(--mono); color: var(--dim); }
+.xp-group__count { font: 500 14px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--dim); }
 .xp-group[aria-pressed='true'] .xp-group__count { color: var(--accent); }
 
 .scr--monitor .xp-side-col { border-right: 2px solid var(--line); background: rgba(0, 0, 0, 0.18); }
@@ -46,7 +46,7 @@
   position: absolute; left: 12px; bottom: 12px;
   padding: 6px 10px; border-radius: 6px;
   background: rgba(18, 16, 14, 0.78); color: var(--soft);
-  font: 500 14px/1.2 var(--mono);
+  font: 500 14px/1.2 var(--display);
 }
 .ab-story { display: flex; flex-direction: column; min-width: 0; }
 .ab-rows { display: grid; margin-top: auto; }
@@ -57,12 +57,12 @@
 .ab-edu__detail { color: var(--soft); text-wrap: pretty; }
 .scr .ab-facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 8px; color: var(--dim); }
 .ab-facts li { position: relative; padding-left: 16px; }
-.ab-facts li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--accent); }
+.ab-facts li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--dim); }
 .ab-cgpa { flex: none; font-weight: 500; line-height: 0.9; color: var(--text); text-align: right; }
-.ab-cgpa small { display: block; margin-top: 8px; font-size: 15px; color: var(--accent); letter-spacing: 0; }
+.ab-cgpa small { display: block; margin-top: 8px; font-size: 15px; color: var(--dim); letter-spacing: 0; }
 .ab-now { display: grid; gap: 8px; }
 .ab-now li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.ab-now small { font-family: var(--mono); color: var(--dim); }
+.ab-now small { color: var(--dim); }
 
 /* Toolkit: a ruled table. Group on the left, the tools wrap on the right. */
 .ab-kit { display: grid; margin: 0; }
@@ -77,14 +77,14 @@
 /* Trophies: the two wins large, the rest as a list. */
 .ab-trophies { display: grid; min-height: 0; }
 .ab-wins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ab-wins li { display: flex; flex-direction: column; gap: 6px; padding-top: 18px; border-top: 3px solid var(--accent); }
-.ab-wins__place { font-family: var(--mono); color: var(--accent); }
+.ab-wins li { display: flex; flex-direction: column; gap: 6px; padding-top: 18px; border-top: 2px solid var(--line); }
+.ab-wins__place { font-weight: 600; color: var(--soft); }
 .ab-wins strong { font-family: var(--display); font-weight: 780; font-stretch: 118%; letter-spacing: -0.02em; line-height: 1; }
 .ab-wins__detail { color: var(--soft); }
 .ab-list { display: grid; }
 .ab-list li { display: grid; grid-template-columns: 210px minmax(0, 260px) minmax(0, 1fr); gap: 24px; align-items: baseline; border-top: 2px solid var(--line); }
 .ab-list li:last-child { border-bottom: 2px solid var(--line); }
-.ab-list__place { font-family: var(--mono); color: var(--dim); }
+.ab-list__place { color: var(--dim); }
 .ab-list strong { font-weight: 650; }
 .ab-list__detail { color: var(--soft); }
 

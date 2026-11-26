@@ -19,7 +19,7 @@ export default function Hero() {
       <div className="wrap hero-inner">
         <p className="hero-meta hero-late">
           <span>{PERSON.role}</span>
-          <span className="readout">Mumbai 19.07° N, 72.88° E</span>
+          <span>{PERSON.location}</span>
         </p>
 
         <HeroName name={PERSON.name} />
@@ -27,7 +27,6 @@ export default function Hero() {
         <div className="hero-lower hero-late">
           <p className="hero-question">
             {PERSON.question}
-            <span className="hero-caret" aria-hidden="true" />
           </p>
 
           <div className="hero-side">

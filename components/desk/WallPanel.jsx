@@ -86,7 +86,6 @@ export default function WallPanel({ id, onClose }) {
               </ul>
               <a href={item.project.href} target="_blank" rel="noopener noreferrer">
                 Try it live
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
               </a>
             </section>
           )}

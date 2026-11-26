@@ -64,7 +64,6 @@ export default function DeskTag({ id, onClose }) {
           {item.action && (item.action.kind === 'link' ? (
             <a className="desk-tag__act" href={item.action.href} target="_blank" rel="noopener noreferrer">
               {item.action.label}
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
             </a>
           ) : (
             <button type="button" className="desk-tag__act" onClick={act}>

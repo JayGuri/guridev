@@ -8,7 +8,7 @@
   --soft: #d4cdc2;
   --dim: #a59d92;
   --line: rgba(238, 232, 222, 0.11);
-  --tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --tint: rgba(238, 232, 222, 0.06);
   --display: var(--font-display);
   --mono: var(--font-mono);
 
@@ -76,7 +76,6 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
   display: flex; align-items: center; gap: 10px;
   font-family: var(--mono); font-size: 16px; font-weight: 500;
 }
-.scr-bar__file::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
 .scr-bar__blurb { justify-self: end; font-size: 15px; color: var(--dim); }
 
 .scr-wintabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); }
@@ -87,7 +86,6 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
   color: var(--dim);
   transition: color 150ms ease, background 150ms ease;
 }
-.scr-wintab::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--accent); opacity: 0.45; }
 .scr-wintab:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
 .scr-wintab[aria-current] { color: var(--text); background: rgba(255, 255, 255, 0.1); cursor: default; }
 .scr-wintab[aria-current]::before { opacity: 1; }
@@ -121,12 +119,10 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr-fig__from { font-size: 0.4em; font-weight: 500; letter-spacing: 0; color: var(--dim); }
 .scr-fig__label { color: var(--dim); line-height: 1.35; }
 
-.scr-stack { display: flex; flex-wrap: wrap; gap: 8px; }
-.scr-stack li {
-  padding: 4px 10px;
-  border: 2px solid var(--line); border-radius: 7px;
-  font-family: var(--mono); font-size: 14px; line-height: 1.4; color: var(--soft);
-}
+/* The stack is a plain list, read like a sentence, not a row of chips. */
+.scr-stack { color: var(--dim); line-height: 1.5; }
+.scr-stack li { display: inline; }
+.scr-stack li:not(:last-child)::after { content: ', '; }
 
 .scr-motif { display: block; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .scr-motif .m-line { stroke: rgba(242, 240, 235, 0.34); stroke-width: 3; }
@@ -139,9 +135,9 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr-motif .m-gap { stroke: var(--bg); stroke-width: 4; }
 
 /* ── Experience: shared type ──────────────────────────────────────────────── */
-.xp-rail__kind, .xp-rail__period, .xp-when { font-family: var(--mono); }
+.xp-rail__kind, .xp-rail__period, .xp-when { font-variant-numeric: tabular-nums; }
 .xp-rail__org, .xp-org { font-family: var(--display); font-weight: 760; font-stretch: 115%; letter-spacing: -0.015em; line-height: 1.02; }
-.xp-role { color: var(--accent); font-weight: 500; }
+.xp-role { color: var(--soft); font-weight: 600; }
 .xp-unit { color: var(--dim); }
 .xp-when { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--soft); }
 .xp-summary { font-weight: 500; line-height: 1.38; letter-spacing: -0.005em; }
@@ -149,19 +145,19 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .xp-points li { position: relative; padding-left: 26px; }
 .xp-points li::before {
   content: ''; position: absolute; left: 2px; top: 0.58em;
-  width: 9px; height: 9px; border-radius: 2px; background: var(--accent); opacity: 0.85;
+  width: 10px; height: 2px; background: var(--dim);
 }
 .xp-status {
   display: flex; gap: 14px; align-items: baseline;
   padding: 12px 16px; border-radius: 10px; background: var(--tint);
 }
-.xp-status__key { flex: none; font-family: var(--mono); font-size: 15px; color: var(--accent); }
+.xp-status__key { flex: none; font-weight: 650; color: var(--text); }
 
 /* ── Projects: shared type ────────────────────────────────────────────────── */
 .pj-rail__name { font-weight: 600; line-height: 1.25; }
-.pj-rail__kind, .pj-meta { font-family: var(--mono); }
+.pj-rail__kind, .pj-meta { font-variant-numeric: tabular-nums; }
 .pj-meta { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--dim); }
-.pj-meta span:first-child { color: var(--accent); filter: brightness(1.25); }
+.pj-meta span:first-child { color: var(--soft); font-weight: 600; }
 .pj-name { font-family: var(--display); font-weight: 780; font-stretch: 118%; letter-spacing: -0.02em; line-height: 1; text-wrap: balance; }
 .pj-tagline { font-weight: 500; line-height: 1.32; letter-spacing: -0.005em; text-wrap: balance; }
 .pj-body { color: var(--soft); }
@@ -191,7 +187,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr--monitor .xp-rail .scr-rail__marker {
   left: 0; top: 0; width: 100%; height: calc(100% / var(--n));
   transform: translateY(calc(var(--i) * 100%));
-  background: linear-gradient(90deg, var(--tint), transparent 92%);
+  background: var(--tint);
 }
 .scr--monitor .xp-rail .scr-tab { flex: 1; justify-content: center; gap: 5px; padding: 0 24px 0 74px; }
 .scr--monitor .xp-rail .scr-tab::before {
@@ -356,9 +352,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr--monitor .xp-stats { display: flex; flex-direction: column; gap: 40px; }
 .scr--monitor .xp-stats .scr-fig {
   gap: 10px; padding-top: 22px; border-top: 0;
-  background:
-    linear-gradient(var(--accent), var(--accent)) 0 0 / 56px 3px no-repeat,
-    repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 14px) 0 0 / 100% 10px no-repeat;
+  border-top: 2px solid var(--line);
 }
 .scr--monitor .xp-stats .scr-fig__value { font-size: 64px; }
 .scr--monitor .xp-stats .scr-fig[data-size='m'] .scr-fig__value { font-size: 56px; }
@@ -375,5 +369,5 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr--monitor .pj-body { font-size: 19px; }
 .scr--monitor .scr-motif { width: 260px; height: 260px; }
 .scr--monitor .pj-stats { padding: 28px 64px 32px; }
-.scr--monitor .pj-stats .scr-fig { padding-top: 18px; background: linear-gradient(var(--accent), var(--accent)) 0 0 / 48px 3px no-repeat; }
+.scr--monitor .pj-stats .scr-fig { padding-top: 18px; border-top: 2px solid var(--line); }
 

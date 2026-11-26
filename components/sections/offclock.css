@@ -26,7 +26,7 @@
   position: absolute; left: 12px; bottom: 12px;
   padding: 6px 10px; border-radius: 6px;
   background: rgba(18, 16, 14, 0.8);
-  font: 500 0.8125rem/1.2 var(--font-mono);
+  font: 500 0.8125rem/1.2 var(--font-body);
   color: var(--text-secondary);
 }
 
@@ -78,7 +78,7 @@
 
 /* Community: one row of readouts. */
 .oc-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); margin: 24px 0 0; }
-.oc-counts > div { padding-top: 16px; background: linear-gradient(var(--accent), var(--accent)) 0 0 / 40px 2px no-repeat; }
+.oc-counts > div { padding-top: 16px; border-top: 1px solid var(--rule); }
 .oc-counts dt { font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.04em; }
 .oc-counts dd { margin: 10px 0 0; color: var(--text-secondary); line-height: 1.5; max-width: 26ch; }
 .oc-row--community { border-bottom: 1px solid var(--rule); }

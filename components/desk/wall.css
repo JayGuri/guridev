@@ -160,7 +160,7 @@ body.desk-wall .desk-intro {
   top: 0.62em;
   width: 8px;
   height: 2px;
-  background: var(--accent);
+  background: var(--text-tertiary);
 }
 
 /* Shared: the one action in a panel or tag. */
@@ -183,7 +183,6 @@ body.desk-wall .desk-intro {
   transition: filter 0.2s ease;
 }
 .wall-panel__project a:hover, .desk-tag__act:hover { filter: brightness(1.08); }
-.wall-panel__project a svg, .desk-tag__act svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ─── The tag beside a desk object ──────────────────────────────────────── */
 .desk-tag {
@@ -209,22 +208,9 @@ body.desk-wall .desk-intro {
 }
 .desk-tag__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .desk-tag__head h3 {
-  position: relative;
-  padding-left: 16px;
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text-secondary);
-}
-.desk-tag__head h3::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  transform: translateY(-50%);
 }
 .desk-tag__close {
   display: grid;
@@ -249,7 +235,7 @@ body.desk-wall .desk-intro {
 .desk-tag__line { font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }
 .desk-tag__list { list-style: none; display: grid; gap: 6px; }
 .desk-tag__list li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.45; }
-.desk-tag__list li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 8px; height: 2px; background: var(--accent); }
+.desk-tag__list li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 8px; height: 2px; background: var(--text-tertiary); }
 .desk-tag__mix {
   padding: 10px 12px;
   border-radius: 8px;

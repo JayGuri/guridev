@@ -33,7 +33,6 @@ nav .ft-list { grid-template-columns: repeat(2, max-content); column-gap: 40px; 
   transition: color 0.2s ease;
 }
 .ft-list a:hover { color: var(--text-primary); }
-.ft-list svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .ft-actions { display: grid; gap: 10px; }
 .ft-btn {
@@ -52,8 +51,6 @@ nav .ft-list { grid-template-columns: repeat(2, max-content); column-gap: 40px; 
   transition: border-color 0.2s ease;
 }
 .ft-btn:hover { border-color: var(--text-primary); }
-.ft-btn__prompt { font-family: var(--font-mono); color: var(--accent); }
-.ft-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 900px) {
   .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

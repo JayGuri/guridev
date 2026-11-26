@@ -82,7 +82,6 @@ function Switcher({ active, items, showCount, onJump }) {
           aria-current={active === i ? 'true' : undefined}
           onClick={() => onJump(i)}
         >
-          <i aria-hidden="true" />
           {SCREENS[id].title}
           {showCount && active === i && (
             <span className="desk-switch__count">{items[i] + 1} / {COUNTS[i]}</span>

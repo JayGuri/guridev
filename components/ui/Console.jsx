@@ -39,7 +39,7 @@ export function ConsoleButton() {
       title="Console (Ctrl + `)"
       onClick={() => window.dispatchEvent(new Event(CONSOLE_EVENT))}
     >
-      <span aria-hidden="true">&gt;_</span>
+      <span aria-hidden="true">Console</span>
       <kbd aria-hidden="true">Ctrl `</kbd>
     </button>
   );
