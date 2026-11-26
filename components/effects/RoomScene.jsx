@@ -1695,7 +1695,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
     const dustMat = new THREE.PointsMaterial({ color: 0x6a5a4c, size: 0.014, transparent: true, opacity: 0.35 });
-    scene.add(new THREE.Points(dustGeo, dustMat));
+    S.dust = new THREE.Points(dustGeo, dustMat);
+    scene.add(S.dust);
     S.dustGeo = dustGeo; S.dustSpeeds = dSpd;
 
     // ══════════════════════════════════════════════════
@@ -1933,6 +1934,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       S.targetLook.addScaledVector(S.overview.look, free);
       S.targetPos.z += (f.lift || 0) * 0.85;
       S.docked = docked;
+      // Dust in front of a docked screen reads as dead pixels on it.
+      S.dust.visible = docked < 0.6;
 
       // A wall object in focus overrides the scroll pose until scroll moves.
       if (S.focus && (docked > 0.05 || Math.abs((f.lift || 0) - S.focusLift) > 0.05)) release();
