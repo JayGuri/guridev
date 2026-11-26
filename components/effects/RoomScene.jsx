@@ -1424,22 +1424,13 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         c.fillText('ESP32-S3', X(-0.205), Y(0.098));
         c.font = '600 18px Inter, Arial, sans-serif';
         c.fillText('WROOM-1', X(-0.095), Y(-0.058));
-        c.fillText('RP1', X(0.075), Y(-0.022));
-        c.fillText('LPDDR4X', X(-0.195), Y(-0.058));
+        c.fillText('LoRa', X(0.075), Y(-0.022));
+        c.fillText('PSRAM', X(-0.195), Y(-0.058));
         c.fillText('J8', X(-0.17), Y(-0.088));
         c.fillText('PWR', X(-0.222), Y(0.03));
-        c.fillText('HDMI0   HDMI1', X(-0.122), Y(0.112));
+        c.fillText('USB   UART', X(-0.122), Y(0.112));
         c.strokeRect(X(-0.1), Y(-0.05), X(0) - X(-0.1), Y(0.05) - Y(-0.05));
         c.strokeRect(X(0.07), Y(-0.015), X(0.135) - X(0.07), Y(0.05) - Y(-0.015));
-        // Raspberry logo: a cluster of berries under two leaves.
-        const lx = X(0.07), ly = Y(0.085);
-        c.fillStyle = '#5fd17a';
-        c.beginPath(); c.ellipse(lx - 9, ly - 22, 12, 6, -0.5, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.ellipse(lx + 9, ly - 22, 12, 6, 0.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#d1264f';
-        [[0, -10], [-9, -3], [9, -3], [0, 4], [-6, 12], [6, 12], [0, 19]].forEach(([dx, dy]) => {
-          c.beginPath(); c.arc(lx + dx, ly + dy, 6.5, 0, Math.PI * 2); c.fill();
-        });
       }
       const piTex = new THREE.CanvasTexture(pcv);
       piTex.colorSpace = THREE.SRGBColorSpace;
