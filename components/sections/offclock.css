@@ -43,9 +43,6 @@
 .oc-photo--wide img { object-position: 50% 100%; }
 /* Top left, over the cupboards, so the mat's own lettering stays readable. */
 .oc-photo--wide figcaption { top: 12px; bottom: auto; }
-.oc-figure { display: flex; align-items: baseline; gap: 14px; font-size: clamp(3rem, 6vw, 5.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: var(--text-primary); }
-/* The label only (the last child): the number's own spans must keep the size. */
-.oc-figure > span:last-child { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; color: var(--text-secondary); }
 .oc-row--cubes .oc-title { margin-top: 0; }
 .oc-btn { margin-top: 24px; }
 .oc-scramble { min-height: 1.6em; margin-top: 14px; font-size: 0.9375rem; color: var(--accent-text); word-spacing: 0.2em; }
