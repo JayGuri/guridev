@@ -144,6 +144,32 @@
 .rs-bytes i { aspect-ratio: 1; border-radius: 2px; background: rgba(230, 236, 238, 0.07); animation: rs-byte 15s linear infinite; animation-delay: calc(var(--k) * 30ms); }
 @keyframes rs-byte { 0%, 14%, 100% { background: rgba(230, 236, 238, 0.07); } 1.5% { background: var(--accent); } }
 
+/* Fig. 1 scrubber: a cursor through the two seconds, with dots on both traces. */
+.rs-plot[role='slider'] { cursor: ew-resize; touch-action: pan-y; border-radius: 6px; }
+.rs-plot[data-scrub] .rs-plot__scan { animation: none; opacity: 0; }
+.rs-plot__cursor line { stroke: var(--accent); stroke-width: 1.5; }
+.rs-plot__cursor circle { fill: var(--bg-base); stroke: var(--text-primary); stroke-width: 2; }
+.rs-plot__cursor circle[data-burst] { stroke: var(--accent); fill: var(--accent); }
+.rs-plot__cursor text { fill: var(--text-primary); font: 600 13px var(--font-body); paint-order: stroke; stroke: var(--bg-base); stroke-width: 4px; }
+
+/* Fig. 3 packet: pick a field, its bytes light up and say what they carry. */
+.rs-bytes i { cursor: pointer; transition: background-color 0.2s ease, transform 0.2s var(--ease-out); }
+.rs-packet[data-pick] .rs-bytes i { animation: none; background: rgba(230, 236, 238, 0.05); }
+.rs-packet[data-pick] .rs-bytes i[data-on] { background: var(--accent); transform: scale(1.08); transition-delay: calc(var(--k) * 6ms); }
+.rs-packet__fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.rs-packet__fields button {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--border-hover); border-radius: var(--r-ctl);
+  background: transparent; color: var(--text-secondary);
+  font: 550 0.875rem var(--font-body); cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+.rs-packet__fields button:hover { color: var(--text-primary); border-color: var(--text-primary); }
+.rs-packet__fields button[aria-pressed='true'] { color: #062220; background: var(--accent); border-color: var(--accent); }
+.rs-packet__fields .readout { font-size: 0.8125rem; opacity: 0.8; }
+.rs-packet__note { min-height: 3em; margin-top: 12px; font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); max-width: 52ch; }
+
 @media (max-width: 960px) {
   .rs-head { grid-template-columns: 1fr; }
   .rs-study, .rs-study--flip { grid-template-columns: 1fr; }

@@ -22,6 +22,7 @@ import PhotoReel from '@/components/desk/PhotoReel';
 import WallPanel from '@/components/desk/WallPanel';
 import DeskTag from '@/components/desk/DeskTag';
 import { DeskContext } from '@/components/desk/deskContext';
+import { mumbaiHour, mumbaiClock, daylight } from '@/lib/mumbai';
 import '@/components/desk/desk.css';
 
 const RoomScene = dynamic(() => import('@/components/effects/RoomScene'), { ssr: false });
@@ -57,7 +58,24 @@ function scrollPageTo(y, duration) {
   else window.scrollTo({ top: y, behavior: 'smooth' });
 }
 
+// "It is 21:40 in Mumbai, so the lamp is on." After mount only, so the server
+// and the client render the same text; refreshed each minute.
+function useMumbaiNote() {
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    const tick = () => {
+      const day = daylight(mumbaiHour()) > 0.5;
+      setNote(`It is ${mumbaiClock()} in Mumbai, so ${day ? 'it is daylight and the lamp is off' : 'the lamp is on'}.`);
+    };
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, []);
+  return note;
+}
+
 function Intro({ innerRef, pinned }) {
+  const note = useMumbaiNote();
   return (
     <div className="desk-intro" ref={innerRef}>
       <h2 className="desk-intro__title" id="desk-title">The desk</h2>
@@ -66,6 +84,7 @@ function Intro({ innerRef, pinned }) {
           ? 'Three monitors: experience, projects and a bit about me. Scroll to sit down at each one. Everything on the desk and the wall can be clicked.'
           : 'Experience, projects and a bit about me, one screen each.'}
       </p>
+      {pinned && <p className="desk-intro__time">{note}</p>}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mumbaiHour, daylight } from '@/lib/mumbai';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SCREEN_ORDER, PERSON } from '@/lib/content';
 
@@ -534,8 +535,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // ══════════════════════════════════════════════════
 
     // Base ambient: the room is dark but not black, and warm, like a lamp-lit room at night.
-    scene.add(new THREE.AmbientLight(0x221c18, 6.0));
-    scene.add(new THREE.HemisphereLight(0x2a221c, 0x0a0806, 3.0));
+    const ambient = new THREE.AmbientLight(0x221c18, 6.0);
+    const hemi = new THREE.HemisphereLight(0x2a221c, 0x0a0806, 3.0);
+    scene.add(ambient, hemi);
 
     // Overhead warm fill (simulates ceiling track light)
     const overheadLight = new THREE.PointLight(0xffd090, 8.0, 12, 1.6);
@@ -557,6 +559,31 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const rimLight = new THREE.PointLight(0x4a3a30, 2.2, 12, 1.4);
     rimLight.position.set(0, 3.5, -3.6);
     scene.add(rimLight);
+
+    // Mumbai time sets the room. By day, cool light from a window off to the
+    // left and the lamp starts off; by night the room is the lamp and the three
+    // screens. Checked once a minute; clicking the lamp still switches it.
+    const windowLight = new THREE.DirectionalLight(0xdbe6ec, 0);
+    windowLight.position.set(-6, 5, 3);
+    scene.add(windowLight);
+    const NIGHT = { amb: new THREE.Color(0x221c18), sky: new THREE.Color(0x0a0e11) };
+    const DAY = { amb: new THREE.Color(0x4e5a62), sky: new THREE.Color(0x121a20) };
+    const setDaylight = (k) => {
+      ambient.color.lerpColors(NIGHT.amb, DAY.amb, k);
+      ambient.intensity = 6 + 2 * k;
+      hemi.intensity = 3 + 1.5 * k;
+      windowLight.intensity = 1.8 * k;
+      scene.background.lerpColors(NIGHT.sky, DAY.sky, k);
+      scene.fog.color.copy(scene.background);
+      S.monK = 1.45 - 0.45 * k; // the screens light the room more at night
+      const isDay = k > 0.5;
+      if (S.isDay !== isDay) {
+        const first = S.isDay === undefined;
+        S.isDay = isDay;
+        S.lampOn = isDay ? 0 : 1;
+        if (first) S.lampK = S.lampOn; // at dusk it eases on instead
+      }
+    };
 
     const muGlow = new THREE.PointLight(0xff1010, 3.8, 8.6, 1.7);
     muGlow.position.set(0, 3.95, -4.12);
@@ -1889,7 +1916,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     };
     // Things that only react, and the keyboard, which opens the console.
     const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp']);
-    S.lampOn = 1; S.lampK = 1;
+    setDaylight(daylight(mumbaiHour()));
+    const dayTimer = setInterval(() => { setDaylight(daylight(mumbaiHour())); if (still) S.renderStill?.(); }, 60000);
     const react = (id) => {
       const o = PICK[id];
       if (o) o.react = S.t;
@@ -2116,7 +2144,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         const w = f.w[i] || 0;
         S.screens[i].glowMat.opacity  = 0.014 + w * 0.02 + Math.sin(t * 1.9 + i * 1.4) * 0.006;
         S.screens[i].glareMat.opacity = 0.03 * (1 - docked);
-        S.monLights[i].intensity      = 1.3 + w * 1.0;
+        S.monLights[i].intensity      = (1.3 + w * 1.0) * S.monK;
       }
 
       overheadLight.intensity = 8.0 + Math.sin(t * 0.42) * 0.2;
@@ -2258,6 +2286,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       delete mount.dataset.ready;
 
       clearTimeout(modelsTimer);
+      clearInterval(dayTimer);
       modelEnv?.dispose();
       S.steamPuffs.length = 0;
       S.rubiks.length = 0;

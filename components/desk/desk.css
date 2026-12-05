@@ -67,6 +67,7 @@
   text-shadow: 0 2px 24px rgba(5, 8, 10, 0.95);
 }
 .desk__stage .desk-intro__text { color: var(--text-secondary); }
+.desk-intro__time { margin-top: 6px; min-height: 1.5em; font-size: 0.875rem; color: var(--text-tertiary); }
 
 
 /* ─── Monitor switcher ──────────────────────────────────────────────────── */
