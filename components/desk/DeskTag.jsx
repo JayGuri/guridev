@@ -55,6 +55,11 @@ export default function DeskTag({ id, onClose }) {
             <img className="desk-tag__photo" src={item.photo.src} alt={item.photo.alt} width={item.photo.w || 1179} height={item.photo.h || 1280} loading="lazy" />
           )}
           <p className="desk-tag__line">{item.line}</p>
+          {item.credit && (
+            <p className="desk-tag__credit">
+              <a href={item.credit.href} target="_blank" rel="noopener noreferrer">{item.credit.text}</a>
+            </p>
+          )}
           {item.list && (
             <ul className="desk-tag__list">
               {item.list.map((x) => <li key={x}>{x}</li>)}

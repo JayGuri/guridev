@@ -1843,7 +1843,15 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           if (still) S.renderStill?.();
         }, undefined, () => {});
       };
-      place('/models/camera.glb', S.camGroup, { size: 0.66, axis: 'x', rotY: Math.PI / 2 }); // the strap makes it wide
+      // Sony a6400 by eyesCloud3D on Sketchfab, CC BY 4.0 (credited on the camera's tag).
+      // A photogrammetry scan, cut from its turntable and compressed.
+      place('/models/a6400.glb', S.camGroup, {
+        size: 0.42, axis: 'x', rotY: 3.7, env: 0.15, // lens three-quarters to the room
+        // The scan sets no metalness (glTF reads that as fully metal) and the
+        // bright studio reflection washed its black body out: matte, and dim.
+        // (Its white backdrop also bled into the texture; that is darkened there.)
+        after: (model) => model.traverse((o) => { if (o.isMesh) { o.material.metalness = 0; o.material.roughness = 0.6; } }),
+      });
       place('/models/plant.glb', plant, { size: 0.42 });
       // Monster Ultra White by prajwalk12 on Sketchfab (Standard licence), at 122.7 mm.
       // The great wall of Monster, in miniature: one can out front, five empties
