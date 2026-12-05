@@ -1110,6 +1110,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       can.position.set(MUG_X + 0.3, deskSurf, MUG_Z - 0.2);
       scene.add(can);
+      S.canGroup = can; // stands in until the scanned can loads
       addPick('fuel', { center: new THREE.Vector3(MUG_X + 0.14, DESK_Y + 0.17, MUG_Z - 0.1), size: [0.5, 0.36, 0.42] });
     }
 
@@ -1817,6 +1818,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       };
       place('/models/camera.glb', S.camGroup, { size: 0.66, axis: 'x', rotY: Math.PI / 2 }); // the strap makes it wide
       place('/models/plant.glb', plant, { size: 0.42 });
+      // Monster Ultra White by prajwalk12 on Sketchfab (Standard licence), at 122.7 mm.
+      place('/models/monster.glb', S.canGroup, { size: 0.252, rotY: 1.5 }); // claws toward the room
       place('/models/lamp.glb', S.lampGroup, {
         size: 1.05,
         rotY: Math.PI / 2 - 0.4,
