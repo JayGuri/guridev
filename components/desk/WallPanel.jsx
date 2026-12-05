@@ -1,14 +1,14 @@
 'use client';
 
 // The side panel that opens after a second click on something on the wall.
-// Each fact is printed on a ticket stub, with its year on the stub; "Another one"
-// tears off the next. Facts come from WALL in lib/content.js.
+// Each fact is printed on a ticket, with its year on the stub when it has one;
+// "Another one" tears off the next. Facts come from WALL in lib/content.js.
 
 import { useEffect, useRef, useState } from 'react';
 import { WALL } from '@/lib/content';
 import './wall.css';
 
-// The year a fact is about, for the stub. Facts without one get their number.
+// The year a fact is about, for the stub.
 const yearOf = (s) => s.match(/\b(18|19|20)\d{2}\b/)?.[0];
 
 export default function WallPanel({ id, onClose }) {
@@ -65,9 +65,10 @@ export default function WallPanel({ id, onClose }) {
           </header>
 
           <div className="wall-ticket" key={k} aria-live="polite">
-            <div className="wall-ticket__stub" aria-hidden={year ? undefined : 'true'}>
+            {/* The year is already in the fact, so the stub is decoration. */}
+            <div className="wall-ticket__stub" aria-hidden="true">
               {year && <span className="wall-ticket__year">{year}</span>}
-              <span className="wall-ticket__club">{id === 'united' ? 'MUFC' : 'CUBE'}</span>
+              {id === 'united' && <span className="wall-ticket__club">MUFC</span>}
             </div>
             <p className="wall-ticket__fact">{fact}</p>
           </div>

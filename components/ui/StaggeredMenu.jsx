@@ -20,7 +20,6 @@ export default function StaggeredMenu({
   items = [],
   socialItems = [],
   displaySocials = true,
-  displayItemNumbering = false,
   wordmark = 'JG',
   wordmarkLabel = 'Home',
   wordmarkHref = '#hero',
@@ -72,7 +71,6 @@ export default function StaggeredMenu({
 
   const resetContent = useCallback((panel) => {
     gsap.set(panel.querySelectorAll('.sm-panel-itemLabel'), { yPercent: 140, rotate: 10 });
-    gsap.set(panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'), { '--sm-num-opacity': 0 });
     gsap.set(panel.querySelectorAll('.sm-socials-title'), { opacity: 0 });
     gsap.set(panel.querySelectorAll('.sm-socials-link'), { y: 25, opacity: 0 });
   }, []);
@@ -87,7 +85,6 @@ export default function StaggeredMenu({
     closeTweenRef.current = null;
 
     const itemEls = Array.from(panel.querySelectorAll('.sm-panel-itemLabel'));
-    const numberEls = Array.from(panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'));
     const socialTitles = Array.from(panel.querySelectorAll('.sm-socials-title'));
     const socialLinks = Array.from(panel.querySelectorAll('.sm-socials-link'));
     resetContent(panel);
@@ -104,9 +101,6 @@ export default function StaggeredMenu({
     const itemsStart = panelInsertTime + panelDuration * 0.15;
     if (itemEls.length) {
       tl.to(itemEls, { yPercent: 0, rotate: 0, duration: 1, ease: 'power4.out', stagger: 0.08 }, itemsStart);
-    }
-    if (numberEls.length) {
-      tl.to(numberEls, { '--sm-num-opacity': 1, duration: 0.6, ease: 'power2.out', stagger: 0.08 }, itemsStart + 0.1);
     }
     const socialsStart = panelInsertTime + panelDuration * 0.4;
     if (socialTitles.length) {
@@ -291,7 +285,7 @@ export default function StaggeredMenu({
         data-lenis-prevent
       >
         <div className="sm-panel-inner">
-          <ul className="sm-panel-list" role="list" data-numbering={displayItemNumbering || undefined}>
+          <ul className="sm-panel-list" role="list">
             {items.map((it) => (
               <li className="sm-panel-itemWrap" key={it.link}>
                 <a

@@ -124,7 +124,6 @@
   max-width: 13em;
   text-wrap: balance;
 }
-/* A prompt waiting for an answer. Pulses a few times, then rests. */
 .hero-side .lede {
   max-width: 40ch;
 }
@@ -317,7 +316,7 @@
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease;
 }
-.lb-btn:hover { border-color: var(--accent-photo); color: var(--accent-photo); }
+.lb-btn:hover { border-color: var(--accent); color: var(--accent); }
 .lb-prev { left: clamp(8px, 2vw, 24px); }
 .lb-next { right: clamp(8px, 2vw, 24px); }
 .lb-close { top: clamp(8px, 2vw, 24px); right: clamp(8px, 2vw, 24px); margin-top: 0; }

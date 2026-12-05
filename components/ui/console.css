@@ -7,7 +7,7 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 8px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle);
   background: rgba(22, 19, 16, 0.86);
   color: var(--text-primary);
   font: 600 0.9375rem/1 var(--font-body);
@@ -22,7 +22,7 @@
   color: var(--text-tertiary);
   font: 500 0.75rem/1 var(--font-mono);
 }
-.con-open:focus-visible { outline: 2px solid var(--signal, #28C840); outline-offset: 3px; }
+.con-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* Touch devices have no Ctrl key: keep the button, drop the shortcut. */
 @media (hover: none), (max-width: 640px) {
   .con-open kbd { display: none; }
@@ -55,12 +55,9 @@
   height: min(58vh, 560px);
   border-radius: 16px;
   overflow: hidden;
-  background:
-    rgba(20, 17, 15, 0.96);
+  background: rgb(20, 17, 15);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   transform: translate(-50%, calc(-100% - 24px));
   transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -116,7 +113,7 @@
   transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 }
 .con-chip:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
-.con-chip:focus-visible { outline: 2px solid var(--signal, #28C840); outline-offset: 2px; }
+.con-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .con-out {
   flex: 1;
@@ -131,16 +128,16 @@
   cursor: text;
 }
 .con-line--dim { color: var(--text-tertiary); }
-.con-line--accent { color: var(--accent-dev-soft, #A99FFA); }
-.con-line--ok { color: var(--signal, #28C840); }
-.con-line--err { color: var(--danger, #FF8A7A); }
+.con-line--accent { color: var(--accent-text); }
+.con-line--ok { color: var(--accent); }
+.con-line--err { color: var(--danger); }
 .con-line--red { color: #ff5a5a; font-weight: 600; }
 .con-line--gold { color: #F4C430; font-weight: 600; }
 .con-line--cmd { margin-top: 6px; }
 
 .con-prompt { display: inline-flex; gap: 8px; margin-right: 10px; font-weight: 600; }
-.con-user { color: var(--signal, #28C840); font-weight: 600; }
-.con-path { color: var(--accent-dev-soft, #A99FFA); font-weight: 600; }
+.con-user { color: var(--accent); font-weight: 600; }
+.con-path { color: var(--accent-text); font-weight: 600; }
 .con-sign { color: var(--text-tertiary); font-weight: 600; }
 
 .con-form { display: flex; align-items: center; margin-top: 6px; }
@@ -154,7 +151,7 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  caret-color: var(--signal, #28C840);
+  caret-color: var(--accent);
 }
 
 @media (max-width: 640px) {

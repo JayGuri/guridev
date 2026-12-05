@@ -244,26 +244,6 @@
   outline-offset: -2px;
 }
 
-.sm-panel-list[data-numbering] {
-  counter-reset: smItem;
-}
-.sm-panel-list[data-numbering] .sm-panel-item {
-  padding-right: 1.4em;
-}
-.sm-panel-list[data-numbering] .sm-panel-item::after {
-  counter-increment: smItem;
-  content: counter(smItem, decimal-leading-zero);
-  position: absolute;
-  top: 0.3em;
-  right: 0;
-  font-family: var(--font-body);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--sm-accent);
-  opacity: var(--sm-num-opacity, 0);
-}
-
 .sm-socials {
   margin-top: auto;
   padding-top: 2rem;

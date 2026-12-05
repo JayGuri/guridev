@@ -851,7 +851,7 @@ const InfiniteMenu = ({
       tabIndex={0}
       role="group"
       aria-roledescription="carousel"
-      aria-label={current?.title || 'Infinite menu'}
+      aria-label={current?.title || 'Photographs'}
       style={{
         backgroundColor,
         '--infinite-menu-text': ink,

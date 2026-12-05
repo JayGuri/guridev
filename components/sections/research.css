@@ -26,7 +26,6 @@
 
 /* Copy */
 .rs-kicker { font-size: 0.9375rem; color: var(--text-tertiary); }
-.rs-kicker b { margin-right: 8px; font-weight: 650; color: var(--text-primary); }
 .rs-title {
   margin-top: 12px;
   font-family: var(--font-display);

@@ -19,6 +19,7 @@
   --accent-text: #FF7E45;            /* 6.9:1 on the base, for small orange text */
   --accent-soft: rgba(255, 106, 43, 0.14);
   --united: #DA291C;
+  --danger: #FF8A7A;
 
   --border-subtle: rgba(238, 232, 222, 0.08);
   --border-hover: rgba(238, 232, 222, 0.2);
@@ -31,13 +32,6 @@
   --font-display: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
   --font-body: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), 'Geist Mono', ui-monospace, monospace;
-
-  /* Older names, kept so nothing breaks while sections move over. All one accent now. */
-  --accent-dev: var(--accent);
-  --accent-dev-soft: var(--accent-text);
-  --accent-photo: var(--accent);
-  --signal: var(--accent);
-  --danger: #FF8A7A;
 
   /* Type scale */
   --step--1: 0.8125rem;

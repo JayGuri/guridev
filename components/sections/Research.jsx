@@ -139,13 +139,13 @@ function BuoyFigure() {
   );
 }
 
-function Study({ method, meta, title, flip, figure, children }) {
+function Study({ meta, title, flip, figure, children }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.2 });
   return (
     <article ref={ref} className={`rs-study${flip ? ' rs-study--flip' : ''}`} data-inview={inView || undefined}>
       <div className="rs-study__copy">
-        <p className="rs-kicker"><b>{method}</b> {meta}</p>
+        <p className="rs-kicker">{meta}</p>
         <h3 className="rs-title">{title}</h3>
         {children}
       </div>
@@ -174,7 +174,6 @@ export default function Research() {
 
         <div className="rs-studies">
           <Study
-            method="Measure it."
             meta={`${hunger.kind}, ${hunger.period}`}
             title={hunger.name}
             figure={<SignalFigure stat={hunger.stats[0]} />}
@@ -195,7 +194,6 @@ export default function Research() {
           </Study>
 
           <Study
-            method="Prove it."
             meta={`${mech.kind}, ${mech.period}`}
             title={mech.name}
             flip
@@ -208,7 +206,6 @@ export default function Research() {
           </Study>
 
           <Study
-            method="Try to break it."
             meta={`${buoy.org}, ${buoy.period}`}
             title="A flood-warning buoy for glacial lakes"
             figure={<BuoyFigure />}
