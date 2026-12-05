@@ -8,7 +8,8 @@ import { SITE_URL } from '@/lib/site';
 // the display type runs wide and the hero name stretches under the cursor.
 // Geist Mono is only for readouts (numbers, coordinates, times).
 const mona = Mona_Sans({ subsets: ['latin'], display: 'swap', axes: ['wdth'], variable: '--font-mona' });
-const mono = Geist_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-geist-mono' });
+// Not preloaded: no readout is above the fold, and the hero font needs the bandwidth.
+const mono = Geist_Mono({ subsets: ['latin'], display: 'swap', preload: false, variable: '--font-geist-mono' });
 
 // Search results get the plain title; link previews get the question, which is
 // what the OG image shows anyway.

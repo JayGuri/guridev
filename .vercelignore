@@ -1,0 +1,10 @@
+# Local-only: raw photo originals (published copies live in public/photos),
+# tooling output, notes and secrets. Vercel builds from the rest.
+lib/Images
+lib/images
+.playwright-mcp
+.claude
+.mcp.json
+docs
+.env*
+*.stackdump
