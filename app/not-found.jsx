@@ -1,20 +1,16 @@
 import Link from 'next/link';
+import StatusPage from '@/components/ui/StatusPage';
 
-export const metadata = { title: 'Not found: Jay Guri' };
+export const metadata = { title: 'Page not found', robots: { index: false } };
 
-// Any URL that is not the one page. Same type and colours as the site, one
-// way back.
 export default function NotFound() {
   return (
-    <section className="section" style={{ minHeight: '80svh', display: 'flex', alignItems: 'center' }}>
-      <div className="wrap">
-        <p className="lede">404</p>
-        <h1 className="h-section" style={{ marginTop: 12, textWrap: 'balance' }}>This page is not on the desk.</h1>
-        <p className="lede" style={{ marginTop: 20, maxWidth: '44ch' }}>
-          The site is a single page. Everything is on it, from the monitors to the contact form.
-        </p>
-        <Link className="btn btn-primary" href="/" style={{ marginTop: 32 }}>Go to the site</Link>
-      </div>
-    </section>
+    <StatusPage
+      code="404"
+      title="There is nothing at this address."
+      actions={<Link className="btn btn-primary" href="/">Go to the home page</Link>}
+    >
+      <p>The site is one page. The desk, the research, the photographs and the contact form are all on it.</p>
+    </StatusPage>
   );
 }

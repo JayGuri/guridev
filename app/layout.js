@@ -1,7 +1,8 @@
 import { Mona_Sans, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import ClientWrapper from '@/components/effects/ClientWrapper';
-import { PERSON } from '@/lib/content';
+import { PERSON, ABOUT } from '@/lib/content';
+import { SITE_URL } from '@/lib/site';
 
 // Mona Sans is GitHub's variable typeface. The width axis is loaded too, because
 // the display type runs wide and the hero name stretches under the cursor.
@@ -9,21 +10,51 @@ import { PERSON } from '@/lib/content';
 const mona = Mona_Sans({ subsets: ['latin'], display: 'swap', axes: ['wdth'], variable: '--font-mona' });
 const mono = Geist_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-geist-mono' });
 
-const title = `${PERSON.name}: ${PERSON.question}`;
-const description = `${PERSON.role}, ${PERSON.location}. ${PERSON.intro}`;
+// Search results get the plain title; link previews get the question, which is
+// what the OG image shows anyway.
+const title = `${PERSON.name}: full-stack developer and ML researcher, Mumbai`;
+const shareTitle = `${PERSON.name}: ${PERSON.question}`;
+const description = `${PERSON.name} is a full-stack developer and research intern at IIT Bombay. Projects, research, photographs and a way to get in touch, on a desk you can click through.`;
 
 export const metadata = {
-  title,
+  metadataBase: new URL(SITE_URL),
+  title: { default: title, template: `%s: ${PERSON.name}` },
   description,
+  applicationName: PERSON.name,
   authors: [{ name: PERSON.fullName, url: PERSON.links.github }],
+  creator: PERSON.fullName,
+  keywords: [PERSON.name, PERSON.fullName, 'full-stack developer', 'machine learning', 'IIT Bombay', 'Next.js', 'Three.js', 'Mumbai', 'portfolio'],
+  alternates: { canonical: '/' },
+  robots: { index: true, follow: true },
   openGraph: {
-    title,
+    title: shareTitle,
     description,
-    type: 'website',
+    url: '/',
+    type: 'profile',
+    firstName: 'Jay',
+    lastName: 'Guri',
     locale: 'en_IN',
     siteName: PERSON.name,
   },
-  twitter: { card: 'summary_large_image', title, description },
+  twitter: { card: 'summary_large_image', title: shareTitle, description },
+};
+
+const edu = ABOUT.find((a) => a.id === 'profile')?.education?.[0];
+const personLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: PERSON.name,
+  alternateName: PERSON.fullName,
+  url: SITE_URL,
+  image: `${SITE_URL}/opengraph-image.png`,
+  email: `mailto:${PERSON.email}`,
+  jobTitle: 'Full-stack developer',
+  description: PERSON.intro,
+  address: { '@type': 'PostalAddress', addressLocality: 'Mumbai', addressCountry: 'IN' },
+  affiliation: { '@type': 'Organization', name: 'IIT Bombay' },
+  ...(edu && { alumniOf: { '@type': 'CollegeOrUniversity', name: edu.school } }),
+  sameAs: Object.values(PERSON.links),
+  knowsAbout: ['Full-stack web development', 'Machine learning', 'Federated learning', 'Formal verification', 'IoT', 'Three.js'],
 };
 
 export const viewport = {
@@ -35,6 +66,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" data-theme="dark" className={`${mona.variable} ${mono.variable}`}>
       <body className={mona.className}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd).replace(/</g, '\\u003c') }}
+        />
         <ClientWrapper>{children}</ClientWrapper>
       </body>
     </html>

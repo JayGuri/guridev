@@ -2,9 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import emailjs from '@emailjs/browser';
 import { SiGithub } from 'react-icons/si';
 import { FaLinkedinIn } from 'react-icons/fa6';
 import { PERSON } from '@/lib/content';
@@ -12,11 +9,13 @@ import SplitFlapText from '@/components/SplitFlapText';
 import './sections.css';
 import './contact.css';
 
-const schema = z.object({
-  name: z.string().trim().min(2, 'Please tell me your name.'),
-  email: z.string().trim().email('That does not look like an email address.'),
-  message: z.string().trim().min(10, 'A sentence or two more, please.'),
-});
+// Three checks, so react-hook-form's own rules instead of a schema library.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RULES = {
+  name: { validate: (v) => v.trim().length >= 2 || 'Please tell me your name.' },
+  email: { validate: (v) => EMAIL_RE.test(v.trim()) || 'That does not look like an email address.' },
+  message: { validate: (v) => v.trim().length >= 10 || 'A sentence or two more, please.' },
+};
 
 const EMAILJS = {
   service: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID,
@@ -75,8 +74,8 @@ export default function Contact() {
   const time = useMumbaiTime();
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
-    resolver: zodResolver(schema),
     mode: 'onTouched',
+    defaultValues: { name: '', email: '', message: '' },
   });
 
   async function onSubmit(data) {
@@ -87,10 +86,12 @@ export default function Contact() {
     );
     try {
       if (!EMAILJS.service || !EMAILJS.template || !EMAILJS.key) throw new Error('EmailJS is not configured');
+      // Loaded on send, not with the page.
+      const { default: emailjs } = await import('@emailjs/browser');
       await emailjs.send(
         EMAILJS.service,
         EMAILJS.template,
-        { from_name: data.name, from_email: data.email, message: data.message },
+        { from_name: data.name.trim(), from_email: data.email.trim(), message: data.message.trim() },
         EMAILJS.key,
       );
       setState('sent');
@@ -114,7 +115,7 @@ export default function Contact() {
     id: `ct-${name}`,
     'aria-invalid': errors[name] ? true : undefined,
     'aria-describedby': errors[name] ? `ct-${name}-error` : undefined,
-    ...register(name),
+    ...register(name, RULES[name]),
   });
 
   return (
@@ -124,15 +125,15 @@ export default function Contact() {
           <div className="ct-status-line">
             <span>Mumbai</span>
             {time && (
-              <div className="ct-flap" aria-label={`${time.slice(0, 5)} IST`}>
+              <div className="ct-flap">
                 <SplitFlapText text={time.slice(0, 5)} padTo={5} charset="0123456789:" flipsPerChar={3} flipDuration={0.09} stagger={0.05} fontSize={22} gap={3} tileRadius={4} tileColor="#221E1A" textColor="#EEE8DE" intro loop={false} />
               </div>
             )}
             <span>IST</span>
           </div>
-          <h2 className="ct-title">Got a hard problem? Write to me.</h2>
+          <h2 className="ct-title">Write to me.</h2>
           <p className="lede">
-            Research, a product to build, or just a good cube scramble. The form lands in my inbox,
+            About research, or a product you want built. The form lands in my inbox,
             or copy the address and use your own mail.
           </p>
 
