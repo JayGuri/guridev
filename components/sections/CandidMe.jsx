@@ -57,8 +57,8 @@ export default function CandidMe() {
           <div className="oc-copy">
             <h3 className="oc-title">The great wall of Monster</h3>
             <p className="oc-text">
-              When the code gets too serious and nothing else is helping, I pray to the
-              great wall of Monster.
+              When the dev gods ain’t helping, it’s time to pray to the great wall of
+              Monster.
             </p>
           </div>
           <figure className="oc-photo oc-photo--monster">
