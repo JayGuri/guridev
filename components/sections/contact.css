@@ -1,0 +1,122 @@
+/* Contact: the address is the point, the form sits beside it in a small
+   message window, and the links are a plain ruled list with their full text. */
+
+.ct { position: relative; }
+.ct-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: clamp(40px, 6vw, 96px);
+  align-items: start;
+}
+
+.ct-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.ct-title {
+  margin-top: 20px;
+  font-family: var(--font-display);
+  font-weight: 780;
+  font-stretch: 120%;
+  font-size: clamp(2.6rem, 5.6vw, 5.25rem);
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.ct-intro .lede { margin-top: 22px; }
+
+.ct-mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 34px;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.ct-mail__address {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-stretch: 108%;
+  font-size: clamp(1.25rem, 2.3vw, 2rem);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ct-mail__address:hover { color: var(--accent-text); }
+.ct-mail__copy {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--border-hover);
+  background: transparent;
+  color: var(--text-primary);
+  font: 600 0.875rem var(--font-body);
+  cursor: pointer;
+}
+.ct-mail__copy:hover { border-color: var(--text-primary); }
+
+.ct-links { list-style: none; display: grid; margin-top: 8px; }
+.ct-link {
+  display: grid;
+  grid-template-columns: 24px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.ct-link__icon { display: grid; place-items: center; color: var(--text-secondary); }
+.ct-link__icon svg { width: 18px; height: 18px; }
+.ct-link b { font-weight: 600; }
+.ct-link__handle { justify-self: end; font-size: 0.875rem; color: var(--text-tertiary); overflow-wrap: anywhere; text-align: right; }
+.ct-link:hover .ct-link__handle { color: var(--accent-text); }
+
+/* The form: no window chrome, a rule above it like the links beside it. */
+.ct-window { border-top: 1px solid var(--rule); }
+
+.ct-form { display: grid; gap: 10px; padding-top: 28px; }
+.ct-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.ct-field { display: grid; gap: 8px; }
+.ct-field label { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
+.ct-field input,
+.ct-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--border-hover);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font: 400 1rem/1.5 var(--font-body);
+  transition: border-color 0.2s ease;
+}
+.ct-field textarea { resize: vertical; min-height: 150px; }
+.ct-field input:focus-visible,
+.ct-field textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ct-field [aria-invalid='true'] { border-color: var(--danger); }
+.ct-error { min-height: 1.2em; font-size: 0.8125rem; color: var(--danger); }
+.ct-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.ct-status { font-size: 0.875rem; color: var(--text-secondary); }
+.ct-status[data-state='sent'] { color: var(--accent-text); }
+
+@media (max-width: 960px) {
+  .ct-grid { grid-template-columns: 1fr; }
+  /* Stacked, the link list already ends on a rule: no second one over the form. */
+  .ct-window { border-top: 0; }
+  .ct-form { padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .ct-row { grid-template-columns: 1fr; }
+  .ct-link { grid-template-columns: 24px minmax(0, 1fr); row-gap: 2px; min-height: 0; padding: 14px 0; }
+  .ct-link__handle { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; }
+}
+
+.ct-flap { display: inline-flex; }
+.ct-flap .split-flap-text { font-family: var(--font-mono); font-weight: 500; }

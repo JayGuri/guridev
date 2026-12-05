@@ -1,142 +1,114 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { photoFull, photoBlur, hasImage } from '@/lib/photography';
-
-const EASE = [0.16, 1, 0.3, 1];
+import { photoFull, photoBlur } from '@/lib/photography';
+import { lockScroll, unlockScroll } from '@/lib/scroll';
 
 function exifLine(p) {
   const e = p.exif || {};
-  const bits = [
+  return [
     e.camera,
     e.focalLength ? `${e.focalLength}mm` : null,
     e.aperture ? `f/${e.aperture}` : null,
     e.shutter,
     e.iso ? `ISO ${e.iso}` : null,
-  ].filter(Boolean);
-  return bits.join('  ·  ');
+  ].filter(Boolean).join(', ');
 }
 
 function shotDate(p) {
   if (!p.shotAt) return null;
-  try {
-    return new Date(p.shotAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  } catch { return null; }
+  const d = new Date(p.shotAt);
+  return Number.isNaN(d.getTime())
+    ? null
+    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
+// Modal photo viewer. Arrow keys step, Escape closes, Tab stays inside, page
+// scroll is locked while it is open and focus returns to the opener on close.
 export default function Lightbox({ photos, index, onClose, onNext, onPrev }) {
-  const [dir, setDir] = useState(0);
+  const rootRef = useRef(null);
+  const closeRef = useRef(null);
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    lockScroll();
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      unlockScroll();
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'ArrowRight') { setDir(1); onNext(); }
-      else if (e.key === 'ArrowLeft') { setDir(-1); onPrev(); }
+      if (e.key === 'ArrowRight') onNext();
+      else if (e.key === 'ArrowLeft') onPrev();
       else if (e.key === 'Escape') onClose();
+      else if (e.key === 'Tab') {
+        const nodes = Array.from(rootRef.current?.querySelectorAll('button') || []);
+        if (!nodes.length) return;
+        const i = nodes.indexOf(document.activeElement);
+        const n = e.shiftKey ? (i <= 0 ? nodes.length - 1 : i - 1) : (i + 1) % nodes.length;
+        e.preventDefault();
+        nodes[n].focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose, onNext, onPrev]);
 
   if (!photos?.length || index == null) return null;
   const photo = photos[index];
-  const live = hasImage(photo);
-
-  const navBtn = {
-    position: 'absolute', top: '50%', transform: 'translateY(-50%)',
-    width: '44px', height: '44px', borderRadius: '50%',
-    background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-    transition: 'background 0.2s ease',
-  };
+  const date = shotDate(photo);
+  const exif = exifLine(photo);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
+    <div
+      ref={rootRef}
+      className="lb"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${photo.title}, photograph ${index + 1} of ${photos.length}`}
       onClick={onClose}
-      style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgba(4,4,5,0.96)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}
+      data-lenis-prevent
     >
-      <motion.div
+      <figure
+        className="lb-figure"
         key={photo.id}
-        initial={{ opacity: 0, x: dir * 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: EASE }}
+        style={{ '--ar': photo.aspect || 1.5 }}
         onClick={(e) => e.stopPropagation()}
-        style={{ display: 'flex', flexDirection: 'column', maxWidth: 'min(1100px, 94vw)', maxHeight: '90vh', width: '100%', alignItems: 'center' }}
-        className="lb-panel"
       >
-        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-          {live ? (
-            <img src={photoFull(photo)} alt={photo.title}
-              style={{ maxWidth: '100%', maxHeight: '74vh', objectFit: 'contain', display: 'block', borderRadius: '4px' }} />
-          ) : (
-            <div style={{
-              width: 'min(520px, 80vw)', aspectRatio: String(photo.aspect || 1.4),
-              borderRadius: '4px', overflow: 'hidden', position: 'relative',
-              background: `#111 center/cover no-repeat url(${photoBlur(photo)})`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <div style={{ position: 'absolute', inset: 0, backdropFilter: 'blur(18px)', background: 'rgba(0,0,0,0.25)' }} />
-              <span style={{ position: 'relative', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', letterSpacing: '0.18em', color: 'rgba(232,147,90,0.85)' }}>
-                NOT YET DEVELOPED
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Detail panel */}
-        <div className="lb-info" style={{ width: '100%', maxWidth: '820px', marginTop: '18px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
-            <div>
-              <h3 style={{ fontFamily: 'Clash Display, sans-serif', fontSize: '20px', fontWeight: 600, color: '#fff', lineHeight: 1.2 }}>{photo.title}</h3>
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '13px', color: 'rgba(255,255,255,0.55)', marginTop: '3px' }}>
-                {photo.place}{shotDate(photo) ? ` · ${shotDate(photo)}` : ''}
-              </p>
-            </div>
-            <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>
-              {index + 1} / {photos.length}
-            </span>
+        <img
+          className="lb-img"
+          src={photoFull(photo)}
+          alt={`${photo.title}, ${photo.place}`}
+          style={{ backgroundImage: `url(${photoBlur(photo)})` }}
+        />
+        <figcaption className="lb-caption">
+          <div>
+            <h3 className="lb-title">{photo.title}</h3>
+            <p className="lb-place">{[photo.place, date].filter(Boolean).join(', ')}</p>
           </div>
+          <div className="lb-meta">
+            {exif && <p>{exif}</p>}
+            <p aria-hidden="true">{index + 1} / {photos.length}</p>
+          </div>
+        </figcaption>
+      </figure>
 
-          {exifLine(photo) && (
-            <p style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '10.5px', color: 'rgba(255,255,255,0.4)', letterSpacing: '0.03em', marginTop: '10px' }}>
-              {exifLine(photo)}
-            </p>
-          )}
-
-          {photo.tags?.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
-              {photo.tags.map((t) => (
-                <span key={t} style={{ fontFamily: 'Inter, sans-serif', fontSize: '11px', color: 'rgba(232,147,90,0.9)', background: 'rgba(232,147,90,0.12)', border: '1px solid rgba(232,147,90,0.28)', borderRadius: '999px', padding: '3px 10px' }}>
-                  {t}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </motion.div>
-
-      <button onClick={(e) => { e.stopPropagation(); setDir(-1); onPrev(); }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.16)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
-        style={{ ...navBtn, left: '20px' }} aria-label="Previous">
-        <ChevronLeft size={22} />
+      <button type="button" className="lb-btn lb-prev" aria-label="Previous photograph"
+        onClick={(e) => { e.stopPropagation(); onPrev(); }}>
+        <ChevronLeft size={22} aria-hidden="true" />
       </button>
-      <button onClick={(e) => { e.stopPropagation(); setDir(1); onNext(); }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.16)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
-        style={{ ...navBtn, right: '20px' }} aria-label="Next">
-        <ChevronRight size={22} />
+      <button type="button" className="lb-btn lb-next" aria-label="Next photograph"
+        onClick={(e) => { e.stopPropagation(); onNext(); }}>
+        <ChevronRight size={22} aria-hidden="true" />
       </button>
-      <button onClick={onClose}
-        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.16)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
-        style={{ ...navBtn, top: '20px', right: '20px', transform: 'none' }} aria-label="Close">
-        <X size={20} />
+      <button ref={closeRef} type="button" className="lb-btn lb-close" aria-label="Close"
+        onClick={(e) => { e.stopPropagation(); onClose(); }}>
+        <X size={20} aria-hidden="true" />
       </button>
-    </motion.div>
+    </div>
   );
 }

@@ -11,6 +11,26 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()' },
+        ],
+      },
+      // Photo names hash the source file, not the encode, so a re-encode keeps
+      // its name: cache for a month, not forever.
+      {
+        source: '/(models|photos)/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

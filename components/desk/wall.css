@@ -1,0 +1,307 @@
+/* The wall and the desk things: the hover caption, the wall's side panel, and
+   the tag that pins beside a desk object. */
+
+.desk-wallhint {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  z-index: 6;
+  transform: translate(-50%, 8px);
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hover);
+  background: rgba(15, 20, 24, 0.9);
+  font: 500 0.875rem var(--font-body);
+  color: var(--text-primary);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.25s var(--ease-out);
+}
+.desk-wallhint[data-show] { opacity: 1; transform: translate(-50%, 0); }
+.desk--compact .desk-wallhint { bottom: 48px; font-size: 0.8125rem; }
+
+/* While something has the camera, the page chrome steps aside. */
+body.desk-wall .staggered-menu-wrapper:not([data-open]) .staggered-menu-header,
+body.desk-wall .desk-switch,
+body.desk-wall .desk-intro {
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* ─── The wall's side panel ─────────────────────────────────────────────── */
+.wall-panel {
+  --stub: var(--accent);
+  position: fixed;
+  top: 50%;
+  right: clamp(12px, 3vw, 40px);
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-panel);
+  border: 1px solid var(--rule);
+  background: #121A1F;
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
+  transform: translate(calc(100% + 48px), -50%);
+  transition: transform 0.45s var(--ease-out);
+}
+.wall-panel[data-id='united'] { --stub: var(--united); }
+.wall-panel[data-open] { transform: translate(0, -50%); }
+
+.wall-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.wall-panel__head h3 {
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 115%;
+  font-size: 1.625rem;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.wall-panel__head p { margin-top: 6px; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.45; }
+.wall-panel__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hover);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.wall-panel__close:hover { background: rgba(230, 236, 238, 0.08); }
+.wall-panel__close svg, .desk-tag__close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.wall-panel button:focus-visible, .wall-panel a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* A paper ticket: the stub carries the year, a perforation, notches cut out. */
+.wall-ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  min-height: 168px;
+  border-radius: 10px;
+  background: #ECE6DA;
+  color: #1B1714;
+  -webkit-mask: radial-gradient(circle 9px at 84px 0, transparent 98%, #000) top / 100% 51% no-repeat,
+                radial-gradient(circle 9px at 84px 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 9px at 84px 0, transparent 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle 9px at 84px 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  animation: ticket-in 0.45s var(--ease-out) both;
+}
+@keyframes ticket-in { from { opacity: 0; transform: translateX(14px) rotate(0.6deg); } }
+.wall-ticket__stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-right: 2px dashed rgba(27, 23, 20, 0.28);
+  background: var(--stub);
+  color: #fff;
+  border-radius: 10px 0 0 10px;
+}
+.wall-ticket__year { font-size: 1.25rem; font-weight: 600; writing-mode: vertical-rl; transform: rotate(180deg); }
+.wall-ticket__club { font: 700 0.6875rem var(--font-body); letter-spacing: 0.08em; opacity: 0.85; }
+.wall-ticket__fact {
+  align-self: center;
+  padding: 20px 22px;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.wall-panel__nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.wall-panel__nav button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-ctl);
+  border: 0;
+  background: var(--stub);
+  color: #fff;
+  font: 600 0.9375rem var(--font-body);
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.wall-panel[data-id='cube'] .wall-panel__nav button { color: #062220; }
+.wall-panel__nav button:hover { filter: brightness(1.1); }
+.wall-panel__nav button:active { transform: scale(0.97); }
+.wall-panel__count { color: var(--text-tertiary); font-size: 0.875rem; }
+
+.wall-panel__project {
+  display: grid;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.wall-panel__project h4 { font-family: var(--font-display); font-weight: 760; font-stretch: 115%; font-size: 1.25rem; }
+.wall-panel__project > p { color: var(--text-secondary); line-height: 1.5; }
+.wall-panel__project ul { list-style: none; display: grid; gap: 8px; }
+.wall-panel__project li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.wall-panel__project li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 8px;
+  height: 2px;
+  background: var(--text-tertiary);
+}
+
+/* Shared: the one action in a panel or tag. */
+.wall-panel__project a,
+.desk-tag__act {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border-radius: var(--r-ctl);
+  border: 0;
+  background: var(--accent);
+  color: #062220;
+  font: 600 0.9375rem var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+.wall-panel__project a:hover, .desk-tag__act:hover { filter: brightness(1.08); }
+
+/* ─── The tag beside a desk object ──────────────────────────────────────── */
+.desk-tag {
+  position: absolute;
+  top: 50%;
+  right: clamp(16px, 7vw, 120px);
+  z-index: 7;
+  width: min(360px, 38vw);
+  transform: translate(24px, -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.4s var(--ease-out);
+}
+.desk-tag[data-open] { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+.desk-tag__card {
+  display: grid;
+  gap: 14px;
+  padding: 20px 20px 22px;
+  border-radius: var(--r-panel);
+  border: 1px solid var(--rule);
+  background: #121A1F; /* solid: on phones it sits over the page's own text */
+  box-shadow: var(--shadow);
+}
+.desk-tag__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.desk-tag__head h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.desk-tag__close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hover);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+/* The cube collection: 5:4 from the bottom shows all six towers and the mat. */
+.desk-tag__photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: 50% 100%;
+  border-radius: 8px;
+}
+.desk-tag__line { font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }
+.desk-tag__list { list-style: none; display: grid; gap: 6px; }
+.desk-tag__list li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.45; }
+.desk-tag__list li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 8px; height: 2px; background: var(--text-tertiary); }
+.desk-tag__mix {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(230, 236, 238, 0.06);
+  color: var(--accent-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  word-spacing: 0.15em;
+}
+.desk-tag button:focus-visible, .desk-tag a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Phones: the desk is a short sticky strip at the top, so the tag pins to the
+   bottom of the screen, clear of the object it describes. */
+.desk--compact .desk-tag {
+  position: fixed;
+  top: auto;
+  right: 12px;
+  left: 12px;
+  bottom: 12px;
+  width: auto;
+  max-height: calc(100svh - 46svh);
+  overflow-y: auto;
+  transform: translateY(24px);
+}
+.desk--compact .desk-tag[data-open] { transform: none; }
+.desk--compact .desk-tag__photo { width: auto; max-width: 100%; height: min(25svh, 220px); }
+
+/* ─── The keyboard row: hidden until Tab reaches it ─────────────────────── */
+.desk-keys {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 64px;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--r-panel);
+  border: 1px solid var(--rule);
+  background: #0F1418;
+}
+.desk-keys:not(:focus-within) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.desk-keys__btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--border-hover);
+  background: transparent;
+  color: var(--text-primary);
+  font: 500 0.875rem var(--font-body);
+  cursor: pointer;
+}
+.desk-keys__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-panel, .desk-wallhint, .desk-tag { transition: none; }
+  .wall-ticket { animation: none; }
+}
+
+/* A note in place of tickets (the cube polaroid). */
+.wall-note { font-size: 1rem; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; animation: ticket-in 0.45s var(--ease-out) both; }

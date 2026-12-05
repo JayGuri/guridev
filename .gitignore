@@ -48,5 +48,8 @@ lib/Images/
 lib/images/
 .playwright-mcp/
 
+# Git Bash crash dumps
+*.stackdump
+
 # working notes and plans (kept locally)
 /docs/

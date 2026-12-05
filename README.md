@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# guridev
 
-## Getting Started
+The source of my portfolio: one page, built around a 3D desk. The three monitors
+on it are real HTML screens (experience, projects, about), placed in the scene
+with three.js's CSS3DRenderer, so their text stays sharp and selectable. Everything
+else on the desk and the wall can be clicked.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router), React 19 with the React Compiler
+- three.js for the desk; Lenis and GSAP for scroll
+- react-hook-form, zod and EmailJS for the contact form
+- Mona Sans for type, Geist Mono for the console and the monitors' file tabs
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The contact form sends through EmailJS. Without these keys a send fails and the
+form offers a link that opens the message, already written, in your mail client:
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```text
+NEXT_PUBLIC_EMAILJS_PUBLIC_KEY
+NEXT_PUBLIC_EMAILJS_SERVICE_ID
+NEXT_PUBLIC_EMAILJS_TEMPLATE_ID
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Where things are
 
-## Learn More
+- `lib/content.js`: every fact on the site. Nothing is written into components.
+- `components/effects/RoomScene.jsx`: the desk, its objects and the camera.
+- `components/sections/`: the hero, the desk section, research, photography,
+  off the clock and contact.
+- `components/desk/screens/`: the three monitor screens. On phones and with
+  reduced motion they render as a normal page instead of in 3D.
+- `scripts/photos.mjs`: builds the photography manifest. See `PHOTOS.md`.
 
-To learn more about Next.js, take a look at the following resources:
+## Credits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 3D models on the desk from [Poly Haven](https://polyhaven.com) (CC0): Camera 01,
+  Desk Lamp Arm 01, Potted Plant 04. Optimised with gltf-transform (WebP textures,
+  meshopt) into `public/models/`.
+- From [React Bits](https://reactbits.dev): StaggeredMenu, InfiniteMenu,
+  SplitFlapText, and the hero name after TextPressure.
+- Typefaces: Mona Sans (GitHub) and Geist Mono (Vercel), both under the SIL Open
+  Font License.

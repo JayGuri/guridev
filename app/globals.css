@@ -1,132 +1,55 @@
-/* Tailwind v4: load via @import, then reference JS config for theme tokens */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap');
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-
-@custom-variant dark (&:is(.dark *));
 @config "../tailwind.config.mjs";
 
-/* ─── Clash Display — Self-hosted variable font ──────────────────────── */
-@font-face {
-  font-family: 'Clash Display';
-  src: url('/fonts/ClashDisplay-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Clash Display';
-  src: url('/fonts/ClashDisplay-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Clash Display';
-  src: url('/fonts/ClashDisplay-Semibold.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* ─── Design tokens — light mode defaults ────────────────────────────── */
+/* ─── Tokens ─────────────────────────────────────────────────────────── */
+/* Slate ink, cool white, and one glacial-lake turquoise (the buoy's lakes).
+   Turquoise means "you can act on this" or "this is the measured number". United red
+   is content, used only on United things. Mona Sans and Geist Mono come from
+   next/font in app/layout.js. */
 :root {
-  --bg-base: #FAFAF7;
-  --bg-surface: #F2F0EB;
-  --bg-elevated: #EDEAE3;
+  --bg-base: #0F1418;
+  --bg-surface: #141A1F;
+  --bg-elevated: #1C242A;
 
-  --text-primary: #141412;
-  --text-secondary: #5A5855;
-  --text-tertiary: #9A9890;
+  --text-primary: #E6ECEE;
+  --text-secondary: rgba(230, 236, 238, 0.74);
+  --text-tertiary: rgba(230, 236, 238, 0.56);
 
-  --accent-dev: #5B54D6;
-  --accent-photo: #C4703A;
+  --accent: #5CC8C4;
+  --accent-text: #6FD3CF;            /* for small turquoise text on the base */
+  --accent-soft: rgba(92, 200, 196, 0.14);
+  --united: #DA291C;
+  --danger: #FF8A7A;
 
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --border-hover: rgba(0, 0, 0, 0.16);
+  --border-subtle: rgba(230, 236, 238, 0.08);
+  --border-hover: rgba(230, 236, 238, 0.2);
+  --rule: rgba(230, 236, 238, 0.12);
 
-  /* Fluid vertical rhythm for sections — full 120px on desktop, tightens to
-     ~72px on phones so stacked sections don't read as half-empty. */
-  --section-pad-y: clamp(72px, 12vw, 120px);
+  --r-ctl: 6px;
+  --r-panel: 12px;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --font-display: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
+  --font-body: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), 'Geist Mono', ui-monospace, monospace;
+
+  /* Type scale */
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: clamp(1.0625rem, 0.4vw + 0.98rem, 1.25rem);
+  --step-2: clamp(1.375rem, 1.1vw + 1.1rem, 1.875rem);
+  --step-3: clamp(1.875rem, 2.6vw + 1.2rem, 3.25rem);
+  --step-4: clamp(2.75rem, 5.2vw + 1.4rem, 6rem);
+
+  /* Rhythm */
+  --section-pad-y: clamp(72px, 9vw, 128px);
+  --gutter: clamp(20px, 5vw, 72px);
+  --measure: 1680px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ─── Design tokens — dark mode ──────────────────────────────────────── */
-
-/* Explicit dark theme (toggled via JS by setting data-theme="dark") */
-[data-theme="dark"] {
-  --bg-base: #080809;
-  --bg-surface: #0F0F12;
-  --bg-elevated: #17171C;
-
-  /* White at reduced opacity, not grey hexes — reads as "dimmer white",
-     never muddy or low-contrast against the near-black surfaces. */
-  --text-primary: #F2F0EB;
-  --text-secondary: rgba(242, 240, 235, 0.78);
-  --text-tertiary: rgba(242, 240, 235, 0.56);
-
-  --accent-dev: #7C6FF7;
-  --accent-photo: #E8935A;
-
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(255, 255, 255, 0.16);
-}
-
-/* Honour OS preference when no explicit data-theme is set */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-base: #080809;
-    --bg-surface: #0F0F12;
-    --bg-elevated: #17171C;
-
-    --text-primary: #F2F0EB;
-    --text-secondary: rgba(242, 240, 235, 0.78);
-    --text-tertiary: rgba(242, 240, 235, 0.56);
-
-    --accent-dev: #7C6FF7;
-    --accent-photo: #E8935A;
-
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-hover: rgba(255, 255, 255, 0.16);
-  }
-}
-
-/* ─── Base reset ─────────────────────────────────────────────────────── */
+/* ─── Base ───────────────────────────────────────────────────────────── */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -134,190 +57,208 @@
 }
 
 html {
-  scroll-behavior: smooth;
-  cursor: none;
-  /* default to dark so flash of light is avoided during SSR */
   color-scheme: dark;
-}
-
-@media (pointer: coarse) {
-  html { cursor: auto; }
-}
-
-/* Restore OS cursor inside WebGL canvas so 3D interaction is clickable */
-canvas {
-  cursor: default;
+  scrollbar-gutter: stable;
+  background: var(--bg-base);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background-color: var(--bg-base);
   color: var(--text-primary);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
+  line-height: 1.6;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ─── Custom scrollbar ───────────────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 4px;
+/* Paper grain over everything. Plain alpha, not a blend mode: a full-screen
+   blend layer makes the GPU re-blend the whole page every frame the desk or
+   the hero redraws, which cost the desk about a fifth of its frame rate. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
-::-webkit-scrollbar-track {
+::selection {
+  background: rgba(92, 200, 196, 0.32);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 3px; }
+
+/* ─── Lenis (recommended CSS) ────────────────────────────────────────── */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+/* Same lock for visitors who get no Lenis smoothing. */
+html.scroll-locked {
+  overflow: hidden;
+}
+
+/* ─── Shared layout and type ─────────────────────────────────────────── */
+.section {
+  position: relative;
+  width: 100%;
+  padding: var(--section-pad-y) 0;
+  background: var(--bg-base);
+}
+
+.wrap {
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Display type runs wide and heavy. It is for headings only: never sentences. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 118%;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.h-section {
+  font-family: var(--font-display);
+  font-weight: 780;
+  font-stretch: 120%;
+  font-size: var(--step-4);
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+.lede {
+  font-size: var(--step-1);
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+
+/* A measured number: tabular figures, so digits line up and do not jitter
+   while they count, without mono's full-width point and units. */
+.readout {
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+  font-stretch: 105%;
+  letter-spacing: -0.02em;
+}
+
+.text-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+.text-link:hover {
+  text-decoration-color: var(--accent);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-ctl);
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-out);
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: var(--accent);
+  color: #062220;
+}
+.btn-primary:hover { background: #7DD8D4; }
+.btn-ghost {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
   background: transparent;
 }
+.btn-ghost:hover {
+  border-color: var(--text-primary);
+}
+.btn[disabled] { opacity: 0.6; cursor: default; }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--text-primary);
+  color: var(--bg-base);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-dev);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* ─── Terminal nav padding — only when terminal is toggled open ──────── */
-/* Desktop: title bar (44) + nav bar (44) + input row (44) + status (24) = 156px */
-body.terminal-open .main-content {
-  padding-top: 156px;
-  transition: padding-top 0.3s ease;
+/* Sections focused by an in-page jump should not draw a ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
-/* Mobile: no title bar, so 44 + 44 + 24 = 112px */
-@media (max-width: 767px) {
-  body.terminal-open .main-content {
-    padding-top: 112px;
+/* ─── Reduced motion ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-}
-
-/* ─── Text selection ─────────────────────────────────────────────────── */
-::selection {
-  background: rgba(124, 111, 247, 0.25);
-  color: var(--text-primary);
-}
-
-@theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
-}
-
-/* ─── Hero typography classes (used by SplitText / DecryptedText) ──── */
-.hero-name {
-  font-family: 'Clash Display', sans-serif;
-  font-size: clamp(56px, 9vw, 112px);
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.03em;
-  line-height: 1;
-  margin-bottom: 8px;
-  display: block;
-}
-
-.hero-tagline {
-  font-family: 'Inter', sans-serif;
-  font-size: 17px;
-  color: var(--text-secondary);
-  max-width: 440px;
-  line-height: 1.6;
-  text-align: center;
-  margin-bottom: 48px;
-  display: block;
-}
-
-/* ─── Identity section — SplitText heading ───────────────────────────────── */
-.identity-heading {
-  font-family: 'Clash Display', sans-serif;
-  font-size: clamp(38px, 5.4vw, 60px);
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.025em;
-  line-height: 1.02;
-  display: block;
-}
-
-/* Applied to revealed characters inside DecryptedText on the researcher card */
-.researcher-title {
-  color: var(--text-primary);
 }

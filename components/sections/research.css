@@ -1,0 +1,160 @@
+/* Research: three studies, each a ruled row of text and one real figure.
+   No cards. Figures are captioned like a paper's, and every number shows once. */
+
+.rs-head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px clamp(32px, 6vw, 96px);
+  align-items: end;
+  margin-bottom: clamp(40px, 6vw, 80px);
+}
+
+.rs-studies { display: grid; }
+
+.rs-study {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(28px, 5vw, 88px);
+  align-items: start;
+  /* Space, not rules, between the studies, so the section reads as one run. */
+  padding: clamp(44px, 6vw, 88px) 0;
+}
+.rs-study:first-child { padding-top: clamp(12px, 2vw, 24px); }
+.rs-study--flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.rs-study--flip .rs-study__figure { order: -1; }
+.rs-study__figure { position: sticky; top: 112px; }
+
+/* Copy */
+.rs-kicker { font-size: 0.9375rem; color: var(--text-tertiary); }
+.rs-title {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 116%;
+  font-size: var(--step-3);
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.rs-standfirst { margin-top: 18px; font-size: var(--step-1); font-weight: 500; line-height: 1.45; max-width: 34ch; }
+.rs-body { margin-top: 14px; color: var(--text-secondary); line-height: 1.65; max-width: 60ch; text-wrap: pretty; }
+/* What the project taught: said plainly, in the reading colour, no quote bar. */
+.rs-pull {
+  margin-top: 18px;
+  color: var(--text-primary);
+  line-height: 1.65;
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+.rs-honours { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 22px; }
+.rs-honours li { position: relative; padding-left: 16px; font-size: 0.9375rem; color: var(--text-secondary); }
+.rs-honours li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--text-tertiary); }
+.rs-cite { margin-top: 14px; font-size: 0.875rem; line-height: 1.55; color: var(--text-tertiary); max-width: 60ch; }
+.rs-cta { margin-top: 24px; }
+.rs-points { list-style: none; display: grid; gap: 12px; margin-top: 18px; max-width: 60ch; }
+.rs-points li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.6; }
+.rs-points li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 8px; height: 2px; background: var(--text-tertiary); }
+
+/* Figures */
+/* A figure as it would sit in a paper: a rule above, no card. */
+.rs-fig {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+}
+.rs-fig figcaption { font-size: 0.875rem; line-height: 1.5; color: var(--text-tertiary); }
+.rs-fig figcaption b { margin-right: 8px; font-weight: 500; color: var(--text-secondary); }
+
+/* Fig. 1: the plot */
+.rs-plot { display: block; width: 100%; height: auto; overflow: visible; }
+.rs-plot__grid { stroke: var(--rule); stroke-dasharray: 2 4; }
+.rs-plot__axis { stroke: var(--border-hover); }
+.rs-plot__tick, .rs-plot__label { fill: var(--text-tertiary); font: 500 13px var(--font-mono); }
+.rs-plot__label { fill: var(--text-secondary); }
+.rs-plot__eeg, .rs-plot__emg { fill: none; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rs-plot__eeg { stroke: var(--text-primary); }
+.rs-plot__emg { stroke: var(--accent); }
+/* The traces draw in once, then a recorder line sweeps across. */
+.rs-plot__eeg, .rs-plot__emg { stroke-dasharray: 4000; stroke-dashoffset: 4000; transition: stroke-dashoffset 2.4s var(--ease-out); }
+.rs-study[data-inview] .rs-plot__eeg, .rs-study[data-inview] .rs-plot__emg { stroke-dashoffset: 0; }
+.rs-plot__scan { stroke: var(--accent); stroke-width: 1.5; opacity: 0; }
+.rs-study[data-inview] .rs-plot__scan { animation: rs-scan 4s linear 2.4s infinite; }
+@keyframes rs-scan { 0% { opacity: 0.9; transform: translateX(0); } 100% { opacity: 0.9; transform: translateX(600px); } }
+
+.rs-score { display: grid; gap: 12px; }
+.rs-score__row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 64px; align-items: center; gap: 14px; }
+.rs-score__name { font-size: 0.875rem; color: var(--text-secondary); }
+.rs-score__track { position: relative; height: 10px; border-radius: 2px; background: rgba(230, 236, 238, 0.06); overflow: hidden; }
+.rs-score__fill {
+  position: absolute; inset: 0 auto 0 0; width: var(--w);
+  background: var(--text-tertiary);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 1.2s var(--ease-out) 0.3s;
+}
+.rs-score__row[data-ours] .rs-score__fill { background: var(--accent); }
+.rs-study[data-inview] .rs-score__fill { transform: none; }
+.rs-score b { font-size: 1.0625rem; font-weight: 500; text-align: right; }
+.rs-score__row[data-ours] b { color: var(--accent-text); }
+.rs-score__scale {
+  display: flex; justify-content: space-between;
+  margin-left: 224px; margin-right: 78px;
+  padding-top: 6px; border-top: 1px solid var(--rule);
+  font-size: 0.75rem; color: var(--text-tertiary);
+}
+
+/* Fig. 2: tally marks */
+.rs-tally { display: grid; gap: 20px; }
+.rs-tally__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: end; }
+.rs-tally__name { font-size: 0.9375rem; color: var(--text-secondary); }
+.rs-tally__row b { grid-row: 1; grid-column: 2; font-size: 1.25rem; font-weight: 500; }
+.rs-tally__row[data-row='0'] b { color: var(--accent-text); }
+.rs-tally__marks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(39, 1fr); gap: 4px; height: 44px; }
+.rs-tally__marks i {
+  border-radius: 1px;
+  background: rgba(230, 236, 238, 0.08);
+  transform: scaleY(0.35); transform-origin: bottom;
+  transition: transform 0.4s var(--ease-out), background-color 0.4s ease;
+  transition-delay: calc(var(--k) * 28ms + 0.2s);
+}
+.rs-study[data-inview] .rs-tally__marks i[data-on] { transform: none; }
+.rs-study[data-inview] .rs-tally__row[data-row='0'] i[data-on] { background: var(--accent); }
+.rs-study[data-inview] .rs-tally__row[data-row='1'] i[data-on] { background: var(--text-tertiary); }
+.rs-readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 0; padding-top: 18px; border-top: 1px solid var(--rule); }
+.rs-readouts dt { font-size: clamp(1.75rem, 2.6vw, 2.5rem); font-weight: 500; line-height: 1.2; }
+.rs-readouts dd { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.45; color: var(--text-secondary); }
+
+/* Fig. 3: the lake and the packet */
+.rs-lake { position: relative; }
+.rs-lake svg { display: block; width: 100%; height: auto; }
+.rs-lake__line { fill: none; stroke: var(--text-tertiary); stroke-width: 1; opacity: 0.55; vector-effect: non-scaling-stroke; }
+.rs-lake__line[data-shore] { stroke: var(--text-secondary); stroke-width: 1.5; opacity: 1; }
+.rs-lake__buoy { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.rs-lake__buoy b { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.rs-lake__buoy i {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%;
+  border: 1.5px solid var(--accent); opacity: 0;
+  animation: rs-ping 3s ease-out infinite;
+}
+.rs-lake__buoy i:nth-child(2) { animation-delay: 1s; }
+.rs-lake__buoy i:nth-child(3) { animation-delay: 2s; }
+@keyframes rs-ping { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(12); opacity: 0; } }
+.rs-bytes { display: grid; grid-template-columns: repeat(21, 1fr); gap: 4px; }
+.rs-bytes i { aspect-ratio: 1; border-radius: 2px; background: rgba(230, 236, 238, 0.07); animation: rs-byte 15s linear infinite; animation-delay: calc(var(--k) * 30ms); }
+@keyframes rs-byte { 0%, 14%, 100% { background: rgba(230, 236, 238, 0.07); } 1.5% { background: var(--accent); } }
+
+@media (max-width: 960px) {
+  .rs-head { grid-template-columns: 1fr; }
+  .rs-study, .rs-study--flip { grid-template-columns: 1fr; }
+  .rs-study--flip .rs-study__figure { order: 0; }
+  .rs-study__figure { position: static; }
+  .rs-score__row { grid-template-columns: minmax(0, 1fr) 56px; }
+  .rs-score__name { grid-column: 1 / -1; }
+  .rs-score__scale { margin-left: 0; margin-right: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-plot__eeg, .rs-plot__emg { stroke-dashoffset: 0; transition: none; }
+  .rs-plot__scan, .rs-lake__buoy i, .rs-bytes i { animation: none; }
+  .rs-score__fill, .rs-tally__marks i { transform: none; transition: none; }
+}
