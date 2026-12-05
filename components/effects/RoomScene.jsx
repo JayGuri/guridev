@@ -1819,7 +1819,24 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       place('/models/camera.glb', S.camGroup, { size: 0.66, axis: 'x', rotY: Math.PI / 2 }); // the strap makes it wide
       place('/models/plant.glb', plant, { size: 0.42 });
       // Monster Ultra White by prajwalk12 on Sketchfab (Standard licence), at 122.7 mm.
-      place('/models/monster.glb', S.canGroup, { size: 0.252, rotY: 1.5 }); // claws toward the room
+      // The great wall of Monster, in miniature: one can out front, five empties
+      // stacked behind it, three and two, as in the photo in Off the clock. The
+      // clones share the loaded geometry and textures.
+      place('/models/monster.glb', S.canGroup, {
+        size: 0.252,
+        rotY: 1.5, // claws toward the room
+        env: 0.45, // less glare under the lamp
+        after: (model) => {
+          const D = 0.138, H = 0.252; // can diameter and height in scene units
+          const WALL = [[0.02, 0, -0.2, 0.3], [0.02 + D, 0, -0.2, -0.4], [0.02 + 2 * D, 0, -0.2, 0.9], [0.02 + D / 2, H, -0.2, -0.2], [0.02 + 1.5 * D, H, -0.2, 0.5]];
+          for (const [x, y, z, r] of WALL) {
+            const c = model.clone();
+            c.position.x += x; c.position.y += y; c.position.z += z;
+            c.rotation.y += r;
+            S.canGroup.add(c);
+          }
+        },
+      });
       place('/models/lamp.glb', S.lampGroup, {
         size: 1.05,
         rotY: Math.PI / 2 - 0.4,
