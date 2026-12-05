@@ -13,7 +13,7 @@ export default function Footer() {
       <div className="wrap ft-grid">
         <div className="ft-who">
           <p className="ft-name">{PERSON.fullName}</p>
-          <p className="ft-line">© {new Date().getFullYear()}. Set in Mona Sans. Desk models from Poly Haven.</p>
+          <p className="ft-line">© {new Date().getFullYear()}, {PERSON.location}</p>
         </div>
 
         <nav aria-label="Footer">

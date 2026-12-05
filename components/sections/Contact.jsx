@@ -126,7 +126,7 @@ export default function Contact() {
             <span>Mumbai</span>
             {time && (
               <div className="ct-flap">
-                <SplitFlapText text={time.slice(0, 5)} padTo={5} charset="0123456789:" flipsPerChar={3} flipDuration={0.09} stagger={0.05} fontSize={22} gap={3} tileRadius={4} tileColor="#221E1A" textColor="#EEE8DE" intro loop={false} />
+                <SplitFlapText text={time.slice(0, 5)} padTo={5} charset="0123456789:" flipsPerChar={3} flipDuration={0.09} stagger={0.05} fontSize={22} gap={3} tileRadius={4} tileColor="#1C242A" textColor="#E6ECEE" intro loop={false} />
               </div>
             )}
             <span>IST</span>

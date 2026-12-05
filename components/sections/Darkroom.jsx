@@ -10,7 +10,7 @@ import './sections.css';
 
 const InfiniteMenu = dynamic(() => import('@/components/ui/InfiniteMenu'), { ssr: false });
 
-const ACCENT = '#FF6A2B';
+const ACCENT = '#5CC8C4';
 const NO_SPHERE = '(max-width: 640px), (prefers-reduced-motion: reduce)';
 
 function exifLine(p) {

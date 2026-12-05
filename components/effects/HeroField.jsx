@@ -2,7 +2,7 @@
 
 // The hero's background: a field of small square dots that draws a slowly
 // drifting contour map. Dots light up where they sit on a level line, so the
-// terrain reads as a dotted survey map; one level is in the signal orange.
+// terrain reads as a dotted survey map; one level is in the accent turquoise.
 // Near the cursor the dots swell and lean away, and the ground rises, so the
 // lines bend around it. Every few seconds a faint scan sweeps across.
 // 2D canvas at ~30 fps, drawn in brightness batches; paused off screen and in
@@ -36,15 +36,15 @@ function noise(x, y) {
 
 const GAP = 13;            // dot spacing, CSS px
 const LEVELS = 12;         // contour levels across the field's range
-const ORANGE_LEVEL = 8;    // the one drawn in the signal colour
+const ACCENT_LEVEL = 8;    // the one drawn in the signal colour
 const LO = -0.6, HI = 0.85;
 const STEP = (HI - LO) / LEVELS;
 const LINE = GAP * 0.6;    // a dot this close to a level line (px) lights up
 const REACH = 170;         // cursor radius, px
 const SWEEP_EVERY = 9;     // seconds between scans
 const BUCKETS = 10;        // brightness steps per colour (one fillStyle each)
-const INK = '238, 232, 222';
-const ORANGE = '255, 106, 43';
+const INK = '230, 236, 238';
+const ACCENT = '92, 200, 196';
 
 export default function HeroField({ className }) {
   const ref = useRef(null);
@@ -62,7 +62,7 @@ export default function HeroField({ className }) {
     const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, on: 0, ton: 0 };
     const styles = [];
     for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${INK}, ${(0.05 + ((k + 1) / BUCKETS) * 0.5).toFixed(3)})`);
-    for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${ORANGE}, ${(0.12 + ((k + 1) / BUCKETS) * 0.7).toFixed(3)})`);
+    for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${ACCENT}, ${(0.12 + ((k + 1) / BUCKETS) * 0.7).toFixed(3)})`);
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
@@ -116,7 +116,7 @@ export default function HeroField({ className }) {
         const level = Math.round(q);
         const px2line = (Math.abs(q - level) * STEP) / slope;
         const onLine = px2line < LINE ? 1 - px2line / LINE : 0;
-        const orange = level === ORANGE_LEVEL && onLine > 0;
+        const accent = level === ACCENT_LEVEL && onLine > 0;
 
         const dx = x - mouse.x, dy = y - mouse.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -128,9 +128,9 @@ export default function HeroField({ className }) {
         py[i] = y + (dist ? (dy / dist) * push : 0);
         ps[i] = 1.2 + onLine * 0.9 + near * 2.2 + band * 0.6;
 
-        const bright = Math.min(1, 0.02 + onLine * (orange ? 0.95 : 0.62) + near * 0.55 + band * 0.3);
+        const bright = Math.min(1, 0.02 + onLine * (accent ? 0.95 : 0.62) + near * 0.55 + band * 0.3);
         const bucket = Math.min(BUCKETS - 1, Math.floor(bright * BUCKETS));
-        pb[i] = orange ? BUCKETS + bucket : bucket;
+        pb[i] = accent ? BUCKETS + bucket : bucket;
       }
     };
 

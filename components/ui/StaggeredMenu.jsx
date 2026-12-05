@@ -16,7 +16,7 @@ const FOCUSABLE = 'a[href], button:not([disabled])';
 
 export default function StaggeredMenu({
   position = 'right',
-  colors = ['#221E1A', '#FF6A2B'],
+  colors = ['#1C242A', '#5CC8C4'],
   items = [],
   socialItems = [],
   displaySocials = true,
@@ -24,7 +24,7 @@ export default function StaggeredMenu({
   wordmarkLabel = 'Home',
   wordmarkHref = '#hero',
   email,
-  accentColor = '#FF6A2B',
+  accentColor = '#5CC8C4',
   closeOnClickAway = true,
   onMenuOpen,
   onMenuClose,

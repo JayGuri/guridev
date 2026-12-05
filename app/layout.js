@@ -59,7 +59,7 @@ const personLd = {
 };
 
 export const viewport = {
-  themeColor: '#12100E',
+  themeColor: '#0F1418',
   colorScheme: 'dark',
 };
 

@@ -3,12 +3,12 @@
    .scr--flow is the same markup as responsive document flow (container queries). */
 
 .scr {
-  --bg: #15120f;
-  --text: #eee8de;
-  --soft: #d4cdc2;
-  --dim: #a59d92;
-  --line: rgba(238, 232, 222, 0.11);
-  --tint: rgba(238, 232, 222, 0.06);
+  --bg: #121A1F;
+  --text: #E6ECEE;
+  --soft: #C5CFD3;
+  --dim: #93A1A7;
+  --line: rgba(230, 236, 238, 0.11);
+  --tint: rgba(230, 236, 238, 0.06);
   --display: var(--font-display);
   --mono: var(--font-mono);
 
@@ -70,7 +70,7 @@
 button.scr-light { cursor: pointer; }
 /* A bigger hit area than the 15px dot, without changing how it looks. */
 button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
-.scr-light:focus-visible { outline: 3px solid #f2f0eb; outline-offset: 2px; border-radius: 50%; }
+.scr-light:focus-visible { outline: 3px solid #ECF1F3; outline-offset: 2px; border-radius: 50%; }
 
 .scr-bar__file {
   display: flex; align-items: center; gap: 10px;
@@ -125,7 +125,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr-stack li:not(:last-child)::after { content: ', '; }
 
 .scr-motif { display: block; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.scr-motif .m-line { stroke: rgba(242, 240, 235, 0.34); stroke-width: 3; }
+.scr-motif .m-line { stroke: rgba(236, 241, 243, 0.34); stroke-width: 3; }
 .scr-motif .m-ink { stroke: var(--text); stroke-width: 3; }
 .scr-motif .m-acc { stroke: var(--accent); stroke-width: 4; }
 .scr-motif .m-warn { stroke: var(--accent); stroke-width: 4; }
@@ -169,7 +169,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
   font-weight: 600; color: var(--text); text-decoration: none;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
-.pj-links a:first-child { background: var(--accent); border-color: var(--accent); color: #160A04; }
+.pj-links a:first-child { background: var(--accent); border-color: var(--accent); color: #062220; }
 .pj-links a:hover { background: var(--tint); border-color: var(--accent); }
 .pj-links a:first-child:hover { background: color-mix(in srgb, var(--accent) 86%, #fff); }
 .pj-note { color: var(--dim); }
@@ -193,7 +193,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 .scr--monitor .xp-rail .scr-tab::before {
   content: ''; position: absolute; left: 31px; top: calc(50% - 9px);
   width: 18px; height: 18px; border-radius: 50%;
-  background: var(--bg); border: 3px solid rgba(242, 240, 235, 0.34);
+  background: var(--bg); border: 3px solid rgba(236, 241, 243, 0.34);
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 .scr--monitor .xp-rail .scr-tab[aria-selected='true']::before {
@@ -235,7 +235,7 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
   transform: translateY(calc(var(--i) * 100%));
   background: var(--tint); border-left: 6px solid var(--accent);
 }
-.scr--monitor .pj-rail .scr-tab { flex: 1; justify-content: center; gap: 6px; padding: 0 22px 0 30px; border-bottom: 2px solid rgba(242, 240, 235, 0.05); }
+.scr--monitor .pj-rail .scr-tab { flex: 1; justify-content: center; gap: 6px; padding: 0 22px 0 30px; border-bottom: 2px solid rgba(236, 241, 243, 0.05); }
 .scr--monitor .pj-rail__name { font-size: 19px; }
 .scr--monitor .pj-rail__kind { font-size: 14px; line-height: 1.35; color: var(--dim); }
 

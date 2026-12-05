@@ -9,7 +9,7 @@ import { TbDatabase, TbSql, TbSparkles, TbAntenna, TbGauge, TbTemperature, TbMap
 // Brand marks for the toolkit, in colours lifted enough to read on the dark screen.
 // Tools with no brand mark get a plain glyph for what they are (a sensor, a
 // solver), in the neutral ink. Never a made-up badge.
-const NEUTRAL = 'rgba(238, 232, 222, 0.72)';
+const NEUTRAL = 'rgba(230, 236, 238, 0.72)';
 const ICONS = {
   Python: [SiPython, '#FFD43B'],
   TypeScript: [SiTypescript, '#4A8FE0'],

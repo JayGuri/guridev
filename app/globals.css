@@ -2,28 +2,28 @@
 @config "../tailwind.config.mjs";
 
 /* ─── Tokens ─────────────────────────────────────────────────────────── */
-/* A lab notebook at night: warm graphite, paper-white ink, one signal orange.
-   Orange means "you can act on this" or "this is the measured number". United red
+/* Slate ink, cool white, and one glacial-lake turquoise (the buoy's lakes).
+   Turquoise means "you can act on this" or "this is the measured number". United red
    is content, used only on United things. Mona Sans and Geist Mono come from
    next/font in app/layout.js. */
 :root {
-  --bg-base: #12100E;
-  --bg-surface: #191613;
-  --bg-elevated: #221E1A;
+  --bg-base: #0F1418;
+  --bg-surface: #141A1F;
+  --bg-elevated: #1C242A;
 
-  --text-primary: #EEE8DE;
-  --text-secondary: rgba(238, 232, 222, 0.74);
-  --text-tertiary: rgba(238, 232, 222, 0.56);
+  --text-primary: #E6ECEE;
+  --text-secondary: rgba(230, 236, 238, 0.74);
+  --text-tertiary: rgba(230, 236, 238, 0.56);
 
-  --accent: #FF6A2B;
-  --accent-text: #FF7E45;            /* 6.9:1 on the base, for small orange text */
-  --accent-soft: rgba(255, 106, 43, 0.14);
+  --accent: #5CC8C4;
+  --accent-text: #6FD3CF;            /* for small turquoise text on the base */
+  --accent-soft: rgba(92, 200, 196, 0.14);
   --united: #DA291C;
   --danger: #FF8A7A;
 
-  --border-subtle: rgba(238, 232, 222, 0.08);
-  --border-hover: rgba(238, 232, 222, 0.2);
-  --rule: rgba(238, 232, 222, 0.12);
+  --border-subtle: rgba(230, 236, 238, 0.08);
+  --border-hover: rgba(230, 236, 238, 0.2);
+  --rule: rgba(230, 236, 238, 0.12);
 
   --r-ctl: 6px;
   --r-panel: 12px;
@@ -88,7 +88,7 @@ body::after {
 }
 
 ::selection {
-  background: rgba(255, 106, 43, 0.32);
+  background: rgba(92, 200, 196, 0.32);
   color: var(--text-primary);
 }
 
@@ -205,9 +205,9 @@ html.scroll-locked {
 .btn:active { transform: scale(0.98); }
 .btn-primary {
   background: var(--accent);
-  color: #160A04;
+  color: #062220;
 }
-.btn-primary:hover { background: #FF8350; }
+.btn-primary:hover { background: #7DD8D4; }
 .btn-ghost {
   border-color: var(--border-hover);
   color: var(--text-primary);

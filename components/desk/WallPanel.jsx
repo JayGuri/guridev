@@ -2,7 +2,8 @@
 
 // The side panel that opens after a second click on something on the wall.
 // Each fact is printed on a ticket, with its year on the stub when it has one;
-// "Another one" tears off the next. Facts come from WALL in lib/content.js.
+// "Another one" tears off the next. An item without facts shows its note
+// instead. Both come from WALL in lib/content.js.
 
 import { useEffect, useRef, useState } from 'react';
 import { WALL } from '@/lib/content';
@@ -24,7 +25,7 @@ export default function WallPanel({ id, onClose }) {
   }, [item]);
 
   useEffect(() => {
-    if (!item?.facts.length) return undefined;
+    if (!item?.facts.length && !item?.note) return undefined;
     const back = document.activeElement;
     closeRef.current?.focus({ preventScroll: true });
     const onKey = (e) => {
@@ -37,9 +38,9 @@ export default function WallPanel({ id, onClose }) {
     };
   }, [item, onClose]);
 
-  const open = Boolean(item?.facts.length);
+  const open = Boolean(item?.facts.length || item?.note);
   const n = item?.facts.length ?? 0;
-  const fact = open ? item.facts[k] : '';
+  const fact = n ? item.facts[k] ?? '' : '';
   const year = yearOf(fact);
 
   return (
@@ -64,6 +65,7 @@ export default function WallPanel({ id, onClose }) {
             </button>
           </header>
 
+          {n > 0 && (<>
           <div className="wall-ticket" key={k} aria-live="polite">
             {/* The year is already in the fact, so the stub is decoration. */}
             <div className="wall-ticket__stub" aria-hidden="true">
@@ -77,6 +79,9 @@ export default function WallPanel({ id, onClose }) {
             <button type="button" onClick={() => setK((v) => (v + 1) % n)}>Another one</button>
             <span className="wall-panel__count readout">{k + 1} of {n}</span>
           </div>
+          </>)}
+
+          {item.note && <p className="wall-note">{item.note}</p>}
 
           {item.project && (
             <section className="wall-panel__project">

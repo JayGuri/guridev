@@ -7,8 +7,8 @@ export default function manifest() {
     description: PERSON.intro,
     start_url: '/',
     display: 'browser',
-    background_color: '#12100E',
-    theme_color: '#12100E',
+    background_color: '#0F1418',
+    theme_color: '#0F1418',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
   };
 }
