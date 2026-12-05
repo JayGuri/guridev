@@ -159,6 +159,19 @@ export default function DevStudio() {
 
   const onFail = useCallback(() => setFailed(true), []);
 
+  // three.js and the scene build are one long main-thread task. Start them once
+  // the page is idle so they never stall the hero's entrance on a slow phone.
+  const [sceneReady, setSceneReady] = useState(false);
+  useEffect(() => {
+    const go = () => setSceneReady(true);
+    if ('requestIdleCallback' in window) {
+      const id = requestIdleCallback(go, { timeout: 1200 });
+      return () => cancelIdleCallback(id);
+    }
+    const t = setTimeout(go, 600);
+    return () => clearTimeout(t);
+  }, []);
+
   // The wall: hover names a thing, a click flies to it, a second click opens
   // its panel (RoomScene reports all three through onWall).
   const [wall, setWall] = useState({ hover: null, focus: null, open: null });
@@ -333,7 +346,7 @@ export default function DevStudio() {
       {mode !== 'still' && (
         <Switcher active={active} items={scrollItems} showCount={pinned} onJump={onJump} />
       )}
-      <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />
+      {sceneReady && <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
       <div className="desk__fade" ref={fadeRef} aria-hidden="true" />
       {pinned && <Intro innerRef={introRef} pinned />}
       <WallHint wall={wall} />
