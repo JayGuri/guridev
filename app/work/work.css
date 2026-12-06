@@ -224,6 +224,7 @@
   padding-bottom: clamp(48px, 8vw, 120px);
 }
 .cs-index .cs-pager__link { height: 100%; align-content: start; }
+.cs-index .cs-pager__link span:first-child { color: var(--c); font-weight: 600; }
 .cs-pager__link .cs-index__line { font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
 
 .cs-foot {
@@ -278,4 +279,5 @@
   .cs-title { animation: none; font-size: 3rem; }
   .cs-head { padding-block: 16px 24px; }
   .cs-row, .cs-shot, .cs-index li { break-inside: avoid; }
+  .cs-index .cs-pager__link span:first-child { color: var(--text-primary); }
 }
