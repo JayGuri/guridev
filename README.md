@@ -3,7 +3,8 @@
 The source of my portfolio: one page, built around a 3D desk. The three monitors
 on it are real HTML screens (experience, projects, about), placed in the scene
 with three.js's CSS3DRenderer, so their text stays sharp and selectable. Everything
-else on the desk and the wall can be clicked.
+else on the desk and the wall can be clicked. Each project also has a page of
+its own at `/work/<id>`, with a share image drawn for it.
 
 ## Stack
 
@@ -18,8 +19,14 @@ else on the desk and the wall can be clicked.
 npm install
 npm run dev        # http://localhost:3000
 npm run build && npm start
-npm run lint
+npm run check      # lint, then the console, clock and desk-scroll self-checks
 ```
+
+On Windows, PowerShell may refuse `npm` ("running scripts is disabled"). Either
+run `npm.cmd run dev`, or allow local scripts once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+GitHub Actions runs `npm run check` on every push to main (`.github/workflows/check.yml`).
 
 The contact form sends through EmailJS. Without these keys a send fails and the
 form offers a link that opens the message, already written, in your mail client:
@@ -39,6 +46,9 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
   off the clock and contact.
 - `components/desk/screens/`: the three monitor screens. On phones and with
   reduced motion they render as a normal page instead of in 3D.
+- `app/work/[id]/`: the write-up pages and their share images (fonts for those
+  in `assets/fonts/`). GitHub's last-push date comes from `lib/github.js`.
+- `lib/commands.js`: every console command. `lib/commands.check.mjs` checks them.
 - `scripts/photos.mjs`: builds the photography manifest. See `PHOTOS.md`.
 
 ## Credits
