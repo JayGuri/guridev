@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import Link from 'next/link';
 import { PROJECTS } from '@/lib/content';
 import { Frame, Rail, Panel, Figure, Stack, Rich, Gallery, clamp } from './shared';
 
@@ -51,7 +52,7 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
             {p.links.map((l) => (
               <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
             ))}
-            <a href={`/work/${p.id}`}>Full write-up</a>
+            <Link href={`/work/${p.id}`}>Full write-up</Link>
           </p>
         </div>
         <aside className="pj-aside" data-gallery={p.gallery || p.flow ? true : undefined}>

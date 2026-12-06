@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
+import Link from 'next/link';
 import { PROJECTS, EXPERIENCE, BUOY_PACKET, PUBLICATION } from '@/lib/content';
 import './sections.css';
 import './research.css';
@@ -297,6 +298,7 @@ export default function Research() {
                 </a>
               )}
               <CopyCite />
+              <Link className="text-link rs-more" href="/work/hunger">The full write-up</Link>
             </p>
           </Study>
 
@@ -311,6 +313,9 @@ export default function Research() {
             <p className="rs-body">{mechBody.slice(0, -2).join(' ')}</p>
             <p className="rs-pull">{mechBody.slice(-2).join(' ')}</p>
             <p className="rs-cite">{mech.research.note}</p>
+            <p className="rs-actions">
+              <Link className="text-link rs-more" href="/work/mechanism">The full write-up</Link>
+            </p>
           </Study>
 
           <Study

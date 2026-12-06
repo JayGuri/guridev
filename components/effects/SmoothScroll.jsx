@@ -46,6 +46,8 @@ export default function SmoothScroll() {
       document.removeEventListener('click', onClick);
       gsap.ticker.remove(tick);
       lenis.destroy();
+      // Leaving for a /work page: drop any state class destroy() left behind.
+      document.documentElement.classList.remove('lenis', 'lenis-smooth', 'lenis-stopped', 'lenis-scrolling');
       window.__lenis = null;
     };
   }, []);

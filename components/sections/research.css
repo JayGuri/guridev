@@ -222,3 +222,7 @@
   .rs-plot__scan, .rs-lake__buoy i, .rs-bytes i { animation: none; }
   .rs-score__fill, .rs-tally__marks i { transform: none; transition: none; }
 }
+
+/* The write-up link sits beside the buttons, quieter than them. */
+.rs-more { align-self: center; margin-left: 8px; font-size: 0.9375rem; color: var(--text-secondary); }
+.rs-more:hover { color: var(--text-primary); }
