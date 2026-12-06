@@ -5,10 +5,21 @@ import Mark from '@/components/ui/Mark';
 import './work.css';
 
 // /work on its own: every write-up, for anyone who trims the URL.
+const description = `Every project ${PERSON.name} has a write-up for: what was built, how it works and where it stands.`;
 export const metadata = {
   title: 'Write-ups',
-  description: `Every project ${PERSON.name} has a write-up for: what was built, how it works and where it stands.`,
+  description,
   alternates: { canonical: '/work' },
+  // A page's openGraph replaces the root's whole object, so the image comes back by hand.
+  openGraph: {
+    title: `Write-ups: ${PERSON.name}`,
+    description,
+    url: '/work',
+    locale: 'en_IN',
+    siteName: PERSON.name,
+    images: [{ url: '/opengraph-image.png', width: 1200, height: 630, alt: `${PERSON.name}, in large type` }],
+  },
+  twitter: { card: 'summary_large_image', title: `Write-ups: ${PERSON.name}`, description },
 };
 
 const ld = {

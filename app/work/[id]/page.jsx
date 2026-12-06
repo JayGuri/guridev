@@ -25,7 +25,9 @@ export async function generateMetadata({ params }) {
     title: p.name,
     description: p.tagline,
     alternates: { canonical: `/work/${p.id}` },
-    openGraph: { title: `${p.name}: ${PERSON.name}`, description: p.tagline, url: `/work/${p.id}`, type: 'article' },
+    // Both replace the root's objects whole, so each names this project.
+    openGraph: { title: `${p.name}: ${PERSON.name}`, description: p.tagline, url: `/work/${p.id}`, type: 'article', locale: 'en_IN', siteName: PERSON.name },
+    twitter: { card: 'summary_large_image', title: `${p.name}: ${PERSON.name}`, description: p.tagline },
   };
 }
 
