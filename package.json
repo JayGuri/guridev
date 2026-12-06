@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "check": "eslint --quiet && node lib/commands.check.mjs && node lib/mumbai.check.mjs && node components/desk/choreography.check.mjs",
     "photos": "node scripts/photos.mjs"
   },
   "dependencies": {
