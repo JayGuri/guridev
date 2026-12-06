@@ -150,6 +150,8 @@
 }
 .hero-main .lede { max-width: 46ch; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.hero-resume { align-self: center; font-size: 0.9375rem; font-weight: 600; color: var(--text-secondary); }
+.hero-resume:hover { color: var(--text-primary); }
 
 /* How I check: three live readouts, each in its study's colour. */
 .hero-proofs {

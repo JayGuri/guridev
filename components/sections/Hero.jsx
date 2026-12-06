@@ -74,6 +74,7 @@ export default function Hero() {
             <div className="hero-actions">
               <a className="btn btn-primary" href="#desk">See the desk</a>
               <a className="btn btn-ghost" href={`mailto:${PERSON.email}`}>Email me</a>
+              <a className="text-link hero-resume" href={PERSON.resume} target="_blank" rel="noopener">Resume (PDF)</a>
             </div>
           </div>
 

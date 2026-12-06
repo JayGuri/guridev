@@ -224,5 +224,5 @@
 }
 
 /* The write-up link sits beside the buttons, quieter than them. */
-.rs-more { align-self: center; margin-left: 8px; font-size: 0.9375rem; color: var(--text-secondary); }
+.rs-more { align-self: center; font-size: 0.9375rem; color: var(--text-secondary); }
 .rs-more:hover { color: var(--text-primary); }
