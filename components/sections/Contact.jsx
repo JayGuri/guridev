@@ -159,6 +159,7 @@ export default function Contact() {
 
         <div className="ct-window">
           <form className="ct-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+            <p className="ct-to"><span>To</span> {PERSON.fullName}, {PERSON.location}</p>
             <div className="ct-row">
               <Field id="ct-name" label="Your name" error={errors.name}>
                 <input type="text" autoComplete="name" {...field('name')} />

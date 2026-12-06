@@ -107,6 +107,34 @@
   animation-delay: calc(0.08s + var(--i) * 0.045s);
 }
 
+.hero-proofs {
+  list-style: none;
+  align-self: flex-end;
+  width: min(100%, 440px);
+  margin-top: clamp(20px, 5vh, 56px);
+}
+.hero-proofs a {
+  display: grid;
+  grid-template-columns: 6.5rem auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  transition: color 0.2s ease;
+}
+.hero-proofs li:first-child a { border-top: 1px solid var(--rule); }
+.hero-proofs__verb { font-weight: 600; color: var(--accent-text); }
+.hero-proofs__value { font-size: 1.125rem; font-weight: 650; color: var(--text-primary); white-space: nowrap; }
+.hero-proofs__what { text-wrap: pretty; }
+.hero-proofs a:hover, .hero-proofs a:focus-visible { color: var(--text-primary); }
+.hero-proofs a:hover .hero-proofs__value { color: var(--accent-text); }
+/* On a phone the first screen is the name, the question and the two buttons;
+   the same figures lead each study in Research. */
+@media (max-width: 820px), (max-height: 640px) { .hero-proofs { display: none; } }
+
 .hero-lower {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -157,9 +185,14 @@
   padding-bottom: clamp(48px, 6vw, 88px);
   overflow: hidden;
 }
+/* Not the split header of the other sections: one column, the lede under the
+   title, then straight into the viewfinder. */
 .photo-head {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
   margin-bottom: clamp(8px, 2vw, 24px);
 }
+.photo-head .lede { max-width: 52ch; }
 .photo-stage {
   position: relative;
   height: clamp(480px, 74vh, 720px);
@@ -169,14 +202,47 @@
    tiles pass. The caption lives under the stage instead (.photo-label). */
 .photo-stage .infinite-menu__title,
 .photo-stage .infinite-menu__description { display: none; }
+/* Viewfinder corner marks, inset to the content edges of the page. */
+.photo-vf {
+  position: absolute;
+  inset: 10px max(var(--gutter), calc((100% - var(--measure)) / 2));
+  pointer-events: none;
+  z-index: 1;
+}
+.photo-vf i {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 0 solid rgba(230, 236, 238, 0.55);
+}
+.photo-vf i:nth-child(1) { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
+.photo-vf i:nth-child(2) { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
+.photo-vf i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+.photo-vf i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+
 .photo-label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 4px 24px;
+  align-items: end;
+  gap: 8px 24px;
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
+}
+.photo-label__exif {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 22px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+.photo-label__exif .photo-label__count { color: var(--accent-text); }
+@media (max-width: 640px) {
+  .photo-label { grid-template-columns: 1fr; }
+  .photo-label__exif { justify-content: flex-start; }
 }
 .photo-label__title {
   font-family: var(--font-display);
@@ -186,8 +252,7 @@
   letter-spacing: -0.015em;
   line-height: 1.1;
 }
-.photo-label__meta { grid-column: 1; font-size: 0.875rem; color: var(--text-secondary); white-space: pre-wrap; }
-.photo-label__count { grid-column: 2; grid-row: 1; font-size: 0.875rem; color: var(--text-tertiary); }
+.photo-label__meta { margin-top: 4px; font-size: 0.875rem; color: var(--text-secondary); }
 .photo-hint {
   display: flex;
   justify-content: space-between;

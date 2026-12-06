@@ -13,15 +13,17 @@ const InfiniteMenu = dynamic(() => import('@/components/ui/InfiniteMenu'), { ssr
 const ACCENT = '#5CC8C4';
 const NO_SPHERE = '(max-width: 640px), (prefers-reduced-motion: reduce)';
 
-function exifLine(p) {
+function exifParts(p) {
   const e = p.exif || {};
   return [
     e.focalLength ? `${e.focalLength}mm` : null,
     e.aperture ? `f/${e.aperture}` : null,
     e.shutter,
     e.iso ? `ISO ${e.iso}` : null,
-  ].filter(Boolean).join(', ');
+  ].filter(Boolean);
 }
+const exifLine = (p) => exifParts(p).join(', ');
+const frameNo = (n) => String(n).padStart(3, '0');
 
 // 'sphere' needs WebGL2, a screen wider than a small phone and no reduced-motion
 // preference; everyone else gets the strip. 'pending' is the server render.
@@ -93,6 +95,8 @@ export default function Darkroom() {
       {mode === 'sphere' && (
         <>
           <div className="photo-stage">
+            {/* A viewfinder's corner marks, on the content edges. */}
+            <div className="photo-vf" aria-hidden="true"><i /><i /><i /><i /></div>
             {near && (
               <InfiniteMenu
                 items={items}
@@ -116,10 +120,19 @@ export default function Darkroom() {
             )}
           </div>
           <div className="wrap">
+            {/* Read like the camera's own display: what and where on the left,
+                the exposure and the frame counter on the right. */}
             <div className="photo-label" aria-live="polite">
-              <p className="photo-label__title">{shown.title}</p>
-              <p className="photo-label__meta">{[shown.place, exifLine(shown)].filter(Boolean).join('\n')}</p>
-              <p className="photo-label__count readout">{front + 1} of {PHOTOS.length}</p>
+              <div>
+                <p className="photo-label__title">{shown.title}</p>
+                {shown.place && <p className="photo-label__meta">{shown.place}</p>}
+              </div>
+              <p className="photo-label__exif">
+                {exifParts(shown).map((x) => <span key={x}>{x}</span>)}
+                <span className="photo-label__count" aria-label={`Photograph ${front + 1} of ${PHOTOS.length}`}>
+                  {frameNo(front + 1)}/{frameNo(PHOTOS.length)}
+                </span>
+              </p>
             </div>
             <p className="photo-hint">Drag to turn the sphere. Click the photograph in front to open it.</p>
           </div>

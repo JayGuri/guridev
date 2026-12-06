@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 import { PROJECTS, EXPERIENCE, BUOY_PACKET } from '@/lib/content';
-import { scrollToHash } from '@/lib/scroll';
 import './sections.css';
 import './research.css';
 
@@ -253,7 +252,7 @@ export default function Research() {
                 ['rs-break', 'Break it', BUOY_TITLE],
               ].map(([id, verb, name]) => (
                 <li key={id}>
-                  <a href={`#${id}`} onClick={(e) => { if (scrollToHash(`#${id}`)) e.preventDefault(); }}>
+                  <a href={`#${id}`}>
                     <span className="rs-index__verb">{verb}</span>
                     <span className="rs-index__name">{name}</span>
                   </a>
