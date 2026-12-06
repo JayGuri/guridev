@@ -1,4 +1,4 @@
-/* The footer: four short columns on one rule. */
+/* The footer: five short columns on one rule, two below 1180px. */
 
 .ft {
   padding: clamp(36px, 5vw, 56px) 0 clamp(28px, 4vw, 40px);
@@ -7,7 +7,7 @@
 }
 .ft-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) repeat(3, max-content) auto;
   gap: 32px clamp(24px, 4vw, 64px);
   align-items: start;
 }
@@ -52,7 +52,7 @@ nav .ft-list { grid-template-columns: repeat(2, max-content); column-gap: 40px; 
 }
 .ft-btn:hover { border-color: var(--text-primary); }
 
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
   .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ft-actions { justify-items: start; }
 }

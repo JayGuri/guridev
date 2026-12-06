@@ -2,7 +2,8 @@
 
 // A short footer: who, where to go, where else to find Jay, and two buttons.
 
-import { NAV, PERSON, SOCIALS } from '@/lib/content';
+import Link from 'next/link';
+import { NAV, PERSON, PROJECTS, SOCIALS } from '@/lib/content';
 import { CONSOLE_EVENT } from '@/components/ui/Console';
 import { scrollToHash } from '@/lib/scroll';
 import './footer.css';
@@ -23,6 +24,12 @@ export default function Footer() {
             ))}
           </ul>
         </nav>
+
+        <ul className="ft-list" role="list" aria-label="Write-ups">
+          {PROJECTS.map((p) => (
+            <li key={p.id}><Link href={`/work/${p.id}`}>{p.short ?? p.name}</Link></li>
+          ))}
+        </ul>
 
         <ul className="ft-list" role="list" aria-label="Elsewhere">
           {SOCIALS.map((s) => (
