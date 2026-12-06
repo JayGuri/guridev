@@ -4,7 +4,7 @@ The source of my portfolio: one page, built around a 3D desk. The three monitors
 on it are real HTML screens (experience, projects, about), placed in the scene
 with three.js's CSS3DRenderer, so their text stays sharp and selectable. Everything
 else on the desk and the wall can be clicked. Each project also has a page of
-its own at `/work/<id>`, with a share image drawn for it.
+its own at `/work/<id>`, with a share image drawn for it; `/work` lists them.
 
 ## Stack
 
