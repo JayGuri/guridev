@@ -258,3 +258,24 @@
   .cs-shot img, .cs-pager__link { transition: none; }
   .cs-shot:hover img { transform: none; }
 }
+
+/* On paper: dark text on white (browsers drop the dark ground, which would
+   leave pale text), and nothing that only works on a screen. */
+@media print {
+  .cs {
+    --bg-base: #fff;
+    --bg-surface: #fff;
+    --text-primary: #111;
+    --text-secondary: #333;
+    --text-tertiary: #555;
+    --border-subtle: #ccc;
+    --border-hover: #999;
+    --rule: #ccc;
+    --cs-hue: #111;
+    min-height: 0;
+  }
+  .cs .skip-link, .cs-back, .cs-actions, .cs-pager { display: none; }
+  .cs-title { animation: none; font-size: 3rem; }
+  .cs-head { padding-block: 16px 24px; }
+  .cs-row, .cs-shot, .cs-index li { break-inside: avoid; }
+}
