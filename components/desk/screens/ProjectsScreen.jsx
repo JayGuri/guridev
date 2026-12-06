@@ -47,13 +47,12 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
             </ul>
           )}
           {p.note && <p className="pj-note">{p.note}</p>}
-          {p.links.length > 0 && (
-            <p className="pj-links">
-              {p.links.map((l) => (
-                <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
-              ))}
-            </p>
-          )}
+          <p className="pj-links">
+            {p.links.map((l) => (
+              <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+            ))}
+            <a href={`/work/${p.id}`}>Full write-up</a>
+          </p>
         </div>
         <aside className="pj-aside" data-gallery={p.gallery || p.flow ? true : undefined}>
           {p.gallery && <Gallery items={p.gallery} />}

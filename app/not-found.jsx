@@ -10,7 +10,7 @@ export default function NotFound() {
       title="There is nothing at this address."
       actions={<Link className="btn btn-primary" href="/">Go to the home page</Link>}
     >
-      <p>The site is one page. The desk, the research, the photographs and the contact form are all on it.</p>
+      <p>Everything lives on the home page: the desk, the research, the photographs and the contact form. Each project also has a page of its own under /work.</p>
     </StatusPage>
   );
 }

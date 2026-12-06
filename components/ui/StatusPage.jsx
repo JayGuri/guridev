@@ -6,7 +6,7 @@ import './status.css';
 // on what happened, and the way out. `actions` are the buttons.
 export default function StatusPage({ code, title, children, actions }) {
   return (
-    <section className="status" aria-labelledby="status-title">
+    <main id="main" className="status" aria-labelledby="status-title">
       <div className="hero-bg" aria-hidden="true">
         <div className="hero-glow" />
         <HeroField className="hero-field" />
@@ -17,6 +17,6 @@ export default function StatusPage({ code, title, children, actions }) {
         <div className="lede status-body">{children}</div>
         <div className="status-actions">{actions}</div>
       </div>
-    </section>
+    </main>
   );
 }

@@ -1,6 +1,5 @@
 import { Mona_Sans, Geist_Mono } from 'next/font/google';
 import './globals.css';
-import ClientWrapper from '@/components/effects/ClientWrapper';
 import { PERSON, ABOUT, PUBLICATION } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 
@@ -86,7 +85,7 @@ export default function RootLayout({ children }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify([personLd, paperLd]).replace(/</g, '\\u003c') }}
         />
-        <ClientWrapper>{children}</ClientWrapper>
+        {children}
       </body>
     </html>
   );

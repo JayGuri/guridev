@@ -148,6 +148,9 @@ export default function Contact() {
               {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
+          <p className="ct-resume">
+            <a className="text-link" href={PERSON.resume} target="_blank" rel="noopener">Read my resume (PDF)</a>
+          </p>
 
           <ul className="ct-links" role="list">
             {LINKS.map(({ label, href, Icon }) => (

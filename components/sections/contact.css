@@ -182,3 +182,6 @@
 .ct-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .ct-form { position: relative; }
 @media (max-width: 560px) { .ct-topics { grid-template-columns: 1fr; row-gap: 8px; } }
+
+/* The resume, under the address: one quiet link. */
+.ct-resume { margin-top: 14px; font-size: 0.9375rem; color: var(--text-secondary); }
