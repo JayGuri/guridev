@@ -4,6 +4,7 @@
 // Commands live in lib/commands.js; this file is only the terminal around them.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { run, complete, ghSummary, GH_USER } from '@/lib/commands';
 import { PHOTOS } from '@/lib/photography';
 import { lockScroll, unlockScroll, scrollToHash } from '@/lib/scroll';
@@ -45,6 +46,7 @@ export function ConsoleButton() {
 }
 
 export default function Console() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState(() => withIds(GREETING));
   const [input, setInput] = useState('');
@@ -112,6 +114,7 @@ export default function Console() {
     toggle(false);
     setTimeout(() => {
       if (action.type === 'scroll') scrollToHash(action.hash);
+      if (action.type === 'page') router.push(action.url);
       if (action.type === 'monitor') window.dispatchEvent(new CustomEvent('desk:goto', { detail: { index: action.index } }));
     }, 280);
   };
