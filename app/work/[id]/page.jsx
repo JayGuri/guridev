@@ -177,6 +177,7 @@ export default async function WorkPage({ params }) {
       <footer className="cs-foot wrap">
         <p>{PERSON.fullName}, {PERSON.location}</p>
         <p className="cs-foot__links">
+          <Link href="/work">All write-ups</Link>
           <a href={`mailto:${PERSON.email}`}>{PERSON.email}</a>
           <a href="/Jay_Guri_Resume.pdf" target="_blank" rel="noopener">Resume (PDF)</a>
         </p>

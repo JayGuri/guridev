@@ -215,6 +215,17 @@
 .cs-pager__link:hover { border-color: var(--c, var(--border-hover)); transform: translateY(-2px); }
 .cs-pager__link:active { transform: scale(0.99); }
 
+/* /work: the same cards, one per write-up. */
+.cs-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  list-style: none;
+  padding-bottom: clamp(48px, 8vw, 120px);
+}
+.cs-index .cs-pager__link { height: 100%; align-content: start; }
+.cs-pager__link .cs-index__line { font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
+
 .cs-foot {
   display: flex;
   flex-wrap: wrap;
