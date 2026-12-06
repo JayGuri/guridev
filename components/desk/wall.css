@@ -233,9 +233,6 @@ body.desk-wall .desk-intro {
   border-radius: 8px;
 }
 .desk-tag__line { font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }
-.desk-tag__credit { margin-top: 8px; font-size: 0.75rem; line-height: 1.4; }
-.desk-tag__credit a { color: var(--text-tertiary); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.2em; }
-.desk-tag__credit a:hover { color: var(--text-secondary); }
 .desk-tag__list { list-style: none; display: grid; gap: 6px; }
 .desk-tag__list li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.45; }
 .desk-tag__list li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 8px; height: 2px; background: var(--text-tertiary); }

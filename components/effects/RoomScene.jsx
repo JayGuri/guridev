@@ -1441,35 +1441,109 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // THINGS THAT ARE ACTUALLY JAY'S
     // ══════════════════════════════════════════════════
 
-    // Camera, for the photography. Lens faces the room.
+    // Camera, for the photography: a Sony a6400 with the 16–50 kit zoom, built
+    // in millimetres to Sony's published size (120 × 66.9 × 59.7 mm). Built, not
+    // scanned: black cameras scan badly. Lens faces the room (+z); the grip is
+    // at -x, the viewfinder at the back of +x, as on the real one.
     {
       const cam = new THREE.Group();
-      const bodyMat  = new THREE.MeshStandardMaterial({ color: 0x15161b, roughness: 0.55, metalness: 0.35 });
-      const metalMat = new THREE.MeshStandardMaterial({ color: 0x8a8d96, roughness: 0.32, metalness: 0.9 });
-      const add = (geo, mat, x, y, z) => {
+      const a64 = new THREE.Group();
+      a64.scale.setScalar(0.0035);
+      a64.position.z = -0.045; // centre the body-and-lens on the group
+      cam.add(a64);
+      const body  = new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.62, metalness: 0.1 });
+      const satin = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.4, metalness: 0.3 });
+      const metal = new THREE.MeshStandardMaterial({ color: 0x9a9da4, roughness: 0.3, metalness: 0.9 });
+      const glass = new THREE.MeshStandardMaterial({ color: 0x0a1226, roughness: 0.08, metalness: 0.95 });
+      const add = (geo, mat, x, y, z, rx = 0) => {
         const m = new THREE.Mesh(geo, mat);
-        m.position.set(x, y, z); m.castShadow = true; cam.add(m);
+        m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; a64.add(m);
         return m;
       };
-      add(new RoundedBoxGeometry(0.36, 0.21, 0.13, 3, 0.022), bodyMat, 0, 0.105, 0);
-      add(new RoundedBoxGeometry(0.09, 0.21, 0.17, 3, 0.022), bodyMat, -0.14, 0.105, 0.03);
-      add(new THREE.BoxGeometry(0.13, 0.06, 0.11), bodyMat, 0.02, 0.235, 0);
-      add(new THREE.CylinderGeometry(0.082, 0.088, 0.17, 24), bodyMat, 0.03, 0.10, 0.145).rotation.x = Math.PI / 2;
-      add(
-        new THREE.TorusGeometry(0.084, 0.006, 8, 32),
-        new THREE.MeshStandardMaterial({ color: 0x5cc8c4, roughness: 0.4, metalness: 0.5, emissive: new THREE.Color(0x5cc8c4), emissiveIntensity: 0.12 }),
-        0.03, 0.10, 0.19,
-      );
-      add(
-        new THREE.CircleGeometry(0.066, 24),
-        new THREE.MeshStandardMaterial({ color: 0x0a1226, roughness: 0.1, metalness: 0.95 }),
-        0.03, 0.10, 0.2305,
-      );
-      add(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 12), metalMat, -0.13, 0.217, 0.03);
-      add(new THREE.CylinderGeometry(0.03, 0.03, 0.018, 16), metalMat, 0.13, 0.219, 0);
+      const tex = (w, h, draw) => {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        draw(c.getContext('2d'));
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        return t;
+      };
+      // Knurling for the dials and the zoom ring: dark ribs, `n` tiles around.
+      const ribbed = (n) => {
+        const t = tex(64, 4, (g) => {
+          g.fillStyle = '#26282d'; g.fillRect(0, 0, 64, 4);
+          g.fillStyle = '#0a0a0c'; for (let i = 0; i < 64; i += 4) g.fillRect(i, 0, 2, 4);
+        });
+        t.wrapS = THREE.RepeatWrapping; t.repeat.set(n, 1);
+        return new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.2 });
+      };
+      const UP = Math.PI / 2; // turns a cylinder's axis from y to z
+
+      // Body, and the grip that stands forward of it.
+      add(new RoundedBoxGeometry(120, 66.9, 34, 4, 4), body, 0, 33.45, 0);
+      add(new RoundedBoxGeometry(26, 64, 40, 4, 6), body, -47, 32, 16);
+      // Back: tilting screen and the viewfinder's eyecup.
+      add(new RoundedBoxGeometry(70, 46, 4, 2, 1.5), satin, 22, 25, -19);
+      const screen = add(new THREE.PlaneGeometry(64, 40), glass, 22, 25, -21.05);
+      screen.rotation.y = Math.PI;
+      add(new RoundedBoxGeometry(26, 18, 7, 2, 3), satin, 43, 58, -20.5);
+      add(new THREE.CylinderGeometry(10, 10, 2, 32), satin, -36, 28, -17.8, UP);
+
+      // Lens: E-mount ring, then the 16–50 retracted (64.7 mm across, 29.9 long).
+      const LX = 8, LY = 33.5, LZ = 17;
+      add(new THREE.CylinderGeometry(30.5, 30.5, 2, 48), metal, LX, LY, LZ + 1, UP);
+      const barrel = new THREE.LatheGeometry([
+        [29.5, 0], [31.6, 0.6], [32.3, 2], [32.3, 28], [31.6, 29.2], [27.5, 29.8], [26, 28.6], [25, 27.5],
+      ].map(([r, h]) => new THREE.Vector2(r, h)), 64);
+      add(barrel, new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide }), LX, LY, LZ + 2, UP);
+      add(new THREE.CylinderGeometry(32.7, 32.7, 13, 96, 1, true), ribbed(12), LX, LY, LZ + 2 + 19, UP);
+      // Front: the name ring round a recessed front element.
+      const F = LZ + 2 + 27.4;
+      const ring = tex(512, 512, (g) => {
+        g.fillStyle = '#0c0d10'; g.fillRect(0, 0, 512, 512);
+        g.fillStyle = '#d9dbe0'; g.font = '600 30px Arial, sans-serif'; g.textAlign = 'center';
+        g.translate(256, 256);
+        g.rotate(-1.25);
+        for (const ch of 'E 3.5-5.6/PZ 16-50 OSS   SONY   Ø40.5') { g.fillText(ch, 0, -220); g.rotate(0.058); }
+      });
+      add(new THREE.RingGeometry(19, 25, 64), new THREE.MeshStandardMaterial({ map: ring, roughness: 0.5 }), LX, LY, F);
+      add(new THREE.CircleGeometry(25, 48), new THREE.MeshBasicMaterial({ color: 0x030304 }), LX, LY, F - 6.5);
+      add(new THREE.SphereGeometry(40, 48, 12, 0, Math.PI * 2, 0, 0.5), glass, LX, LY, F - 41, UP);
+
+      // Top: shutter button in its on/off collar on the grip, C1, the mode and
+      // control dials, the hot shoe, and the pop-up flash over the viewfinder.
+      add(new THREE.CylinderGeometry(8.5, 8.5, 2, 32), satin, -46, 64.6, 20);
+      add(new THREE.CylinderGeometry(5.5, 5.8, 2.6, 32), metal, -46, 66.4, 20);
+      add(new THREE.CylinderGeometry(3, 3, 1.4, 20), satin, -38, 67.4, 2);
+      const modes = tex(256, 256, (g) => {
+        g.fillStyle = '#1e2024'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#e6e8ec'; g.font = '700 26px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.translate(128, 128);
+        for (const m of ['AUTO', 'P', 'A', 'S', 'M', 'MR', '▶', 'S&Q', 'SCN']) {
+          g.fillText(m, 0, -96); g.rotate((Math.PI * 2) / 9);
+        }
+      });
+      const capMat = new THREE.MeshStandardMaterial({ map: modes, roughness: 0.45, metalness: 0.2 });
+      add(new THREE.CylinderGeometry(11.5, 11.5, 7, 48), [ribbed(3), capMat, satin], -22, 70.4, -4);
+      add(new THREE.CylinderGeometry(9.5, 9.5, 4.5, 48), [ribbed(3), satin, satin], -3, 69.2, -7);
+      add(new THREE.BoxGeometry(20, 1.2, 18), metal, 14, 67.5, -3);
+      add(new THREE.BoxGeometry(14, 1.6, 15), body, 14, 67.8, -3);
+      add(new RoundedBoxGeometry(32, 2, 26, 2, 0.8), body, 42, 67.2, -3);
+      // Strap lugs.
+      for (const x of [-60.5, 60.5]) add(new THREE.BoxGeometry(2, 6, 7), metal, x, 58, 0);
+
+      // Front: the AF lamp and the wordmark beside the grip.
+      add(new THREE.CircleGeometry(2.8, 20), new THREE.MeshStandardMaterial({ color: 0x3a1410, roughness: 0.2, metalness: 0.4 }), -28, 52, 17.05);
+      const sony = tex(256, 64, (g) => {
+        g.fillStyle = '#e8eaee'; g.font = '700 54px Georgia, "Times New Roman", serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SONY', 128, 34);
+      });
+      add(new THREE.PlaneGeometry(16, 4), new THREE.MeshStandardMaterial({ map: sony, transparent: true, roughness: 0.5 }), -21, 61.2, 17.05);
+
       // Front row, between the mouse and the coffee, turned towards you.
       cam.position.set(2.06, deskSurf, 1.02);
-      cam.rotation.y = -0.25;
+      cam.rotation.y = -0.35;
       scene.add(cam);
       S.camGroup = cam;
       addPick('camera', { center: new THREE.Vector3(2.06, deskSurf + 0.13, 1.04), size: [0.56, 0.32, 0.46], node: cam });
@@ -1843,15 +1917,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           if (still) S.renderStill?.();
         }, undefined, () => {});
       };
-      // Sony a6400 by eyesCloud3D on Sketchfab, CC BY 4.0 (credited on the camera's tag).
-      // A photogrammetry scan, cut from its turntable and compressed.
-      place('/models/a6400.glb', S.camGroup, {
-        size: 0.42, axis: 'x', rotY: 3.7, env: 0.15, // lens three-quarters to the room
-        // The scan sets no metalness (glTF reads that as fully metal) and the
-        // bright studio reflection washed its black body out: matte, and dim.
-        // (Its white backdrop also bled into the texture; that is darkened there.)
-        after: (model) => model.traverse((o) => { if (o.isMesh) { o.material.metalness = 0; o.material.roughness = 0.6; } }),
-      });
       place('/models/plant.glb', plant, { size: 0.42 });
       // Monster Ultra White by prajwalk12 on Sketchfab (Standard licence), at 122.7 mm.
       // The great wall of Monster, in miniature: one can out front, five empties
