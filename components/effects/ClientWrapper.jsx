@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import SmoothScroll from '@/components/effects/SmoothScroll';
 import StaggeredMenu from '@/components/ui/StaggeredMenu';
 import Console, { ConsoleButton } from '@/components/ui/Console';
@@ -7,6 +8,27 @@ import Mark from '@/components/ui/Mark';
 import { NAV, SOCIALS, PERSON } from '@/lib/content';
 
 const MENU_ITEMS = NAV.map((n) => ({ label: n.label, link: n.href }));
+
+// The section in the middle of the screen, named beside the mark so a long page
+// always says where you are. Empty on the hero. Visual only: the mark's link
+// carries its own label.
+function SectionName() {
+  const [label, setLabel] = useState('');
+  useEffect(() => {
+    const names = new Map(NAV.filter((n) => n.href !== '#hero').map((n) => [n.href.slice(1), n.label]));
+    const els = ['hero', ...names.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) setLabel(names.get(e.target.id) ?? '');
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <span className="sm-where" aria-hidden="true" data-on={label ? '' : undefined}>
+      <span key={label} className="sm-where__text">{label}</span>
+    </span>
+  );
+}
 
 export default function ClientWrapper({ children }) {
   return (
@@ -19,7 +41,7 @@ export default function ClientWrapper({ children }) {
         socialItems={SOCIALS}
         email={PERSON.email}
         colors={['#1C242A', '#5CC8C4']}
-        wordmark={<Mark />}
+        wordmark={<><Mark /><SectionName /></>}
         wordmarkLabel={`${PERSON.name}, back to the top`}
         headerExtra={<ConsoleButton />}
       />

@@ -5,11 +5,40 @@
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 24px clamp(32px, 6vw, 96px);
-  align-items: end;
+  align-items: start;
   margin-bottom: clamp(40px, 6vw, 80px);
 }
 
+/* The lede's three verbs, each a jump to its study. */
+.rs-head__side { display: grid; gap: 28px; }
+.rs-index { list-style: none; display: grid; border-top: 1px solid var(--rule); }
+.rs-index a {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.rs-index a::after {
+  content: '';
+  width: 8px; height: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-3px) rotate(45deg);
+  opacity: 0.5;
+  transition: transform 0.25s var(--ease-out), opacity 0.2s ease;
+}
+.rs-index__verb { color: var(--accent-text); font-weight: 600; font-size: 0.9375rem; }
+.rs-index__name { font-size: 0.9375rem; text-wrap: pretty; }
+.rs-index a:hover, .rs-index a:focus-visible { color: var(--text-primary); }
+.rs-index a:hover::after { transform: translateY(1px) rotate(45deg); opacity: 1; }
+
 .rs-studies { display: grid; }
+.rs-study { scroll-margin-top: 96px; }
 
 .rs-study {
   display: grid;

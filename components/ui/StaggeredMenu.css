@@ -301,3 +301,25 @@
     font-size: 1.75rem;
   }
 }
+
+/* The current section's name, grown out of the mark's chip. */
+.sm-where {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns 0.45s var(--ease-out, ease), opacity 0.3s ease, margin 0.45s var(--ease-out, ease);
+}
+.sm-where[data-on] { grid-template-columns: 1fr; opacity: 1; margin-left: 12px; }
+.sm-where__text {
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-stretch: 100%;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  color: var(--text-secondary, rgba(230, 236, 238, 0.74));
+  animation: sm-where-in 0.35s var(--ease-out, ease) both;
+}
+@keyframes sm-where-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 480px) { .sm-where { display: none; } }

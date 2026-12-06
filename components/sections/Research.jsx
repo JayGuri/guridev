@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 import { PROJECTS, EXPERIENCE, BUOY_PACKET } from '@/lib/content';
+import { scrollToHash } from '@/lib/scroll';
 import './sections.css';
 import './research.css';
 
@@ -211,11 +212,13 @@ function BuoyFigure() {
   );
 }
 
-function Study({ meta, title, flip, figure, children }) {
+const BUOY_TITLE = 'A flood-warning buoy for glacial lakes';
+
+function Study({ id, meta, title, flip, figure, children }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.2 });
   return (
-    <article ref={ref} className={`rs-study${flip ? ' rs-study--flip' : ''}`} data-inview={inView || undefined}>
+    <article id={id} ref={ref} className={`rs-study${flip ? ' rs-study--flip' : ''}`} data-inview={inView || undefined}>
       <div className="rs-study__copy">
         <p className="rs-kicker">{meta}</p>
         <h3 className="rs-title">{title}</h3>
@@ -239,13 +242,30 @@ export default function Research() {
       <div className="wrap">
         <header className="rs-head">
           <h2 className="h-section">Research</h2>
-          <p className="lede">
-            Three ways of checking a machine: measure it, prove it, or take it outside and try to break it.
-          </p>
+          <div className="rs-head__side">
+            <p className="lede">
+              Three ways of checking a machine: measure it, prove it, or take it outside and try to break it.
+            </p>
+            <ol className="rs-index">
+              {[
+                ['rs-measure', 'Measure it', hunger.name],
+                ['rs-prove', 'Prove it', mech.name],
+                ['rs-break', 'Break it', BUOY_TITLE],
+              ].map(([id, verb, name]) => (
+                <li key={id}>
+                  <a href={`#${id}`} onClick={(e) => { if (scrollToHash(`#${id}`)) e.preventDefault(); }}>
+                    <span className="rs-index__verb">{verb}</span>
+                    <span className="rs-index__name">{name}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
         </header>
 
         <div className="rs-studies">
           <Study
+            id="rs-measure"
             meta={`${hunger.kind}, ${hunger.period}`}
             title={hunger.name}
             figure={<SignalFigure stat={hunger.stats[0]} />}
@@ -266,6 +286,7 @@ export default function Research() {
           </Study>
 
           <Study
+            id="rs-prove"
             meta={`${mech.kind}, ${mech.period}`}
             title={mech.name}
             flip
@@ -278,8 +299,9 @@ export default function Research() {
           </Study>
 
           <Study
+            id="rs-break"
             meta={`${buoy.org}, ${buoy.period}`}
-            title="A flood-warning buoy for glacial lakes"
+            title={BUOY_TITLE}
             figure={<BuoyFigure />}
           >
             <p className="rs-standfirst">{buoy.summary}</p>
