@@ -7,7 +7,8 @@ import Console, { ConsoleButton } from '@/components/ui/Console';
 import Mark from '@/components/ui/Mark';
 import { NAV, SOCIALS, PERSON } from '@/lib/content';
 
-const MENU_ITEMS = NAV.map((n) => ({ label: n.label, link: n.href }));
+// The sections, then the one page that is not on this one.
+const MENU_ITEMS = [...NAV.map((n) => ({ label: n.label, link: n.href })), { label: 'Write-ups', link: '/work' }];
 
 // The section in the middle of the screen, named beside the mark so a long page
 // always says where you are. Empty on the hero. Visual only: the mark's link
