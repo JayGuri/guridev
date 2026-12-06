@@ -56,6 +56,7 @@ export default async function WorkPage({ params }) {
   return (
     <div className="cs" style={{ '--hue': p.hue }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <a className="skip-link" href="#main">Skip to content</a>
       <header className="cs-bar wrap">
         <Link href="/" className="cs-home"><Mark />{PERSON.name}</Link>
         <Link href={`/?project=${p.id}#desk`} className="cs-back">Back to the desk</Link>
