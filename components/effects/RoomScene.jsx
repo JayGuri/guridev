@@ -1441,7 +1441,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // THINGS THAT ARE ACTUALLY JAY'S
     // ══════════════════════════════════════════════════
 
-    // Camera, for the photography: a Sony a6400 with the 16–50 kit zoom, built
+    // Camera, for the photography: Jay's Sony a6400 with the 18–135 zoom, built
     // in millimetres to Sony's published size (120 × 66.9 × 59.7 mm). Built, not
     // scanned: black cameras scan badly. Lens faces the room (+z); the grip is
     // at -x, the viewfinder at the back of +x, as on the real one.
@@ -1449,7 +1449,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const cam = new THREE.Group();
       const a64 = new THREE.Group();
       a64.scale.setScalar(0.0035);
-      a64.position.z = -0.045; // centre the body-and-lens on the group
+      a64.position.z = -0.157; // centre the body-and-lens on the group
       cam.add(a64);
       const body  = new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.62, metalness: 0.1 });
       const satin = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.4, metalness: 0.3 });
@@ -1490,26 +1490,42 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       add(new RoundedBoxGeometry(26, 18, 7, 2, 3), satin, 43, 58, -20.5);
       add(new THREE.CylinderGeometry(10, 10, 2, 32), satin, -36, 28, -17.8, UP);
 
-      // Lens: E-mount ring, then the 16–50 retracted (64.7 mm across, 29.9 long).
-      const LX = 8, LY = 33.5, LZ = 17;
+      // Lens: the E 18-135mm F3.5-5.6 OSS at 18 mm (67.2 mm across, 88 long,
+      // 55 mm filter): mount ring, a wide rubber zoom ring, the focal-length
+      // band, the narrower focus ring, and the name ring round the front glass.
+      const LX = 8, LY = 33.6, LZ = 17;
+      const lensSatin = new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.42, metalness: 0.3, side: THREE.DoubleSide });
       add(new THREE.CylinderGeometry(30.5, 30.5, 2, 48), metal, LX, LY, LZ + 1, UP);
       const barrel = new THREE.LatheGeometry([
-        [29.5, 0], [31.6, 0.6], [32.3, 2], [32.3, 28], [31.6, 29.2], [27.5, 29.8], [26, 28.6], [25, 27.5],
-      ].map(([r, h]) => new THREE.Vector2(r, h)), 64);
-      add(barrel, new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide }), LX, LY, LZ + 2, UP);
-      add(new THREE.CylinderGeometry(32.7, 32.7, 13, 96, 1, true), ribbed(12), LX, LY, LZ + 2 + 19, UP);
+        [29.8, 0], [31.8, 0.8], [33.2, 3], [33.6, 6], [33.6, 82], [33.2, 85.5], [32, 87.4], [30.4, 88], [29.5, 87.2],
+      ].map(([r, h]) => new THREE.Vector2(r, h)), 72);
+      add(barrel, lensSatin, LX, LY, LZ + 2, UP);
+      // The zoom ring: wide, deep ribs.
+      add(new THREE.CylinderGeometry(33.9, 33.9, 34, 96, 1, true), ribbed(18), LX, LY, LZ + 2 + 26, UP);
+      // The focal-length scale between the rings, read from the top.
+      const scale = tex(1024, 64, (g) => {
+        g.fillStyle = '#1c1e22'; g.fillRect(0, 0, 1024, 64);
+        g.fillStyle = '#e4e6ea'; g.font = '600 30px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        ['18', '24', '35', '50', '70', '100', '135'].forEach((f, i) => g.fillText(f, 120 + i * 46, 34));
+        g.fillStyle = '#8e9299'; g.fillRect(96, 4, 2, 10);
+      });
+      scale.wrapS = THREE.RepeatWrapping;
+      const band = add(new THREE.CylinderGeometry(33.7, 33.7, 7, 96, 1, true), new THREE.MeshStandardMaterial({ map: scale, roughness: 0.45 }), LX, LY, LZ + 2 + 47.5, UP);
+      band.rotation.y = -0.6;
+      // The focus ring: finer ribs, nearer the front.
+      add(new THREE.CylinderGeometry(33.5, 33.5, 15, 96, 1, true), ribbed(30), LX, LY, LZ + 2 + 63, UP);
       // Front: the name ring round a recessed front element.
-      const F = LZ + 2 + 27.4;
+      const F = LZ + 2 + 87.8;
       const ring = tex(512, 512, (g) => {
         g.fillStyle = '#0c0d10'; g.fillRect(0, 0, 512, 512);
-        g.fillStyle = '#d9dbe0'; g.font = '600 30px Arial, sans-serif'; g.textAlign = 'center';
+        g.fillStyle = '#d9dbe0'; g.font = '600 26px Arial, sans-serif'; g.textAlign = 'center';
         g.translate(256, 256);
-        g.rotate(-1.25);
-        for (const ch of 'E 3.5-5.6/PZ 16-50 OSS   SONY   Ø40.5') { g.fillText(ch, 0, -220); g.rotate(0.058); }
+        g.rotate(-1.4);
+        for (const ch of 'E 3.5-5.6/18-135 OSS   SONY   Ø55') { g.fillText(ch, 0, -222); g.rotate(0.06); }
       });
-      add(new THREE.RingGeometry(19, 25, 64), new THREE.MeshStandardMaterial({ map: ring, roughness: 0.5 }), LX, LY, F);
-      add(new THREE.CircleGeometry(25, 48), new THREE.MeshBasicMaterial({ color: 0x030304 }), LX, LY, F - 6.5);
-      add(new THREE.SphereGeometry(40, 48, 12, 0, Math.PI * 2, 0, 0.5), glass, LX, LY, F - 41, UP);
+      add(new THREE.RingGeometry(23.5, 30.2, 64), new THREE.MeshStandardMaterial({ map: ring, roughness: 0.5 }), LX, LY, F);
+      add(new THREE.CircleGeometry(23.5, 48), new THREE.MeshBasicMaterial({ color: 0x030304 }), LX, LY, F - 7);
+      add(new THREE.SphereGeometry(46, 48, 12, 0, Math.PI * 2, 0, 0.53), glass, LX, LY, F - 46.5, UP);
 
       // Top: shutter button in its on/off collar on the grip, C1, the mode and
       // control dials, the hot shoe, and the pop-up flash over the viewfinder.
@@ -1546,7 +1562,84 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       cam.rotation.y = -0.35;
       scene.add(cam);
       S.camGroup = cam;
-      addPick('camera', { center: new THREE.Vector3(2.06, deskSurf + 0.13, 1.04), size: [0.56, 0.32, 0.46], node: cam });
+      addPick('camera', { center: new THREE.Vector3(2.06, deskSurf + 0.13, 1.04), size: [0.56, 0.32, 0.5], node: cam });
+    }
+
+    // The phone, face up behind the bat: Jay's iPhone 14 Pro, which took 53 of
+    // the 56 photographs in the sphere. Its screen shows the first of them.
+    // Millimetres at the camera's scale (147.5 x 71.5 x 7.85 mm).
+    {
+      const P = 0.0035;
+      const phone = new THREE.Group();
+      const steel = new THREE.MeshStandardMaterial({ color: 0x3a393f, roughness: 0.32, metalness: 0.85 });
+      const slab = new THREE.Mesh(new RoundedBoxGeometry(71.5 * P, 7.85 * P, 147.5 * P, 4, 3.6 * P), steel);
+      slab.castShadow = true; phone.add(slab);
+      const glassTop = new THREE.Mesh(new RoundedBoxGeometry(69.5 * P, 0.6 * P, 145.5 * P, 2, 0.28 * P), new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.08, metalness: 0.6 }));
+      glassTop.position.y = 3.95 * P; phone.add(glassTop);
+      const shot = new THREE.TextureLoader().load('/photos/p_9b0b1c59df.webp', () => { if (still) S.renderStill?.(); });
+      shot.colorSpace = THREE.SRGBColorSpace;
+      // Cover the 0.47 screen with the 0.75 portrait: crop its sides.
+      shot.repeat.set(0.47 / 0.75, 1); shot.offset.set((1 - 0.47 / 0.75) / 2, 0);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(66 * P, 142 * P), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: shot, emissiveIntensity: 0.85, roughness: 0.2 }));
+      screen.rotation.x = -Math.PI / 2; screen.position.y = 4.3 * P; phone.add(screen);
+      // The Dynamic Island, at the top edge (away from you).
+      const island = new THREE.Mesh(new RoundedBoxGeometry(20 * P, 0.3 * P, 6 * P, 2, 2.9 * P), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      island.position.set(0, 4.5 * P, -63 * P); phone.add(island);
+      phone.position.set(-2.06, deskSurf + 3.93 * P, 0.46);
+      phone.rotation.y = 0.42;
+      scene.add(phone);
+      addPick('phone', { center: new THREE.Vector3(-2.06, deskSurf + 0.03, 0.46), size: [0.44, 0.08, 0.6], node: phone });
+    }
+
+    // A gavel on its block, behind the camera: two years of chairing rooms,
+    // as Vice President of DJS MUNSOC. The handle points to the right.
+    {
+      const gavel = new THREE.Group();
+      const wood = new THREE.MeshStandardMaterial({ color: 0x5b3420, roughness: 0.5, metalness: 0.05 });
+      const brass = new THREE.MeshStandardMaterial({ color: 0xc9a05a, roughness: 0.3, metalness: 0.85 });
+      const block = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.162, 0.05, 48), wood);
+      block.position.y = 0.025; block.castShadow = true; gavel.add(block);
+      const blockBand = new THREE.Mesh(new THREE.CylinderGeometry(0.163, 0.163, 0.012, 48), brass);
+      blockBand.position.y = 0.012; gavel.add(blockBand);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.3, 32), wood);
+      head.rotation.z = Math.PI / 2; head.position.y = 0.108; head.castShadow = true; gavel.add(head);
+      for (const x of [-0.115, 0.115]) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.016, 32), brass);
+        b.rotation.z = Math.PI / 2; b.position.set(x, 0.108, 0); gavel.add(b);
+      }
+      // The handle runs from the head to the desk, along local +z.
+      const len = 0.5, drop = 0.108 - 0.022;
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.024, len, 20), wood);
+      handle.rotation.x = Math.PI / 2 - Math.atan2(drop, len);
+      handle.position.set(0, 0.108 - drop / 2, 0.05 + len / 2);
+      handle.castShadow = true; gavel.add(handle);
+      gavel.position.set(2.52, deskSurf, 0.36);
+      gavel.rotation.y = Math.PI / 2 - 0.32;
+      scene.add(gavel);
+      addPick('gavel', { center: new THREE.Vector3(2.75, deskSurf + 0.08, 0.45), size: [0.75, 0.2, 0.42], node: gavel });
+    }
+
+    // A trophy at the back right: the Trophies tab, on the desk.
+    {
+      const trophy = new THREE.Group();
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd8aa45, roughness: 0.25, metalness: 0.95, side: THREE.DoubleSide });
+      const plinth = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.09, 0.24, 2, 0.012), new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.35, metalness: 0.2 }));
+      plinth.position.y = 0.045; plinth.castShadow = true; trophy.add(plinth);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.04), gold);
+      plate.position.set(0, 0.045, 0.1205); trophy.add(plate);
+      const cup = new THREE.Mesh(new THREE.LatheGeometry([
+        [0, 0.09], [0.075, 0.09], [0.075, 0.112], [0.03, 0.132], [0.021, 0.24], [0.042, 0.268], [0.03, 0.286],
+        [0.09, 0.31], [0.125, 0.38], [0.138, 0.47], [0.143, 0.53], [0.133, 0.53], [0.128, 0.47], [0.115, 0.39], [0, 0.36],
+      ].map(([r, h]) => new THREE.Vector2(r, h)), 56), gold);
+      cup.castShadow = true; trophy.add(cup);
+      for (const sx of [-1, 1]) {
+        const h = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.011, 10, 28, Math.PI), gold);
+        h.position.set(sx * 0.13, 0.44, 0); h.rotation.z = -sx * Math.PI / 2; trophy.add(h);
+      }
+      trophy.position.set(3.6, deskSurf, -0.12);
+      trophy.rotation.y = -0.3;
+      scene.add(trophy);
+      addPick('trophy', { center: new THREE.Vector3(3.6, deskSurf + 0.27, -0.12), size: [0.42, 0.56, 0.3], node: trophy });
     }
 
     // A dev board (the buoy runs on an ESP32-S3), scaled up so it reads from the overview. Board-local:

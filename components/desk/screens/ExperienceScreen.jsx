@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { EXPERIENCE, EXPERIENCE_GROUPS } from '@/lib/content';
-import { Frame, Rail, Panel, Figure, Stack, clamp } from './shared';
+import { Frame, Rail, Panel, Figure, Stack, Rich, Gallery, clamp } from './shared';
 
 // Left monitor: a log viewer with two tabs, internships and leadership. Scroll
 // still steps through every entry in order; the tab follows the entry shown, and
@@ -43,6 +43,7 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
           onSelect={(n) => onSelect?.(members[n].k)}
           vertical={variant !== 'flow'}
           className="xp-rail"
+          style={{ '--hue': e.hue }}
           render={(x) => (
             <>
               <span className="xp-rail__org">{x.org}</span>
@@ -52,7 +53,7 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
           )}
         />
       </div>
-      <Panel key={e.id} uid={uid} active={local} className="xp-panel">
+      <Panel key={e.id} uid={uid} active={local} className="xp-panel" style={{ '--hue': e.hue }}>
         <div className="xp-main">
           <header className="xp-head">
             <p className="xp-role">{e.role}</p>
@@ -63,9 +64,9 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
               <span>{e.place}</span>
             </p>
           </header>
-          <p className="xp-summary">{e.summary}</p>
+          <p className="xp-summary"><Rich text={e.summary} /></p>
           <ul className="xp-points">
-            {e.points.map((p) => <li key={p}>{p}</li>)}
+            {e.points.map((p) => <li key={p}><Rich text={p} /></li>)}
           </ul>
           {e.status && (
             <p className="xp-status">
@@ -75,11 +76,8 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
           )}
         </div>
         <aside className="xp-side">
-          {e.photo && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="xp-photo" src={e.photo.src} alt={e.photo.alt} loading="lazy" />
-          )}
-          <ul className="xp-stats" data-photo={e.photo ? true : undefined}>
+          {e.gallery && <Gallery items={e.gallery} />}
+          <ul className="xp-stats" data-photo={e.gallery ? true : undefined}>
             {e.stats.map((s) => <Figure key={s.label} {...s} />)}
           </ul>
           <Stack items={e.stack} />

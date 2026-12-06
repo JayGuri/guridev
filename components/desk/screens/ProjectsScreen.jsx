@@ -2,11 +2,11 @@
 
 import { useId } from 'react';
 import { PROJECTS } from '@/lib/content';
-import { Frame, Rail, Panel, Figure, Stack, clamp } from './shared';
+import { Frame, Rail, Panel, Figure, Stack, Rich, Gallery, clamp } from './shared';
 
-// Centre monitor: an editor. Explorer sidebar of the six projects, main pane,
-// numbers docked below. A project shows a real screenshot when there is one,
-// never a drawing standing in for it.
+// Centre monitor: an editor. Explorer sidebar of the six projects, each with
+// its own colour; the story and what I built on the left; photos (real ones
+// only, never a drawing standing in), the numbers and the stack on the right.
 export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, onSelect }) {
   const uid = useId();
   const i = clamp(activeIndex, PROJECTS.length);
@@ -22,14 +22,15 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
         onSelect={onSelect}
         vertical={variant !== 'flow'}
         className="pj-rail"
+        style={{ '--hue': p.hue }}
         render={(x) => (
           <>
-            <span className="pj-rail__name">{x.name}</span>
+            <span className="pj-rail__name"><i className="pj-dot" style={{ '--c': x.hue }} aria-hidden="true" />{x.name}</span>
             <span className="pj-rail__kind">{x.kind}</span>
           </>
         )}
       />
-      <Panel key={p.id} uid={uid} active={i} className="pj-panel">
+      <Panel key={p.id} uid={uid} active={i} className="pj-panel" style={{ '--hue': p.hue }}>
         <div className="pj-main">
           <header className="pj-head">
             <p className="pj-meta">
@@ -37,30 +38,37 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
               <span>{p.period}</span>
             </p>
             <h3 className="pj-name" data-long={p.name.length > 14 || undefined}>{p.name}</h3>
-          </header>
-          <div className="pj-text">
             <p className="pj-tagline">{p.tagline}</p>
-            <p className="pj-body">{p.body}</p>
-            {p.links.length > 0 && (
-              <p className="pj-links">
-                {p.links.map((l) => (
-                  <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
-                ))}
-              </p>
-            )}
-            {p.note && <p className="pj-note">{p.note}</p>}
-          </div>
-          <div className="pj-aside" data-shot={p.shot ? true : undefined}>
-            {p.shot && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="pj-shot" src={p.shot.src} alt={p.shot.alt} loading="lazy" />
-            )}
-            <Stack items={p.stack} />
-          </div>
+          </header>
+          <p className="pj-body"><Rich text={p.body} /></p>
+          {p.points && (
+            <ul className="pj-points">
+              {p.points.map((x) => <li key={x}><Rich text={x} /></li>)}
+            </ul>
+          )}
+          {p.note && <p className="pj-note">{p.note}</p>}
+          {p.links.length > 0 && (
+            <p className="pj-links">
+              {p.links.map((l) => (
+                <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+              ))}
+            </p>
+          )}
         </div>
-        <ul className="pj-stats">
-          {p.stats.map((s) => <Figure key={s.label} {...s} />)}
-        </ul>
+        <aside className="pj-aside" data-gallery={p.gallery ? true : undefined}>
+          {p.gallery && <Gallery items={p.gallery} />}
+          {!p.gallery && p.flow && (
+            <ol className="pj-flow" aria-label="How it works">
+              {p.flow.map(([k, v], n) => (
+                <li key={k} style={{ '--n': n }}><b>{k}</b><span>{v}</span></li>
+              ))}
+            </ol>
+          )}
+          <ul className="pj-stats">
+            {p.stats.map((s) => <Figure key={s.label} {...s} />)}
+          </ul>
+          <Stack items={p.stack} />
+        </aside>
       </Panel>
     </Frame>
   );

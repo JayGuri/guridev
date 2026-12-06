@@ -136,7 +136,8 @@ const THINGS = [
   ['cubes', 'The cube stack'], ['mirror', 'Mirror cube'], ['bat', 'Table tennis bat'],
   ['pi', 'Dev board'], ['keyboard', 'Keyboard: open the console'], ['mat', 'Desk mat'],
   ['note-buoy', 'Note: buoy'], ['note-cubepalm', 'Note: CubePalm'], ['note-paper', 'Note: paper'],
-  ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'],
+  ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'], ['phone', 'Phone'],
+  ['gavel', 'Gavel'], ['trophy', 'Trophies'],
   ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
   ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
 ];

@@ -1,0 +1,188 @@
+/* Screens, third layer: colour, the photo strip and the chips. Every entry
+   carries its own --hue (lib/content.js); it tints the role line, the bullets,
+   the numbers, the marked phrases, the rail and a faint light in the panel.
+   Body copy stays in the neutral inks so it reads. */
+
+.scr { --hue: var(--accent); }
+.scr-rail, .scr-panel {
+  --hue-ink: color-mix(in srgb, var(--hue) 82%, #fff);
+  --hue-soft: color-mix(in srgb, var(--hue) 16%, transparent);
+}
+
+/* Marked phrases in the copy. */
+.scr-em { font-weight: 650; color: var(--hue-ink); }
+
+/* A soft wash of the entry's colour from the top right, as if lit by it. */
+.scr--monitor .scr-panel { position: relative; }
+.scr--monitor .scr-panel::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(55% 60% at 100% 0%, color-mix(in srgb, var(--hue) 13%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 0% 100%, color-mix(in srgb, var(--hue) 6%, transparent), transparent 70%);
+  animation: scr-wash 600ms ease both;
+}
+@keyframes scr-wash { from { opacity: 0; } }
+
+/* Role and kind lines, bullets, numbers. */
+.scr .xp-role, .scr .pj-meta span:first-child { color: var(--hue-ink); }
+.scr .xp-points li::before, .scr .pj-points li::before { background: var(--hue); }
+.scr .scr-fig__value { color: var(--hue-ink); }
+.scr .scr-fig__from { color: var(--dim); }
+.scr .xp-status { border-top-color: var(--hue-soft); }
+.scr .xp-status__key { color: var(--hue-ink); }
+
+/* Rails follow the selected entry's colour. */
+.scr--monitor .xp-rail .scr-tab[aria-selected='true']::before {
+  background: var(--hue); border-color: var(--hue);
+  box-shadow: 0 0 0 7px var(--hue-soft);
+}
+.scr--monitor .scr-tab[aria-selected='true'] .xp-rail__kind { color: var(--hue); }
+.scr--monitor .pj-rail .scr-rail__marker { border-left-color: var(--hue); background: var(--hue-soft); }
+.scr--flow .scr-tab[aria-selected='true'] { border-color: var(--hue); background: var(--hue-soft); }
+.pj-dot {
+  display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 10px;
+  border-radius: 3px; background: var(--c); vertical-align: 0.08em;
+  box-shadow: 0 0 10px -1px var(--c);
+}
+.scr-tab[aria-selected='false'] .pj-dot { opacity: 0.55; box-shadow: none; }
+
+/* Stack: chips with each tool's own mark. */
+.scr .scr-stack { display: flex; flex-wrap: wrap; gap: 8px; color: var(--soft); line-height: 1.2; }
+.scr .scr-stack li {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 12px; border-radius: 999px;
+  background: rgba(230, 236, 238, 0.05); border: 1px solid var(--line);
+}
+.scr .scr-stack li::after { content: none; }
+.scr .scr-stack .tk-icon { width: 1.1em; height: 1.1em; }
+
+/* What I built, as a list under the story. */
+.pj-points { display: grid; color: var(--soft); text-wrap: pretty; }
+.pj-points li { position: relative; padding-left: 26px; }
+.pj-points li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 10px; height: 2px; }
+
+/* The photo strip. */
+.scr-gal { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.scr-gal__frame {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px;
+  background: #0b1114;
+  box-shadow: 0 0 0 2px var(--line), 0 22px 44px -24px color-mix(in srgb, var(--hue) 70%, transparent);
+}
+.scr-gal__frame img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transform: scale(1.07);
+  transition: opacity 900ms ease, transform 7s linear;
+}
+.scr-gal__frame img[data-on] { opacity: 1; transform: scale(1); }
+.scr-gal__cap { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: var(--soft); }
+.scr-gal__text { min-width: 0; animation: scr-in 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.scr-gal__dots { display: flex; flex: none; gap: 6px; }
+.scr .scr-gal__dots button {
+  width: 9px; height: 9px; border-radius: 99px; background: rgba(230, 236, 238, 0.28);
+  transition: width 300ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 300ms ease;
+}
+.scr .scr-gal__dots button[aria-pressed='true'] { width: 24px; background: var(--hue); }
+
+/* ═══ Monitor, 1600x900 ═════════════════════════════════════════════════════ */
+/* Experience: the strip replaces the single photo. */
+.scr--monitor .xp-side { gap: 22px; }
+.scr--monitor .xp-side .scr-gal__cap { font-size: 15px; }
+.scr--monitor .xp-stats[data-photo] { gap: 14px; }
+.scr--monitor .xp-points { gap: 10px; font-size: 18px; }
+.scr--monitor .xp-side .scr-stack { font-size: 15px; }
+
+/* Projects: story and what I built on the left, the evidence on the right. */
+.scr--monitor .pj-panel { display: grid; grid-template-columns: minmax(0, 1fr) 470px; grid-template-rows: none; }
+.scr--monitor .pj-main {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 38px 56px 34px 60px; min-height: 0; grid-template-columns: none;
+}
+.scr--monitor .pj-name { font-size: 92px; margin: 8px 0 12px -4px; }
+.scr--monitor .pj-name[data-long] { font-size: 58px; }
+.scr--monitor .pj-tagline { font-size: 25px; }
+.scr--monitor .pj-body { font-size: 18.5px; line-height: 1.55; }
+.scr--monitor .pj-points { gap: 9px; font-size: 17.5px; line-height: 1.5; }
+.scr--monitor .pj-note { font-size: 15.5px; }
+.scr--monitor .pj-links { margin-top: auto; padding-top: 6px; }
+.scr--monitor .pj-aside {
+  display: flex; flex-direction: column; gap: 22px; padding: 38px 40px 32px;
+  border-left: 2px solid var(--line); background: rgba(255, 255, 255, 0.022);
+}
+.scr--monitor .pj-aside .scr-gal__cap { font-size: 15px; }
+.scr--monitor .pj-aside .pj-stats {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 0; border: 0; background: none;
+}
+.scr--monitor .pj-aside .pj-stats .scr-fig { gap: 6px; padding-top: 14px; border-top: 2px solid var(--line); justify-content: flex-start; }
+.scr--monitor .pj-aside .scr-fig__value { font-size: 46px; }
+.scr--monitor .pj-aside .scr-fig[data-size='m'] .scr-fig__value { font-size: 40px; }
+.scr--monitor .pj-aside .scr-fig[data-size='l'] .scr-fig__value { font-size: 34px; }
+.scr--monitor .pj-aside .scr-fig__label { font-size: 16px; max-width: none; min-height: 0; color: var(--soft); }
+/* No photos: the numbers get the room. */
+.scr--monitor .pj-aside:not([data-gallery]) .pj-stats { gap: 26px; }
+.scr--monitor .pj-aside:not([data-gallery]) .scr-fig__value { font-size: 72px; }
+.scr--monitor .pj-aside:not([data-gallery]) .scr-fig[data-size='m'] .scr-fig__value { font-size: 60px; }
+.scr--monitor .pj-aside:not([data-gallery]) .scr-fig[data-size='l'] .scr-fig__value { font-size: 44px; }
+.scr--monitor .pj-aside:not([data-gallery]) .scr-fig__label { font-size: 18px; }
+.scr--monitor .pj-aside .scr-stack { margin-top: auto; font-size: 15px; }
+
+/* No photos: how it works, as a line of steps with a pulse running down it. */
+.pj-flow { position: relative; display: grid; color: var(--soft); }
+.pj-flow::before {
+  content: ''; position: absolute; left: 7px; top: 10px; bottom: 10px; width: 2px;
+  background: linear-gradient(var(--hue-soft), color-mix(in srgb, var(--hue) 45%, transparent), var(--hue-soft));
+}
+.pj-flow::after {
+  content: ''; position: absolute; left: 4px; top: 6px; width: 8px; height: 26px; border-radius: 8px;
+  background: linear-gradient(transparent, var(--hue));
+  filter: drop-shadow(0 0 6px var(--hue));
+  animation: pj-pulse 3.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+@keyframes pj-pulse { from { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } to { transform: translateY(var(--run, 300px)); opacity: 0; } }
+.pj-flow li { position: relative; display: grid; gap: 4px; padding-left: 36px; animation: scr-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--n) * 90ms) both; }
+.pj-flow li::before {
+  content: ''; position: absolute; left: 0; top: 0.28em; width: 16px; height: 16px; border-radius: 50%;
+  background: #121A1F; border: 2px solid var(--hue); box-shadow: 0 0 0 5px var(--hue-soft);
+}
+.pj-flow li:last-child::before { background: var(--hue); }
+.pj-flow b { color: var(--hue-ink); font-weight: 650; }
+.scr--monitor .pj-flow { gap: 30px; padding: 6px 0 4px; --run: 340px; }
+.scr--monitor .pj-flow b { font-size: 24px; }
+.scr--monitor .pj-flow span { font-size: 16px; line-height: 1.4; }
+.scr--flow .pj-flow { gap: 18px; --run: 220px; }
+
+/* Trophies: medal colours, and no gap above the list. */
+.ab-trophies [data-tier='gold'] { --tier: #F2C14E; }
+.ab-trophies [data-tier='silver'] { --tier: #C9D3D8; }
+.ab-trophies [data-tier='bronze'] { --tier: #D9976A; }
+.ab-trophies [data-tier='other'] { --tier: var(--accent); }
+.scr .ab-wins__place, .scr .ab-list__place { color: var(--tier); font-weight: 650; }
+.scr .ab-wins li { border-top-color: color-mix(in srgb, var(--tier) 55%, transparent); }
+.scr .ab-wins strong { background: linear-gradient(100deg, #fff 30%, color-mix(in srgb, var(--tier) 70%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.scr--monitor .ab-trophies { align-content: start; gap: 44px; }
+.scr--monitor .ab-wins strong { font-size: 66px; }
+.scr--monitor .ab-list li { padding: 14px 0; }
+
+/* ═══ Flow: phones and the no-WebGL fallback ════════════════════════════════ */
+.scr--flow .pj-points { gap: 10px; line-height: 1.55; }
+.scr--flow .scr-stack { font-size: 14px; }
+.scr--flow .pj-aside, .scr--flow .xp-side { display: grid; gap: 22px; margin-top: 26px; }
+.scr--flow .scr-gal { max-width: 520px; }
+.scr--flow .scr-gal__cap { font-size: 14px; }
+@container (min-width: 720px) {
+  .scr--flow .pj-panel { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 40px; }
+  .scr--flow .pj-main { grid-template-columns: 1fr; }
+  .scr--flow .pj-aside { margin-top: 0; align-content: start; }
+  .scr--flow .pj-stats { display: grid; grid-auto-flow: row; gap: 18px; margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scr-gal__frame img { transition: opacity 300ms ease; transform: none; }
+  .scr--monitor .scr-panel::before, .scr-gal__text, .pj-flow li { animation: none; }
+  .pj-flow::after { display: none; }
+}
+
+/* The first link takes the project's colour, with dark ink on it. */
+.scr .pj-links a:first-child { background: var(--hue); border-color: var(--hue); color: #0B1114; }
+.scr .pj-links a:first-child:hover { background: color-mix(in srgb, var(--hue) 86%, #fff); }
+.scr .pj-links a:hover { border-color: var(--hue); }

@@ -232,8 +232,8 @@ export default function Research() {
   const hunger = byId(PROJECTS, 'hunger');
   const mech = byId(PROJECTS, 'mechanism');
   const buoy = byId(EXPERIENCE, 'iitb');
-  const hungerBody = sentences(hunger.body);
-  const mechBody = sentences(mech.body);
+  const hungerBody = sentences(hunger.research.body);
+  const mechBody = sentences(mech.research.body);
   const paper = hunger.links.find((l) => /paper/i.test(l.label));
 
   return (
@@ -294,7 +294,7 @@ export default function Research() {
             <p className="rs-standfirst">{mech.tagline}</p>
             <p className="rs-body">{mechBody.slice(0, -2).join(' ')}</p>
             <p className="rs-pull">{mechBody.slice(-2).join(' ')}</p>
-            {mech.note && <p className="rs-cite">{mech.note}</p>}
+            <p className="rs-cite">{mech.research.note}</p>
           </Study>
 
           <Study

@@ -10,7 +10,20 @@
   --rule: rgba(15, 20, 24, 0.14);
   --bg-surface: #D3DCDF;
   --accent-text: #1E7C78;
-  background: #E6ECEE;
+  /* No hard edge: the page fades into the light over a long ramp and back out
+     of it, the way a room's lights come up. Padding keeps the text on the
+     light part. */
+  --ramp: clamp(160px, 26vh, 300px);
+  padding-block: calc(var(--section-pad-y) + var(--ramp) * 0.7);
+  background: linear-gradient(to bottom,
+    #0F1418 0,
+    #2A3338 calc(var(--ramp) * 0.25),
+    #8E999E calc(var(--ramp) * 0.6),
+    #E6ECEE var(--ramp),
+    #E6ECEE calc(100% - var(--ramp)),
+    #8E999E calc(100% - var(--ramp) * 0.6),
+    #2A3338 calc(100% - var(--ramp) * 0.25),
+    #0F1418 100%);
   color: var(--text-primary);
   color-scheme: light;
 }

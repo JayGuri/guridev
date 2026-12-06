@@ -1,10 +1,12 @@
 'use client';
 
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { SCREENS, SCREEN_ORDER } from '@/lib/content';
 import { DeskContext } from '@/components/desk/deskContext';
 import './screens.css';
 import './screens-live.css';
+import './screens-color.css';
+import TechIcon from './TechIcon';
 
 export const clamp = (i, n) => Math.min(Math.max(Number.isFinite(i) ? Math.trunc(i) : 0, 0), n - 1);
 
@@ -63,7 +65,7 @@ export function Frame({ id, variant, children }) {
 }
 
 // Controlled tablist. Arrow keys, Home and End move the selection and the focus.
-export function Rail({ uid, label, items, active, onSelect, vertical, className = '', render }) {
+export function Rail({ uid, label, items, active, onSelect, vertical, className = '', style, render }) {
   const ref = useRef(null);
 
   // In flow the rail is a horizontal scroller: keep the active chip in view
@@ -96,7 +98,7 @@ export function Rail({ uid, label, items, active, onSelect, vertical, className 
       aria-label={label}
       aria-orientation={vertical ? 'vertical' : 'horizontal'}
       className={`scr-rail ${className}`}
-      style={{ '--i': active, '--n': items.length }}
+      style={{ ...style, '--i': active, '--n': items.length }}
       onKeyDown={onKeyDown}
     >
       <span className="scr-rail__marker" aria-hidden="true" />
@@ -144,10 +146,50 @@ export function Figure({ value, label }) {
   );
 }
 
+// The stack as chips, each with its tool's own mark where it has one.
 export function Stack({ items }) {
   return (
     <ul className="scr-stack" aria-label="Stack">
-      {items.map((s) => <li key={s}>{s}</li>)}
+      {items.map((s) => <li key={s}><TechIcon name={s} />{s}</li>)}
     </ul>
+  );
+}
+
+// Copy marks its key phrases with **double stars**; they render in the
+// entry's own colour.
+export function Rich({ text }) {
+  return text.split('**').map((t, i) => (i % 2 ? <strong key={i} className="scr-em">{t}</strong> : t));
+}
+
+// Photos that run beside an entry: a slow crossfade with a slight drift, a
+// caption, and dots to pick one. Hover holds it; reduced motion keeps it still.
+export function Gallery({ items }) {
+  const [n, setN] = useState(0);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (items.length < 2 || held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const t = setInterval(() => setN((k) => (k + 1) % items.length), 4200);
+    return () => clearInterval(t);
+  }, [items.length, held]);
+  const g = items[n] ?? items[0];
+  return (
+    <figure className="scr-gal" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
+      <div className="scr-gal__frame">
+        {items.map((x, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={x.src} src={x.src} alt={i === n ? x.alt : ''} aria-hidden={i !== n || undefined} data-on={i === n || undefined} style={x.pos ? { objectPosition: x.pos } : undefined} loading={i === n ? undefined : 'lazy'} decoding="async" />
+        ))}
+      </div>
+      <figcaption className="scr-gal__cap">
+        <span key={n} className="scr-gal__text">{g.caption}</span>
+        {items.length > 1 && (
+          <span className="scr-gal__dots">
+            {items.map((x, i) => (
+              <button key={x.src} type="button" aria-label={`Photo ${i + 1} of ${items.length}`} aria-pressed={i === n} onClick={() => setN(i)} />
+            ))}
+          </span>
+        )}
+      </figcaption>
+    </figure>
   );
 }

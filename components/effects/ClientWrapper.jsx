@@ -26,7 +26,8 @@ function SectionName() {
     const top = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) root.dataset.band = 'light'; else delete root.dataset.band;
     }, { rootMargin: '0px 0px -92% 0px' });
-    const band = document.querySelector('.people');
+    // The band's content, not its edge: its edges are a ramp from the dark.
+    const band = document.querySelector('.people > .wrap');
     if (band) top.observe(band);
     return () => { io.disconnect(); top.disconnect(); delete root.dataset.band; };
   }, []);

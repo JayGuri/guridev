@@ -79,6 +79,8 @@ function Toolkit({ tab }) {
   );
 }
 
+const tier = (place) => (place === 'Winner' ? 'gold' : place === 'Runner-Up' ? 'silver' : /2nd Runner/.test(place) ? 'bronze' : 'other');
+
 function Trophies({ tab }) {
   const wins = tab.awards.filter((a) => a.place === 'Winner');
   const rest = tab.awards.filter((a) => a.place !== 'Winner');
@@ -86,7 +88,7 @@ function Trophies({ tab }) {
     <div className="ab-trophies">
       <ul className="ab-wins">
         {wins.map((a) => (
-          <li key={a.event}>
+          <li key={a.event} data-tier="gold">
             <span className="ab-wins__place">{a.place}</span>
             <strong>{a.event}</strong>
             <span className="ab-wins__detail">{a.detail}</span>
@@ -95,7 +97,7 @@ function Trophies({ tab }) {
       </ul>
       <ul className="ab-list">
         {rest.map((a) => (
-          <li key={a.event}>
+          <li key={a.event} data-tier={tier(a.place)}>
             <span className="ab-list__place">{a.place}</span>
             <strong>{a.event}</strong>
             <span className="ab-list__detail">{a.detail}</span>

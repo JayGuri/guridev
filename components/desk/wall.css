@@ -164,8 +164,7 @@ body.desk-wall .desk-intro {
 }
 
 /* Shared: the one action in a panel or tag. */
-.wall-panel__project a,
-.desk-tag__act {
+.wall-panel__project a {
   justify-self: start;
   display: inline-flex;
   align-items: center;
@@ -182,37 +181,77 @@ body.desk-wall .desk-intro {
   cursor: pointer;
   transition: filter 0.2s ease;
 }
-.wall-panel__project a:hover, .desk-tag__act:hover { filter: brightness(1.08); }
+.wall-panel__project a:hover { filter: brightness(1.08); }
 
-/* ─── The tag beside a desk object ──────────────────────────────────────── */
+/* ─── The card beside a desk object ─────────────────────────────────────── */
+/* It slides in from the right and its parts follow one after another; the
+   object's own colour (--hue) runs through the kind label, the edge light,
+   the numbers and the action. */
 .desk-tag {
   position: absolute;
   top: 50%;
-  right: clamp(16px, 7vw, 120px);
+  right: clamp(16px, 6vw, 110px);
   z-index: 7;
-  width: min(360px, 38vw);
-  transform: translate(24px, -50%);
+  width: min(400px, 40vw);
+  max-height: calc(100svh - 140px);
+  transform: translate(28px, -50%) scale(0.98);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.4s var(--ease-out);
+  transition: opacity 0.3s ease, transform 0.55s var(--ease-out);
 }
 .desk-tag[data-open] { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
 .desk-tag__card {
+  --hue-ink: color-mix(in srgb, var(--hue) 80%, #fff);
+  position: relative;
   display: grid;
   gap: 14px;
-  padding: 20px 20px 22px;
+  max-height: calc(100svh - 140px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 20px 22px 22px;
   border-radius: var(--r-panel);
-  border: 1px solid var(--rule);
-  background: #121A1F; /* solid: on phones it sits over the page's own text */
-  box-shadow: var(--shadow);
+  border: 1px solid color-mix(in srgb, var(--hue) 26%, var(--rule));
+  background:
+    radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--hue) 14%, transparent), transparent 60%),
+    #121A1F; /* solid: on phones it sits over the page's own text */
+  box-shadow: var(--shadow), 0 30px 80px -40px color-mix(in srgb, var(--hue) 55%, transparent);
 }
-.desk-tag__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* A line of the object's colour along the top edge, drawn in on open. */
+.desk-tag__card::before {
+  content: ''; position: absolute; left: 18px; right: 18px; top: -1px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--hue), transparent);
+  transform-origin: 50% 50%;
+  animation: dt-line 0.7s var(--ease-out) 0.1s both;
+}
+@keyframes dt-line { from { transform: scaleX(0); opacity: 0; } }
+.desk-tag__card > * { animation: dt-in 0.5s var(--ease-out) both; }
+.desk-tag__card > :nth-child(2) { animation-delay: 60ms; }
+.desk-tag__card > :nth-child(3) { animation-delay: 110ms; }
+.desk-tag__card > :nth-child(4) { animation-delay: 160ms; }
+.desk-tag__card > :nth-child(5) { animation-delay: 210ms; }
+.desk-tag__card > :nth-child(6) { animation-delay: 260ms; }
+.desk-tag__card > :nth-child(n + 7) { animation-delay: 310ms; }
+@keyframes dt-in { from { opacity: 0; transform: translateY(10px); } }
+
+.desk-tag__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.desk-tag__kind {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  font-size: 0.8125rem; font-weight: 600; color: var(--hue-ink);
+}
+.desk-tag__kind i { width: 8px; height: 8px; border-radius: 50%; background: var(--hue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hue) 22%, transparent); animation: dt-pulse 2.4s ease-in-out infinite; }
+@keyframes dt-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--hue) 6%, transparent); } }
 .desk-tag__head h3 {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 750;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--text-primary);
 }
 .desk-tag__close {
+  flex: none;
   display: grid;
   place-items: center;
   width: 40px;
@@ -222,7 +261,9 @@ body.desk-wall .desk-intro {
   background: transparent;
   color: var(--text-primary);
   cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s var(--ease-out);
 }
+.desk-tag__close:hover { border-color: var(--hue); transform: rotate(90deg); }
 /* The cube collection: 5:4 from the bottom shows all six towers and the mat. */
 .desk-tag__photo {
   width: 100%;
@@ -232,20 +273,102 @@ body.desk-wall .desk-intro {
   object-position: 50% 100%;
   border-radius: 8px;
 }
-.desk-tag__line { font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }
-.desk-tag__list { list-style: none; display: grid; gap: 6px; }
-.desk-tag__list li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.45; }
-.desk-tag__list li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 8px; height: 2px; background: var(--text-tertiary); }
-.desk-tag__mix {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(230, 236, 238, 0.06);
-  color: var(--accent-text);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  word-spacing: 0.15em;
+.desk-tag__line { font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; color: var(--text-primary); }
+.desk-tag strong { font-weight: 650; color: var(--hue-ink); }
+
+.desk-tag__facts { list-style: none; display: grid; gap: 8px; }
+.desk-tag__facts li { position: relative; padding-left: 18px; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+.desk-tag__facts li::before { content: ''; position: absolute; left: 0; top: 0.62em; width: 8px; height: 2px; border-radius: 1px; background: var(--hue); }
+
+.desk-tag__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 0; }
+.desk-tag__stats > div { padding: 10px 12px; border-radius: 8px; background: rgba(230, 236, 238, 0.045); border: 1px solid var(--rule); }
+.desk-tag__stats dt { font-size: 1.25rem; font-weight: 600; color: var(--hue-ink); line-height: 1.1; }
+.desk-tag__stats dd { margin: 4px 0 0; font-size: 0.8125rem; line-height: 1.35; color: var(--text-secondary); }
+
+.desk-tag__list { list-style: none; display: grid; }
+.desk-tag__list li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); font-size: 0.9375rem; line-height: 1.4; }
+.desk-tag__list li:last-child { border-bottom: 1px solid var(--rule); }
+.desk-tag__list b { font-weight: 650; color: var(--hue-ink); }
+.desk-tag__list span { color: var(--text-secondary); }
+
+.desk-tag__act {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border-radius: var(--r-ctl);
+  border: 0;
+  background: var(--hue);
+  color: #0b1114;
+  font: 600 0.9375rem var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s var(--ease-out);
 }
-.desk-tag button:focus-visible, .desk-tag a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.desk-tag__act:hover { filter: brightness(1.08); }
+.desk-tag__act:active { transform: scale(0.97); }
+.desk-tag button:focus-visible, .desk-tag a:focus-visible, .desk-tag input:focus-visible { outline: 2px solid var(--hue); outline-offset: 3px; }
+
+/* Small secondary buttons inside the widgets. */
+.dt-ghost {
+  min-height: 36px; padding: 0 12px; border-radius: var(--r-ctl);
+  border: 1px solid var(--border-hover); background: transparent; color: var(--text-primary);
+  font: 550 0.8125rem var(--font-body); cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s var(--ease-out);
+}
+.dt-ghost:hover { border-color: var(--hue); }
+.dt-ghost:active { transform: scale(0.97); }
+.dt-ghost[data-on] { background: var(--hue); border-color: var(--hue); color: #0b1114; }
+.dt-small { font-size: 0.75rem; color: var(--text-tertiary); }
+
+/* Camera: viewfinder and four dials. */
+.dt-exposure { display: grid; gap: 12px; }
+.dt-vf { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 8px; background: #000; }
+.dt-vf img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; transition: transform 0.35s var(--ease-out), filter 0.35s ease; }
+.dt-vf__grain {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  transition: opacity 0.3s ease;
+}
+.dt-vf__hud { position: absolute; left: 8px; bottom: 8px; padding: 3px 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.6875rem; }
+.dt-vf__ev { position: absolute; right: 8px; top: 8px; padding: 3px 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); color: #9be15d; font-size: 0.6875rem; font-weight: 600; }
+.dt-vf__ev[data-off] { color: #f2c14e; }
+.dt-dials { display: grid; gap: 6px; }
+.dt-dial { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.2rem; align-items: center; gap: 10px; font-size: 0.8125rem; color: var(--text-secondary); }
+.dt-dial b { font-size: 0.8125rem; font-weight: 600; color: var(--hue-ink); text-align: right; }
+.dt-dial input { width: 100%; accent-color: var(--hue); cursor: pointer; }
+
+/* Dev board: three packets, newest on top. */
+.dt-packets { display: grid; gap: 10px; }
+.dt-packets__rows { list-style: none; display: grid; gap: 8px; }
+.dt-packets__rows li { display: grid; gap: 4px; animation: dt-in 0.45s var(--ease-out) both; }
+.dt-packets__bytes { display: grid; grid-template-columns: repeat(21, 1fr); gap: 2px; }
+.dt-packets__bytes i { aspect-ratio: 1; border-radius: 1.5px; background: rgba(230, 236, 238, 0.16); }
+.dt-packets__bytes i[data-f='1'] { background: color-mix(in srgb, var(--hue) 55%, transparent); }
+.dt-packets__bytes i[data-f='2'] { background: rgba(230, 236, 238, 0.42); }
+.dt-packets__bytes i[data-flip] { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+.dt-packets__state { font-size: 0.75rem; color: var(--text-tertiary); }
+.dt-packets__rows li:first-child .dt-packets__state { color: #9be15d; }
+.dt-packets__rows li[data-bad] .dt-packets__state { color: var(--danger); }
+.dt-packets__rows li[data-bad] .dt-packets__bytes { animation: dt-shake 0.4s ease; }
+@keyframes dt-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.dt-packets__foot { display: flex; align-items: center; justify-content: space-between; font-size: 0.8125rem; color: var(--text-tertiary); }
+
+/* Cubes: the moves pop in one by one, then a stopwatch. */
+.dt-scramble { display: grid; gap: 10px; }
+.dt-moves { display: flex; flex-wrap: wrap; gap: 5px; }
+.dt-moves span {
+  min-width: 2.1em; padding: 4px 6px; border-radius: 5px; text-align: center;
+  background: rgba(230, 236, 238, 0.06); border: 1px solid var(--rule);
+  font: 600 0.8125rem var(--font-mono, ui-monospace, monospace); color: var(--hue-ink);
+  animation: dt-pop 0.35s var(--ease-out) both; animation-delay: calc(var(--i) * 28ms);
+}
+@keyframes dt-pop { from { opacity: 0; transform: scale(0.7); } }
+.dt-scramble__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dt-timer { margin-left: auto; font-size: 1.375rem; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
 /* Phones: the desk is a short sticky strip at the top, so the tag pins to the
    bottom of the screen, clear of the object it describes. */
@@ -261,6 +384,7 @@ body.desk-wall .desk-intro {
   transform: translateY(24px);
 }
 .desk--compact .desk-tag[data-open] { transform: none; }
+.desk--compact .desk-tag__card { max-height: none; overflow: visible; }
 .desk--compact .desk-tag__photo { width: auto; max-width: 100%; height: min(25svh, 220px); }
 
 /* ─── The keyboard row: hidden until Tab reaches it ─────────────────────── */
@@ -300,6 +424,7 @@ body.desk-wall .desk-intro {
 
 @media (prefers-reduced-motion: reduce) {
   .wall-panel, .desk-wallhint, .desk-tag { transition: none; }
+  .desk-tag__card > *, .desk-tag__card::before, .desk-tag__kind i, .dt-moves span, .dt-packets__rows li { animation: none; }
   .wall-ticket { animation: none; }
 }
 
