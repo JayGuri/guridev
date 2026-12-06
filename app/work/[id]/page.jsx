@@ -58,7 +58,7 @@ export default async function WorkPage({ params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <header className="cs-bar wrap">
         <Link href="/" className="cs-home"><Mark />{PERSON.name}</Link>
-        <Link href="/#desk" className="cs-back">Back to the desk</Link>
+        <Link href={`/?project=${p.id}#desk`} className="cs-back">Back to the desk</Link>
       </header>
 
       <main id="main">

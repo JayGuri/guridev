@@ -356,6 +356,30 @@ export default function DevStudio() {
     return () => window.removeEventListener('desk:goto', onGoto);
   }, [pinned, jumpPinned, jumpFlow]);
 
+  // Back from a project page (/?project=<id>#desk): land on that project on
+  // the centre monitor, not on the first screen. Read once; the layout can
+  // still switch to pinned after hydration, which only reschedules the jump.
+  const returnTo = useRef(undefined);
+  useEffect(() => {
+    if (returnTo.current === undefined) {
+      const id = new URLSearchParams(location.search).get('project');
+      returnTo.current = id ? PROJECTS.findIndex((p) => p.id === id) : -1;
+      if (id) history.replaceState(history.state, '', location.pathname + location.hash);
+    }
+    const item = returnTo.current;
+    if (item < 0) return undefined;
+    const screen = SCREEN_ORDER.indexOf('projects');
+    const t = setTimeout(() => {
+      returnTo.current = -1;
+      if (pinned) jumpPinned(screen, item, true);
+      else {
+        setFlowItems((prev) => prev.map((v, k) => (k === screen ? item : v)));
+        jumpFlow(screen);
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [pinned, jumpPinned, jumpFlow]);
+
   const deskApi = useMemo(() => SCREEN_ORDER.map((_, i) => ({
     index: i,
     exit: exitPinned,
