@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PERSON, PROJECTS } from '@/lib/content';
+import { PERSON, PROJECTS, PUBLICATION, BIBTEX } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 import { repoFacts } from '@/lib/github';
 import Mark from '@/components/ui/Mark';
+import CopyCite from '@/components/ui/CopyCite';
 import TechIcon from '@/components/desk/screens/TechIcon';
 import '../work.css';
 
@@ -146,6 +147,19 @@ export default async function WorkPage({ params }) {
             <div className="cs-row">
               <h2 className="cs-h">Where it stands</h2>
               <p className="cs-note">{p.note}</p>
+            </div>
+          )}
+
+          {PUBLICATION.project === p.id && (
+            <div className="cs-row">
+              <h2 className="cs-h">Cite the paper</h2>
+              <div className="cs-cite">
+                <p className="cs-note">{PUBLICATION.cite}</p>
+                <p className="cs-actions">
+                  <CopyCite text={PUBLICATION.cite} label="Copy citation" copied="Citation copied" />
+                  <CopyCite text={BIBTEX} label="BibTeX" copied="BibTeX copied" />
+                </p>
+              </div>
             </div>
           )}
         </section>

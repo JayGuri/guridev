@@ -164,6 +164,7 @@
 .cs-stack svg { width: 16px; height: 16px; flex: none; }
 
 .cs-note { max-width: 62ch; color: var(--text-secondary); line-height: 1.6; }
+.cs-cite .cs-actions { margin-top: 20px; }
 
 /* A pipeline is a sequence, so its steps are numbered. */
 .cs-flow {
