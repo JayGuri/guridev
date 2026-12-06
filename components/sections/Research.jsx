@@ -173,7 +173,7 @@ const LAKE = (() => {
   });
 })();
 
-// The 63 bytes, coloured by field once one is picked. Tapping a byte picks its
+// The 63 bytes, tinted by field; picking one lights its bytes. Tapping a byte picks its
 // field; the buttons do the same from the keyboard.
 const FIELD_OF = BUOY_PACKET.flatMap((f, n) => Array(f.bytes).fill(n));
 function Packet() {
@@ -182,11 +182,11 @@ function Packet() {
   return (
     <div className="rs-packet" data-pick={pick ?? undefined}>
       <div className="rs-bytes" aria-hidden="true" onClick={(e) => { const k = e.target.dataset?.k; if (k != null) setPick(FIELD_OF[k]); }}>
-        {FIELD_OF.map((n, k) => <i key={k} data-k={k} data-on={pick === n || undefined} style={{ '--k': k }} />)}
+        {FIELD_OF.map((n, k) => <i key={k} data-k={k} data-f={n} data-on={pick === n || undefined} style={{ '--k': k }} />)}
       </div>
       <div className="rs-packet__fields">
         {BUOY_PACKET.map((x, n) => (
-          <button key={x.name} type="button" aria-pressed={pick === n} onClick={() => setPick(pick === n ? null : n)}>
+          <button key={x.name} type="button" data-f={n} aria-pressed={pick === n} onClick={() => setPick(pick === n ? null : n)}>
             {x.name} <span className="readout">{x.bytes} B</span>
           </button>
         ))}

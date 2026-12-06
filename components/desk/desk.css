@@ -283,7 +283,7 @@ body.desk-docked .desk-switch {
   width: 100%;
   max-width: 880px;
   margin: 0 auto;
-  padding: 36px 16px 80px;
+  padding: 36px var(--gutter, 20px) 80px;
 }
 .desk__flow .desk-intro { color: var(--text-primary, #ECF1F3); }
 .desk__flow .desk-intro__text { color: var(--text-secondary, rgba(236, 241, 243, 0.74)); }

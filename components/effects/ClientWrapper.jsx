@@ -21,7 +21,14 @@ function SectionName() {
       for (const e of entries) if (e.isIntersecting) setLabel(names.get(e.target.id) ?? '');
     }, { rootMargin: '-50% 0px -50% 0px' });
     els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    // The header's fade matches what sits under it: light over the light band.
+    const root = document.documentElement;
+    const top = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) root.dataset.band = 'light'; else delete root.dataset.band;
+    }, { rootMargin: '0px 0px -92% 0px' });
+    const band = document.querySelector('.people');
+    if (band) top.observe(band);
+    return () => { io.disconnect(); top.disconnect(); delete root.dataset.band; };
   }, []);
   return (
     <span className="sm-where" aria-hidden="true" data-on={label ? '' : undefined}>

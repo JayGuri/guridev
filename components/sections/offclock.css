@@ -154,7 +154,7 @@
 }
 @media (max-width: 560px) {
   .oc-row--football { grid-template-columns: 1fr; }
-  .oc-photo--tall { max-width: 320px; }
+  .oc-photo--tall { aspect-ratio: 4 / 5; }
   .oc-results > div { grid-template-columns: 1fr; gap: 2px; }
 }
 
