@@ -12,6 +12,11 @@ const nextConfig = {
     root: __dirname,
   },
   poweredByHeader: false,
+  experimental: {
+    // One page, mostly first visits, 26 KB of CSS (brotli): inlining it removes
+    // six render-blocking requests from the critical path.
+    inlineCss: true,
+  },
   async headers() {
     return [
       {

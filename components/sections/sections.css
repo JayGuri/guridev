@@ -135,7 +135,7 @@
 }
 
 .hero-late {
-  animation: hero-settle 0.9s var(--ease-out) 0.5s both;
+  animation: hero-settle 0.8s var(--ease-out) 0.2s both;
 }
 
 @keyframes hero-rise {
