@@ -4,7 +4,7 @@
 // Commands live in lib/commands.js; this file is only the terminal around them.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { run, complete } from '@/lib/commands';
+import { run, complete, ghSummary, GH_USER } from '@/lib/commands';
 import { PHOTOS } from '@/lib/photography';
 import { lockScroll, unlockScroll, scrollToHash } from '@/lib/scroll';
 import './console.css';
@@ -94,6 +94,15 @@ export default function Console() {
     if (!action) return;
     if (action.type === 'clear') { setLines([]); return; }
     if (action.type === 'close') { toggle(false); return; }
+    if (action.type === 'github') {
+      // Unauthenticated and from the visitor's browser: GitHub allows 60 an hour.
+      fetch(`https://api.github.com/users/${GH_USER}/events/public?per_page=50`, { headers: { Accept: 'application/vnd.github+json' } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((events) => ghSummary(events))
+        .catch(() => [{ s: 'GitHub did not answer. open github to see it there.', k: 'err' }])
+        .then((out) => setLines((prev) => [...prev, ...withIds(out)]));
+      return;
+    }
     if (action.type === 'open') {
       if (action.url.startsWith('mailto:')) window.location.assign(action.url);
       else window.open(action.url, '_blank', 'noopener,noreferrer');
