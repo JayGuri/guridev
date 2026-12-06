@@ -672,7 +672,7 @@ const InfiniteMenu = ({
       gl.uniform1f(uniforms.uCells, atlas.cells);
       gl.uniform1f(uniforms.uInset, 2 / atlas.cell);
       gl.uniform1f(uniforms.uRoundness, s.roundness);
-      gl.uniform1f(uniforms.uGrayscale, s.grayscale ? 1 : 0);
+      gl.uniform1f(uniforms.uGrayscale, s.grayscale ? 0.55 : 0); // partial: the front photo is full colour, the rest muted, not grey
       gl.uniform1f(uniforms.uDim, s.dim * (0.45 + 0.55 * state.settle));
       gl.uniform1f(uniforms.uReveal, state.reveal);
       if (s.theme === 'light') {

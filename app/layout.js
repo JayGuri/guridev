@@ -1,7 +1,7 @@
 import { Mona_Sans, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import ClientWrapper from '@/components/effects/ClientWrapper';
-import { PERSON, ABOUT } from '@/lib/content';
+import { PERSON, ABOUT, PUBLICATION } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 
 // Mona Sans is GitHub's variable typeface. The width axis is loaded too, because
@@ -57,6 +57,21 @@ const personLd = {
   sameAs: Object.values(PERSON.links),
   knowsAbout: ['Full-stack web development', 'Machine learning', 'Federated learning', 'Formal verification', 'IoT', 'Three.js'],
 };
+// The published paper, so search engines can tie it to the person.
+const paperLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ScholarlyArticle',
+  headline: PUBLICATION.title,
+  author: PUBLICATION.authors.map((name) => ({ '@type': 'Person', name })),
+  datePublished: String(PUBLICATION.year),
+  pagination: PUBLICATION.pages,
+  url: PUBLICATION.url,
+  isPartOf: {
+    '@type': 'PublicationIssue',
+    issueNumber: PUBLICATION.issue,
+    isPartOf: { '@type': 'PublicationVolume', volumeNumber: PUBLICATION.volume, isPartOf: { '@type': 'Periodical', name: PUBLICATION.journal } },
+  },
+};
 
 export const viewport = {
   themeColor: '#0F1418',
@@ -69,7 +84,7 @@ export default function RootLayout({ children }) {
       <body className={mona.className}>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd).replace(/</g, '\\u003c') }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify([personLd, paperLd]).replace(/</g, '\\u003c') }}
         />
         <ClientWrapper>{children}</ClientWrapper>
       </body>

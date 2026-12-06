@@ -11,6 +11,9 @@ import './contact.css';
 
 // Three checks, so react-hook-form's own rules instead of a schema library.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// What the message is about; it leads the email so it can be sorted at a glance.
+const TOPICS = ['Research', 'A product to build', 'An opportunity', 'Something else'];
+
 const RULES = {
   name: { validate: (v) => v.trim().length >= 2 || 'Please tell me your name.' },
   email: { validate: (v) => EMAIL_RE.test(v.trim()) || 'That does not look like an email address.' },
@@ -75,10 +78,12 @@ export default function Contact() {
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
     mode: 'onTouched',
-    defaultValues: { name: '', email: '', message: '' },
+    defaultValues: { name: '', email: '', message: '', topic: TOPICS[0], website: '' },
   });
 
   async function onSubmit(data) {
+    // A filled honeypot is a bot: act as if it sent, send nothing.
+    if (data.website) { setState('sent'); reset(); return; }
     setState('sending');
     // Keep what they wrote, so a failed send can be handed to their mail client.
     setMailto(
@@ -91,7 +96,7 @@ export default function Contact() {
       await emailjs.send(
         EMAILJS.service,
         EMAILJS.template,
-        { from_name: data.name.trim(), from_email: data.email.trim(), message: data.message.trim() },
+        { from_name: data.name.trim(), from_email: data.email.trim(), message: `[${data.topic}] ${data.message.trim()}` },
         EMAILJS.key,
       );
       setState('sent');
@@ -160,6 +165,22 @@ export default function Contact() {
         <div className="ct-window">
           <form className="ct-form" onSubmit={handleSubmit(onSubmit)} noValidate>
             <p className="ct-to"><span>To</span> {PERSON.fullName}, {PERSON.location}</p>
+            <fieldset className="ct-topics">
+              <legend>About</legend>
+              <div className="ct-chips">
+                {TOPICS.map((t) => (
+                  <label key={t} className="ct-chip">
+                    <input type="radio" value={t} {...register('topic')} />
+                    <span>{t}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {/* Hidden from people and screen readers; bots fill every field. */}
+            <div className="ct-hp" aria-hidden="true">
+              <label htmlFor="ct-website">Leave this empty</label>
+              <input id="ct-website" type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
+            </div>
             <div className="ct-row">
               <Field id="ct-name" label="Your name" error={errors.name}>
                 <input type="text" autoComplete="name" {...field('name')} />

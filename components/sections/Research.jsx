@@ -2,11 +2,24 @@
 
 import { useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
-import { PROJECTS, EXPERIENCE, BUOY_PACKET } from '@/lib/content';
+import { PROJECTS, EXPERIENCE, BUOY_PACKET, PUBLICATION } from '@/lib/content';
 import './sections.css';
 import './research.css';
 
 const byId = (list, id) => list.find((x) => x.id === id);
+
+// Copies the APA citation; the label says what happened, then resets.
+function CopyCite() {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(PUBLICATION.cite); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* clipboard blocked: the citation is on the page */ }
+  };
+  return (
+    <button type="button" className="btn rs-copy" onClick={copy} aria-live="polite">
+      {done ? 'Citation copied' : 'Copy citation'}
+    </button>
+  );
+}
 const sentences = (text) => text.split(/(?<=[.?!])\s+/);
 
 // Seeded noise, so server and client draw the same figure.
@@ -276,12 +289,15 @@ export default function Research() {
               <li>Q2, Scopus-indexed journal</li>
               <li>2nd Runner-Up, DJS Sanshodhan</li>
             </ul>
-            <p className="rs-cite">Journal of Intelligent Decision Making and Information Science, Vol. 3, No. 18s (2026), pp. 644 to 661.</p>
-            {paper && (
-              <a className="btn btn-primary rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">
-                Read the paper
-              </a>
-            )}
+            <p className="rs-cite">{PUBLICATION.authors.join(', ')}. {PUBLICATION.journal}, Vol. {PUBLICATION.volume}, No. {PUBLICATION.issue} ({PUBLICATION.year}), pp. {PUBLICATION.pages}.</p>
+            <p className="rs-actions">
+              {paper && (
+                <a className="btn btn-primary rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">
+                  Read the paper
+                </a>
+              )}
+              <CopyCite />
+            </p>
           </Study>
 
           <Study

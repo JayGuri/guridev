@@ -185,4 +185,52 @@
 /* The first link takes the project's colour, with dark ink on it. */
 .scr .pj-links a:first-child { background: var(--hue); border-color: var(--hue); color: #0B1114; }
 .scr .pj-links a:first-child:hover { background: color-mix(in srgb, var(--hue) 86%, #fff); }
+.scr .pj-links a { border-color: color-mix(in srgb, var(--hue) 45%, transparent); }
 .scr .pj-links a:hover { border-color: var(--hue); }
+
+/* ═══ Waking a monitor ══════════════════════════════════════════════════════
+   As you sit down the reel fades, a dark screen types one command, and the
+   app comes up under it. The points then arrive one after another. */
+.scr-boot { display: none; }
+.scr--monitor .scr-boot {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: center;
+  background: #0B1114; color: var(--hue, var(--accent));
+  font: 500 34px/1 var(--mono); letter-spacing: 0.01em;
+  pointer-events: none; opacity: 0;
+}
+.scr-boot span {
+  display: inline-block; overflow: hidden; white-space: nowrap;
+  width: calc(var(--len) * 1ch + 0.6ch); color: #E6ECEE;
+}
+.scr-boot span::after {
+  content: ''; display: inline-block; width: 0.55ch; height: 1em; margin-left: 0.08ch;
+  vertical-align: -0.12em; background: var(--accent);
+  animation: scr-caret 0.5s steps(1) infinite;
+}
+@keyframes scr-caret { 50% { opacity: 0; } }
+.desk-screen__content[data-awake] .scr-boot { animation: scr-boot 0.95s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.desk-screen__content[data-awake] .scr-boot span { animation: scr-type 0.4s steps(var(--len)) 0.06s both; }
+@keyframes scr-boot { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes scr-type { from { width: 0; } }
+.desk-screen__content[data-awake] .scr--monitor .scr-body { animation: scr-wake 0.45s cubic-bezier(0.23, 1, 0.32, 1) 0.5s both; }
+@keyframes scr-wake { from { opacity: 0; transform: translateY(10px) scale(0.995); } }
+
+/* Points arrive in order, like lines landing in a log. */
+.scr--monitor :is(.xp-points, .pj-points) li { animation: scr-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.scr--monitor :is(.xp-points, .pj-points) li:nth-child(1) { animation-delay: 60ms; }
+.scr--monitor :is(.xp-points, .pj-points) li:nth-child(2) { animation-delay: 110ms; }
+.scr--monitor :is(.xp-points, .pj-points) li:nth-child(3) { animation-delay: 155ms; }
+.scr--monitor :is(.xp-points, .pj-points) li:nth-child(4) { animation-delay: 195ms; }
+.scr--monitor :is(.xp-points, .pj-points) li:nth-child(n + 5) { animation-delay: 230ms; }
+.scr .scr-fig__value { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-screen__content[data-awake] .scr-boot, .desk-screen__content[data-awake] .scr-boot span,
+  .desk-screen__content[data-awake] .scr--monitor .scr-body, .scr--monitor :is(.xp-points, .pj-points) li { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-screen__content[data-awake] .scr--monitor .scr-body { animation: scr-fade 0.3s ease both; }
+}
+@keyframes scr-fade { from { opacity: 0; } }
+.scr--monitor .xp-stats[data-photo] .scr-fig__value { font-size: 54px; }

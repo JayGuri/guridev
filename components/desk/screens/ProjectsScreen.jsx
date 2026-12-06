@@ -55,7 +55,7 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
             </p>
           )}
         </div>
-        <aside className="pj-aside" data-gallery={p.gallery ? true : undefined}>
+        <aside className="pj-aside" data-gallery={p.gallery || p.flow ? true : undefined}>
           {p.gallery && <Gallery items={p.gallery} />}
           {!p.gallery && p.flow && (
             <ol className="pj-flow" aria-label="How it works">

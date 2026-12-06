@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SCREENS, SCREEN_ORDER } from '@/lib/content';
 import { DeskContext } from '@/components/desk/deskContext';
 import './screens.css';
@@ -18,6 +18,9 @@ const LIGHTS = [
   { k: 'min', label: 'Minimise, back to the desk', glyph: '−' },
   { k: 'zoom', label: 'Next monitor', glyph: '+' },
 ];
+
+// The line each monitor types as it wakes.
+const BOOT = { experience: 'tail experience.log', projects: 'ls projects/', about: 'cat about.md' };
 
 export function Frame({ id, variant, children }) {
   const s = SCREENS[id];
@@ -60,6 +63,12 @@ export function Frame({ id, variant, children }) {
         <span className="scr-bar__blurb">{s.blurb}</span>
       </header>
       <div className="scr-body">{children}</div>
+      {variant !== 'flow' && (
+        // Plays once each time the monitor wakes (see .desk-screen__content[data-awake]).
+        <p className="scr-boot" aria-hidden="true" style={{ '--len': BOOT[id].length + 2 }}>
+          <span>$ {BOOT[id]}</span>
+        </p>
+      )}
     </section>
   );
 }
@@ -130,16 +139,54 @@ export function Panel({ uid, active, className = '', style, children }) {
   );
 }
 
+// Numbers in a figure count up from zero when it mounts: each new selection,
+// and each time a monitor wakes. Letters glued to a digit (Q2) stay put;
+// grouping and decimals match the final text, which is what readers hear.
+const DIGITS = /\d[\d,]*(?:\.\d+)?/g;
+function counted(text, k) {
+  const e = 1 - (1 - k) ** 3;
+  return text.replace(DIGITS, (m, at) => {
+    if (at > 0 && /[A-Za-z]/.test(text[at - 1])) return m;
+    const dec = (m.split('.')[1] || '').length;
+    const v = Number(m.replace(/,/g, '')) * e;
+    return m.includes(',')
+      ? v.toLocaleString(text.includes('₹') ? 'en-IN' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+      : v.toFixed(dec);
+  });
+}
+function useCount(text) {
+  const [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    if (!/\d/.test(text) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let raf = 0;
+    let t0 = 0;
+    // Reset before paint, so the count starts at zero without flashing the final value.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setK(0);
+    const step = (now) => {
+      t0 ||= now;
+      const x = Math.min(1, (now - t0) / 750);
+      setK(x);
+      if (x < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [text]);
+  return k >= 1 ? text : counted(text, k);
+}
+
 // A measured number. "20.9% → 0.5%" keeps its before-value small and its result large.
 export function Figure({ value, label }) {
   const parts = value.split(' → ');
   const to = parts[parts.length - 1];
+  const shown = useCount(to);
   const size = parts.length > 1 || to.length > 8 ? 'l' : to.length > 5 ? 'm' : 's';
   return (
     <li className="scr-fig" data-size={size}>
       <strong className="scr-fig__value">
         {parts.length > 1 && <span className="scr-fig__from">{parts[0]} → </span>}
-        {to}
+        <span aria-hidden="true">{shown}</span>
+        <span className="sr-only">{to}</span>
       </strong>
       <span className="scr-fig__label">{label}</span>
     </li>

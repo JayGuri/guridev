@@ -32,9 +32,19 @@ const CLOUD_FOLDER = 'portfolio/photography';
 const PUBLIC_PHOTOS = 'public/photos';
 let localMade = 0;
 
+// An 800px thumbnail beside each preview (public/photos/t), for the monitor
+// reels and the sphere's tiles, which never show a photo larger than that.
+async function ensureThumb(id) {
+  const src = path.join(PUBLIC_PHOTOS, `${id}.webp`);
+  const out = path.join(PUBLIC_PHOTOS, 't', `${id}.webp`);
+  if (existsSync(out) || !existsSync(src)) return;
+  await mkdir(path.dirname(out), { recursive: true });
+  await sharp(src).resize(800, 800, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 70 }).toFile(out);
+}
+
 async function ensureLocalPreview(id, buf, ext) {
   const out = path.join(PUBLIC_PHOTOS, `${id}.webp`);
-  if (existsSync(out)) return true;
+  if (existsSync(out)) { await ensureThumb(id); return true; }
   try {
     await mkdir(PUBLIC_PHOTOS, { recursive: true });
     const { data, needsAutoOrient } = await decodeForSharp(buf, ext);
@@ -45,6 +55,7 @@ async function ensureLocalPreview(id, buf, ext) {
       .webp({ quality: 72 })
       .toFile(out);
     localMade += 1;
+    await ensureThumb(id);
     return true;
   } catch (e) {
     console.error(`\n  local preview failed for ${id}: ${e.message}`);

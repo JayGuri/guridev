@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
+import { useInView } from 'framer-motion';
 import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK } from '@/lib/content';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
@@ -136,7 +137,7 @@ const THINGS = [
   ['cubes', 'The cube stack'], ['mirror', 'Mirror cube'], ['bat', 'Table tennis bat'],
   ['pi', 'Dev board'], ['keyboard', 'Keyboard: open the console'], ['mat', 'Desk mat'],
   ['note-buoy', 'Note: buoy'], ['note-cubepalm', 'Note: CubePalm'], ['note-paper', 'Note: paper'],
-  ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'], ['phone', 'Phone'],
+  ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'],
   ['gavel', 'Gavel'], ['trophy', 'Trophies'],
   ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
   ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
@@ -166,6 +167,8 @@ export default function DevStudio() {
   const pinned = mode === 'pinned';
 
   const sectionRef = useRef(null);
+  // The monitors' photo reels load on the first scroll into the desk, not with the hero.
+  const near = useInView(sectionRef, { once: true, margin: '0px 0px -12% 0px' });
   const stageRef   = useRef(null);
   const introRef   = useRef(null);
   const fadeRef    = useRef(null);
@@ -415,16 +418,19 @@ export default function DevStudio() {
         const showApp = pinned ? live : active === i;
         return createPortal(
           <>
-            <div className="desk-screen__content" inert={!live} aria-hidden={live ? undefined : 'true'}>
+            <div className="desk-screen__content" inert={!live} aria-hidden={live ? undefined : 'true'} data-awake={showApp || undefined}>
               <DeskContext.Provider value={pinned ? deskApi[i] : null}>
+                {/* Remounts on wake, so the figures count up and the panel
+                    enters again each time you sit down at this monitor. */}
                 <Screen
+                  key={showApp ? 'awake' : 'asleep'}
                   variant="monitor"
                   activeIndex={items[i]}
                   onSelect={(n) => jumpPinned(i, n, true)}
                 />
               </DeskContext.Provider>
             </div>
-            <PhotoReel kind={REELS[i]} hidden={showApp} />
+            {near && <PhotoReel kind={REELS[i]} hidden={showApp} />}
             {!live && (
               <button
                 type="button"

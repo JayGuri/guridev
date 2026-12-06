@@ -79,7 +79,9 @@
 .rs-honours li { position: relative; padding-left: 16px; font-size: 0.9375rem; color: var(--text-secondary); }
 .rs-honours li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--text-tertiary); }
 .rs-cite { margin-top: 14px; font-size: 0.875rem; line-height: 1.55; color: var(--text-tertiary); max-width: 60ch; }
-.rs-cta { margin-top: 24px; }
+.rs-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.rs-copy { border: 1px solid var(--border-hover); background: transparent; color: var(--text-primary); }
+.rs-copy:hover { border-color: var(--text-primary); }
 .rs-points { list-style: none; display: grid; gap: 12px; margin-top: 18px; max-width: 60ch; }
 .rs-points li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.6; }
 .rs-points li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 8px; height: 2px; background: var(--text-tertiary); }

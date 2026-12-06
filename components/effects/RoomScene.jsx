@@ -1565,34 +1565,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('camera', { center: new THREE.Vector3(2.06, deskSurf + 0.13, 1.04), size: [0.56, 0.32, 0.5], node: cam });
     }
 
-    // The phone, face up behind the bat: Jay's iPhone 14 Pro, which took 53 of
-    // the 56 photographs in the sphere. Its screen shows the first of them.
-    // Millimetres at the camera's scale (147.5 x 71.5 x 7.85 mm).
-    {
-      const P = 0.0035;
-      const phone = new THREE.Group();
-      const steel = new THREE.MeshStandardMaterial({ color: 0x3a393f, roughness: 0.32, metalness: 0.85 });
-      const slab = new THREE.Mesh(new RoundedBoxGeometry(71.5 * P, 7.85 * P, 147.5 * P, 4, 3.6 * P), steel);
-      slab.castShadow = true; phone.add(slab);
-      const glassTop = new THREE.Mesh(new RoundedBoxGeometry(69.5 * P, 0.6 * P, 145.5 * P, 2, 0.28 * P), new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.08, metalness: 0.6 }));
-      glassTop.position.y = 3.95 * P; phone.add(glassTop);
-      const shot = new THREE.TextureLoader().load('/photos/p_9b0b1c59df.webp', () => { if (still) S.renderStill?.(); });
-      shot.colorSpace = THREE.SRGBColorSpace;
-      // Cover the 0.47 screen with the 0.75 portrait: crop its sides.
-      shot.repeat.set(0.47 / 0.75, 1); shot.offset.set((1 - 0.47 / 0.75) / 2, 0);
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(66 * P, 142 * P), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: shot, emissiveIntensity: 0.85, roughness: 0.2 }));
-      screen.rotation.x = -Math.PI / 2; screen.position.y = 4.3 * P; phone.add(screen);
-      // The Dynamic Island, at the top edge (away from you).
-      const island = new THREE.Mesh(new RoundedBoxGeometry(20 * P, 0.3 * P, 6 * P, 2, 2.9 * P), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-      island.position.set(0, 4.5 * P, -63 * P); phone.add(island);
-      phone.position.set(-2.06, deskSurf + 3.93 * P, 0.46);
-      phone.rotation.y = 0.42;
-      scene.add(phone);
-      addPick('phone', { center: new THREE.Vector3(-2.06, deskSurf + 0.03, 0.46), size: [0.44, 0.08, 0.6], node: phone });
-    }
-
-    // A gavel on its block, behind the camera: two years of chairing rooms,
-    // as Vice President of DJS MUNSOC. The handle points to the right.
+    // A gavel on its block, under the centre screen to the right of its stand:
+    // a year of chairing rooms as Vice President of DJS MUNSOC.
     {
       const gavel = new THREE.Group();
       const wood = new THREE.MeshStandardMaterial({ color: 0x5b3420, roughness: 0.5, metalness: 0.05 });
@@ -1613,13 +1587,14 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       handle.rotation.x = Math.PI / 2 - Math.atan2(drop, len);
       handle.position.set(0, 0.108 - drop / 2, 0.05 + len / 2);
       handle.castShadow = true; gavel.add(handle);
-      gavel.position.set(2.52, deskSurf, 0.36);
-      gavel.rotation.y = Math.PI / 2 - 0.32;
+      gavel.position.set(0.78, deskSurf, 0.06);
+      gavel.rotation.y = Math.PI / 2 - 0.36;
       scene.add(gavel);
-      addPick('gavel', { center: new THREE.Vector3(2.75, deskSurf + 0.08, 0.45), size: [0.75, 0.2, 0.42], node: gavel });
+      addPick('gavel', { center: new THREE.Vector3(1.0, deskSurf + 0.08, 0.14), size: [0.72, 0.2, 0.4], node: gavel });
     }
 
-    // A trophy at the back right: the Trophies tab, on the desk.
+    // A trophy under the centre screen, left of its stand: the Trophies tab, on
+    // the desk. Scaled down so it never covers the bottom of the screen.
     {
       const trophy = new THREE.Group();
       const gold = new THREE.MeshStandardMaterial({ color: 0xd8aa45, roughness: 0.25, metalness: 0.95, side: THREE.DoubleSide });
@@ -1636,10 +1611,11 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         const h = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.011, 10, 28, Math.PI), gold);
         h.position.set(sx * 0.13, 0.44, 0); h.rotation.z = -sx * Math.PI / 2; trophy.add(h);
       }
-      trophy.position.set(3.6, deskSurf, -0.12);
-      trophy.rotation.y = -0.3;
+      trophy.position.set(-0.82, deskSurf, 0.1);
+      trophy.rotation.y = 0.22;
+      trophy.scale.setScalar(0.78);
       scene.add(trophy);
-      addPick('trophy', { center: new THREE.Vector3(3.6, deskSurf + 0.27, -0.12), size: [0.42, 0.56, 0.3], node: trophy });
+      addPick('trophy', { center: new THREE.Vector3(-0.82, deskSurf + 0.21, 0.1), size: [0.36, 0.46, 0.28], node: trophy });
     }
 
     // A dev board (the buoy runs on an ESP32-S3), scaled up so it reads from the overview. Board-local:
