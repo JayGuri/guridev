@@ -18,7 +18,15 @@ function SectionName() {
     const names = new Map(NAV.filter((n) => n.href !== '#hero').map((n) => [n.href.slice(1), n.label]));
     const els = ['hero', ...names.keys()].map((id) => document.getElementById(id)).filter(Boolean);
     const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) setLabel(names.get(e.target.id) ?? '');
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const id = e.target.id;
+        setLabel(names.get(id) ?? '');
+        // The address follows the reading, so a copied link opens where you were.
+        // Replace, never push: scrolling must not fill the back button.
+        const url = id === 'hero' ? location.pathname + location.search : `#${id}`;
+        if ((id === 'hero' ? '' : `#${id}`) !== location.hash) history.replaceState(history.state, '', url);
+      }
     }, { rootMargin: '-50% 0px -50% 0px' });
     els.forEach((el) => io.observe(el));
     // The header's fade matches what sits under it: light over the light band.
