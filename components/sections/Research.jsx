@@ -10,17 +10,37 @@ import './research.css';
 const byId = (list, id) => list.find((x) => x.id === id);
 
 // Copies the APA citation; the label says what happened, then resets.
-function CopyCite() {
+function CopyCite({ text, label, copied }) {
   const [done, setDone] = useState(false);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(PUBLICATION.cite); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* clipboard blocked: the citation is on the page */ }
+    try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* clipboard blocked: the citation is on the page */ }
   };
   return (
     <button type="button" className="btn rs-copy" onClick={copy} aria-live="polite">
-      {done ? 'Citation copied' : 'Copy citation'}
+      {done ? copied : label}
     </button>
   );
 }
+
+// The same paper as BibTeX, built from PUBLICATION so the two never disagree.
+// 'J. M. Guri' becomes 'Guri, J. M.'; an en dash in the pages becomes '--'.
+const BIBTEX = (() => {
+  const p = PUBLICATION;
+  const authors = p.authors.map((a) => { const w = a.split(' '); return `${w.pop()}, ${w.join(' ')}`; }).join(' and ');
+  const key = `${p.authors[0].split(' ').pop().toLowerCase()}${p.year}hunger`;
+  return [
+    `@article{${key},`,
+    `  title = {${p.title}},`,
+    `  author = {${authors}},`,
+    `  journal = {${p.journal}},`,
+    `  volume = {${p.volume}},`,
+    `  number = {${p.issue}},`,
+    `  pages = {${p.pages.replace('–', '--')}},`,
+    `  year = {${p.year}},`,
+    `  url = {${p.url}}`,
+    '}',
+  ].join('\n');
+})();
 const sentences = (text) => text.split(/(?<=[.?!])\s+/);
 
 // Seeded noise, so server and client draw the same figure.
@@ -297,7 +317,8 @@ export default function Research() {
                   Read the paper
                 </a>
               )}
-              <CopyCite />
+              <CopyCite text={PUBLICATION.cite} label="Copy citation" copied="Citation copied" />
+              <CopyCite text={BIBTEX} label="BibTeX" copied="BibTeX copied" />
               <Link className="text-link rs-more" href="/work/hunger">The full write-up</Link>
             </p>
           </Study>
