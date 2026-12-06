@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PERSON, PROJECTS } from '@/lib/content';
+import { SITE_URL } from '@/lib/site';
 import Mark from '@/components/ui/Mark';
 import './work.css';
 
@@ -10,9 +11,19 @@ export const metadata = {
   alternates: { canonical: '/work' },
 };
 
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Write-ups',
+  url: `${SITE_URL}/work`,
+  author: { '@type': 'Person', name: PERSON.name, url: SITE_URL },
+  hasPart: PROJECTS.map((p) => ({ '@type': 'CreativeWork', name: p.name, description: p.tagline, url: `${SITE_URL}/work/${p.id}` })),
+};
+
 export default function WorkIndex() {
   return (
     <div className="cs">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="cs-bar wrap">
         <Link href="/" className="cs-home"><Mark />{PERSON.name}</Link>
