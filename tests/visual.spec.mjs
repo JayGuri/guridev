@@ -5,7 +5,7 @@ import { ROUTES, MISSING } from './routes.mjs';
 // with the last accepted screenshots. Still frames: reduced motion, a fixed
 // clock, and the live parts (3D, clocks, GitHub dates) masked.
 const WIDTHS = { phone: [390, 844], tablet: [768, 1024], laptop: [1440, 900] };
-const LIVE = ['canvas', '.ct-flap', '.desk-intro__time', '.cs-repo', '.desk-screen__content'];
+const LIVE = ['canvas', '.ct-flap', '.desk-intro__time', '.cs-repo', '.desk-screen__content', '.desk__poster', '.desk-mount'];
 
 for (const path of [...ROUTES, MISSING]) {
   for (const [name, [width, height]] of Object.entries(WIDTHS)) {

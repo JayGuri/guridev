@@ -12,7 +12,8 @@
     "photos": "node scripts/photos.mjs",
     "test:e2e": "playwright test",
     "test:visual": "playwright test --project=visual",
-    "lighthouse": "lhci autorun"
+    "lighthouse": "lhci autorun",
+    "posters": "node scripts/desk-posters.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^5.0.3",

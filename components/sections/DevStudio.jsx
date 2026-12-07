@@ -183,18 +183,29 @@ export default function DevStudio() {
 
   const onFail = useCallback(() => setFailed(true), []);
 
-  // three.js and the scene build are one long main-thread task. Start them once
-  // the page is idle so they never stall the hero's entrance on a slow phone.
+  // three.js and the scene build are one long main-thread task (seconds on a
+  // mid-range phone), so nobody pays for it until they are on their way to the
+  // desk: once its top is a tenth of a screen into view, or on a desktop at the
+  // first sign of a person (a mouse move, a scroll, a key). Until then, and
+  // while it builds, the stage shows a still of the same view.
   const [sceneReady, setSceneReady] = useState(false);
   useEffect(() => {
+    if (mode === 'flat' || sceneReady) return undefined;
     const go = () => setSceneReady(true);
-    if ('requestIdleCallback' in window) {
-      const id = requestIdleCallback(go, { timeout: 1200 });
-      return () => cancelIdleCallback(id);
-    }
-    const t = setTimeout(go, 600);
-    return () => clearTimeout(t);
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin: '0px 0px -10% 0px' });
+    if (sectionRef.current) io.observe(sectionRef.current);
+    const intent = mode === 'pinned' ? ['pointermove', 'wheel', 'keydown', 'pointerdown', 'touchstart'] : [];
+    intent.forEach((ev) => window.addEventListener(ev, go, { passive: true, once: true }));
+    return () => { io.disconnect(); intent.forEach((ev) => window.removeEventListener(ev, go)); };
+  }, [mode, sceneReady]);
+
+  // The still matches the lamp: day or night in Mumbai.
+  const [night, setNight] = useState(true);
+  useEffect(() => {
+    const check = () => setNight(daylight(mumbaiHour()) <= 0.5);
+    check();
   }, []);
+  const poster = `/photos/desk/poster-${layout === 'pinned' ? 'pinned' : 'compact'}-${night ? 'night' : 'day'}.webp`;
 
   // The wall: hover names a thing, a click flies to it, a second click opens
   // its panel (RoomScene reports all three through onWall).
@@ -448,6 +459,8 @@ export default function DevStudio() {
       {mode !== 'still' && (
         <Switcher active={active} items={scrollItems} showCount={pinned} onJump={onJump} />
       )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="desk__poster" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" data-gone={screenEls ? true : undefined} />
       {sceneReady && <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
       <div className="desk__fade" ref={fadeRef} aria-hidden="true" />
       {pinned && <Intro innerRef={introRef} pinned />}

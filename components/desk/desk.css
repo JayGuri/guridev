@@ -24,6 +24,18 @@
 }
 .desk-mount[data-ready] { opacity: 1; }
 
+/* The still of the same view, until the live scene has faded in over it
+   (scripts/desk-posters.mjs renders it). */
+.desk__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.6s ease 0.9s;
+}
+.desk__poster[data-gone] { opacity: 0; }
+
 .desk-css { position: absolute; inset: 0; }
 .desk-gl  { position: absolute; inset: 0; display: block; pointer-events: none; }
 
@@ -316,5 +328,5 @@ body.desk-docked .desk-switch {
   /* The slideshow fades each slide in and out; with motion off, show the first one. */
   .reel-slide, .reel-slide img, .reel-slide figcaption { animation: none !important; }
   .reel-slide:first-child, .reel-slide:first-child figcaption { opacity: 1; }
-  .desk-mount { transition: none; }
+  .desk-mount, .desk__poster { transition: none; }
 }

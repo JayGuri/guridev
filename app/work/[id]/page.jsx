@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { PERSON, PROJECTS, PUBLICATION, BIBTEX } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
@@ -92,15 +93,15 @@ export default async function WorkPage({ params }) {
 
         {lead ? (
           <section className="cs-media wrap" aria-label="Photographs">
+            {/* Resized per screen by next/image: a phone gets a phone-sized file.
+                The width and height only seed the sizes; the CSS sets the shape. */}
             <figure className="cs-shot cs-shot--lead">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={lead.src} alt={lead.alt} fetchPriority="high" style={{ objectPosition: lead.pos ?? '50% 0%' }} />
+              <Image src={lead.src} alt={lead.alt} width={1600} height={900} sizes="(max-width: 1824px) 100vw, 1680px" preload style={{ objectPosition: lead.pos ?? '50% 0%' }} />
               {lead.caption && <figcaption>{lead.caption}</figcaption>}
             </figure>
             {more.map((g) => (
               <figure key={g.src} className="cs-shot">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={g.src} alt={g.alt} loading="lazy" decoding="async" style={{ objectPosition: g.pos ?? '50% 30%' }} />
+                <Image src={g.src} alt={g.alt} width={1200} height={800} sizes="(max-width: 760px) 100vw, 50vw" style={{ objectPosition: g.pos ?? '50% 30%' }} />
                 {g.caption && <figcaption>{g.caption}</figcaption>}
               </figure>
             ))}
