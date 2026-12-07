@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import exifr from 'exifr';
 import heicConvert from 'heic-convert';
-import SunCalc from 'suncalc';
+import * as SunCalc from 'suncalc'; // v2 has named exports only
 
 // sharp (bundled with Next) reads HEIC metadata but can't decode HEVC pixel
 // data, so HEIC gets a pure-JS pass through heic-convert first. libheif applies
