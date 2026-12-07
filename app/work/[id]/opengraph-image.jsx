@@ -4,16 +4,20 @@ import { join } from 'node:path';
 import { PERSON, PROJECTS } from '@/lib/content';
 
 // The site's typeface (Mona Sans, OFL): ExtraBold for the title, Regular for the rest.
-const font = (f) => readFile(join(process.cwd(), 'assets/fonts', f));
-const [bold, regular] = await Promise.all([font('MonaSans-ExtraBold.ttf'), font('MonaSans-Regular.ttf')]);
+// Literal paths, so the build traces both files into the function that draws
+// these on request.
+const [bold, regular] = await Promise.all([
+  readFile(join(process.cwd(), 'assets/fonts/MonaSans-ExtraBold.ttf')),
+  readFile(join(process.cwd(), 'assets/fonts/MonaSans-Regular.ttf')),
+]);
 
 // The link preview for a project page: its name large, in its own colour.
-export const size = { width: 1200, height: 630 };
-export const contentType = 'image/png';
-export const alt = 'A project by Jay Guri';
+const size = { width: 1200, height: 630 };
 
-export function generateStaticParams() {
-  return PROJECTS.map((p) => ({ id: p.id }));
+// One image per project, so its alt can name the project.
+export function generateImageMetadata({ params }) {
+  const p = PROJECTS.find((x) => x.id === params.id) ?? PROJECTS[0];
+  return [{ id: 'card', size, contentType: 'image/png', alt: `${p.name}, a project by ${PERSON.name}` }];
 }
 
 export default async function Image({ params }) {
