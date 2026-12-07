@@ -165,3 +165,45 @@
 @media (prefers-reduced-motion: reduce) {
   .con-panel, .con-scrim { transition: none; }
 }
+
+/* Search hits: a whole line you can click, or Tab to and press Enter. */
+.con-line--link {
+  display: block;
+  width: 100%;
+  padding: 0 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.con-line--link:hover,
+.con-line--link:focus-visible { background: var(--accent-soft); outline: none; }
+
+/* ascii: one character a pixel, so the lines must not wrap or breathe. */
+.con-line--ascii { font-size: 9px; line-height: 1; letter-spacing: 0.05em; white-space: pre; color: var(--text-secondary); }
+@media (max-width: 700px) { .con-line--ascii { font-size: 7.5px; } }
+
+.con-timer {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 14px 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: 600 clamp(2.5rem, 7vw, 4rem)/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.con-timer[data-running] { color: var(--accent); }
+.con-timer span { font: 400 12px/1 var(--font-mono); color: var(--text-tertiary); }
+
+.con-form input::placeholder { color: var(--text-tertiary); opacity: 1; }

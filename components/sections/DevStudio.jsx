@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { useInView } from 'framer-motion';
+import { track } from '@vercel/analytics';
 import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK } from '@/lib/content';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
@@ -82,7 +83,7 @@ function Intro({ innerRef, pinned }) {
       <h2 className="desk-intro__title" id="desk-title">The desk</h2>
       <p className="desk-intro__text">
         {pinned
-          ? 'Three monitors: experience, projects and a bit about me. Scroll to sit down at each one. Everything on the desk and the wall can be clicked.'
+          ? 'Three monitors: experience, projects and a bit about me. Scroll, or press the arrow keys, to sit down at each one. Everything on the desk and the wall can be clicked.'
           : 'Experience, projects and a bit about me, one screen each.'}
       </p>
       {pinned && <p className="desk-intro__time">{note}</p>}
@@ -356,29 +357,83 @@ export default function DevStudio() {
     return () => window.removeEventListener('desk:goto', onGoto);
   }, [pinned, jumpPinned, jumpFlow]);
 
-  // Back from a project page (/?project=<id>#desk): land on that project on
-  // the centre monitor, not on the first screen. Read once; the layout can
-  // still switch to pinned after hydration, which only reschedules the jump.
+  // Links into the desk: /?screen=<experience|projects|about>#desk sits down
+  // at that monitor, /?project=<id>#desk at that project (also the way back
+  // from a write-up). Read once; the layout can still switch to pinned after
+  // hydration, which only reschedules the jump.
   const returnTo = useRef(undefined);
   useEffect(() => {
     if (returnTo.current === undefined) {
-      const id = new URLSearchParams(location.search).get('project');
-      returnTo.current = id ? PROJECTS.findIndex((p) => p.id === id) : -1;
-      if (id) history.replaceState(history.state, '', location.pathname + location.hash);
+      const q = new URLSearchParams(location.search);
+      const item = PROJECTS.findIndex((p) => p.id === q.get('project'));
+      const screen = item >= 0 ? SCREEN_ORDER.indexOf('projects') : SCREEN_ORDER.indexOf(q.get('screen'));
+      returnTo.current = screen >= 0 ? { screen, item: Math.max(0, item) } : null;
     }
-    const item = returnTo.current;
-    if (item < 0) return undefined;
-    const screen = SCREEN_ORDER.indexOf('projects');
+    const to = returnTo.current;
+    if (!to) return undefined;
     const t = setTimeout(() => {
-      returnTo.current = -1;
-      if (pinned) jumpPinned(screen, item, true);
+      returnTo.current = null;
+      if (pinned) jumpPinned(to.screen, to.item, true);
       else {
-        setFlowItems((prev) => prev.map((v, k) => (k === screen ? item : v)));
-        jumpFlow(screen);
+        setFlowItems((prev) => prev.map((v, k) => (k === to.screen ? to.item : v)));
+        jumpFlow(to.screen);
       }
     }, 500);
     return () => clearTimeout(t);
   }, [pinned, jumpPinned, jumpFlow]);
+
+  // And the other way: the address follows the monitor you are at, so a
+  // copied link opens there. Replace, never push.
+  const wroteUrl = useRef(false);
+  useEffect(() => {
+    if (returnTo.current !== null) return;
+    let q = '';
+    if (active >= 0) {
+      const id = SCREEN_ORDER[active];
+      const item = (pinned ? scrollItems : flowItems)[active];
+      q = id === 'projects' ? `?project=${PROJECTS[item]?.id ?? PROJECTS[0].id}` : `?screen=${id}`;
+    } else if (!wroteUrl.current) return;
+    wroteUrl.current = active >= 0;
+    const url = `${location.pathname}${q}#desk`;
+    if (url !== location.pathname + location.search + location.hash) {
+      try { history.replaceState(history.state, '', url); } catch { /* Safari caps the rate; the next change writes it */ }
+    }
+  }, [active, pinned, scrollItems, flowItems]);
+
+  // Left and right arrows walk the monitors while the desk fills the view,
+  // unless focus is somewhere that owns the arrows (a tab rail, a field).
+  const activeRef = useRef(active);
+  useEffect(() => { activeRef.current = active; }, [active]);
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"], [role="tablist"], [role="slider"], [role="dialog"], [aria-modal]')) return;
+      const sec = sectionRef.current;
+      const r = sec?.getBoundingClientRect();
+      const mid = window.innerHeight / 2;
+      if (!r || r.top > mid || r.bottom < mid) return;
+      const n = SCREEN_ORDER.length;
+      let cur = activeRef.current;
+      if (!pinned) {
+        // In flow, the monitor is whichever block has reached the middle.
+        cur = -1;
+        blockRefs.current.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= mid) cur = i; });
+      }
+      const next = e.key === 'ArrowRight' ? (cur < 0 ? 0 : cur + 1) : (cur < 0 ? n - 1 : cur - 1);
+      if (next < 0 || next >= n) return;
+      e.preventDefault();
+      if (pinned) jumpPinned(next, 0);
+      else jumpFlow(next);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pinned, jumpPinned, jumpFlow]);
+
+  // Which projects people open on the desk: the explicit picks, not the scroll.
+  const picked = (screen, n) => {
+    if (SCREEN_ORDER[screen] === 'projects') track('project', { id: PROJECTS[n].id, where: 'desk' });
+  };
 
   const deskApi = useMemo(() => SCREEN_ORDER.map((_, i) => ({
     index: i,
@@ -423,7 +478,7 @@ export default function DevStudio() {
                 <Screen
                   variant="flow"
                   activeIndex={flowItems[i]}
-                  onSelect={(n) => setFlowItems((prev) => prev.map((v, k) => (k === i ? n : v)))}
+                  onSelect={(n) => { picked(i, n); setFlowItems((prev) => prev.map((v, k) => (k === i ? n : v))); }}
                 />
               </div>
             );
@@ -450,7 +505,7 @@ export default function DevStudio() {
                   key={showApp ? 'awake' : 'asleep'}
                   variant="monitor"
                   activeIndex={items[i]}
-                  onSelect={(n) => jumpPinned(i, n, true)}
+                  onSelect={(n) => { picked(i, n); jumpPinned(i, n, true); }}
                 />
               </DeskContext.Provider>
             </div>

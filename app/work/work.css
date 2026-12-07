@@ -39,6 +39,8 @@
   transition: transform 0.25s var(--ease-out);
 }
 .cs-back:hover { color: var(--text-primary); }
+.cs-bar__end { display: flex; align-items: center; gap: clamp(12px, 3vw, 28px); }
+@media (max-width: 520px) { .cs-back { font-size: 0; gap: 0; } .cs-back::after { content: 'Desk'; font-size: 0.9375rem; margin-left: 10px; } }
 .cs-back:hover::before { transform: translateX(-3px) rotate(45deg); }
 
 /* Head */
@@ -276,7 +278,7 @@
     --cs-hue: #111;
     min-height: 0;
   }
-  .cs .skip-link, .cs-back, .cs-actions, .cs-pager { display: none; }
+  .cs .skip-link, .cs-bar__end, .cs-actions, .cs-pager { display: none; }
   .cs-title { animation: none; font-size: 3rem; }
   .cs-head { padding-block: 16px 24px; }
   .cs-row, .cs-shot, .cs-index li { break-inside: avoid; }

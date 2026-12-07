@@ -4,6 +4,7 @@ import { PERSON, PROJECTS, PUBLICATION, BIBTEX } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 import { repoFacts } from '@/lib/github';
 import Mark from '@/components/ui/Mark';
+import { ConsoleButton } from '@/components/ui/Console';
 import CopyCite from '@/components/ui/CopyCite';
 import TechIcon from '@/components/desk/screens/TechIcon';
 import '../work.css';
@@ -62,7 +63,10 @@ export default async function WorkPage({ params }) {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="cs-bar wrap">
         <Link href="/" className="cs-home"><Mark />{PERSON.name}</Link>
-        <Link href={`/?project=${p.id}#desk`} className="cs-back">Back to the desk</Link>
+        <span className="cs-bar__end">
+          <Link href={`/?project=${p.id}#desk`} className="cs-back">Back to the desk</Link>
+          <ConsoleButton label="Search" />
+        </span>
       </header>
 
       <main id="main">

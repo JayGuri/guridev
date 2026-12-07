@@ -1,4 +1,8 @@
 import { Mona_Sans, Geist_Mono } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
+import Console from '@/components/ui/Console';
+import ScrollDepth from '@/components/effects/ScrollDepth';
 import './globals.css';
 import { PERSON, ABOUT, PUBLICATION } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
@@ -87,6 +91,11 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify([personLd, paperLd]).replace(/</g, '\\u003c') }}
         />
         {children}
+        {/* On every page, so Ctrl + K searches the site from a write-up too. */}
+        <Console />
+        {/* Cookieless page views and real visitors' Core Web Vitals. Production
+            on Vercel only: anywhere else their scripts are not served. */}
+        {process.env.VERCEL_ENV === 'production' && <><Analytics /><SpeedInsights /><ScrollDepth /></>}
       </body>
     </html>
   );

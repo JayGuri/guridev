@@ -9,10 +9,15 @@
     "start": "next start",
     "lint": "eslint",
     "check": "eslint --quiet && node lib/commands.check.mjs && node lib/mumbai.check.mjs && node components/desk/choreography.check.mjs",
-    "photos": "node scripts/photos.mjs"
+    "photos": "node scripts/photos.mjs",
+    "test:e2e": "playwright test",
+    "test:visual": "playwright test --project=visual",
+    "lighthouse": "lhci autorun"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "framer-motion": "^12.38.0",
     "gsap": "^3.14.2",
     "lenis": "^1.3.19",
@@ -25,6 +30,9 @@
     "three": "^0.183.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@lhci/cli": "^0.15.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "babel-plugin-react-compiler": "1.0.0",
     "cloudinary": "^2.11.0",

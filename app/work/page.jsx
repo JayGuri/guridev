@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PERSON, PROJECTS } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 import Mark from '@/components/ui/Mark';
+import { ConsoleButton } from '@/components/ui/Console';
 import './work.css';
 
 // /work on its own: every write-up, for anyone who trims the URL.
@@ -38,7 +39,10 @@ export default function WorkIndex() {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="cs-bar wrap">
         <Link href="/" className="cs-home"><Mark />{PERSON.name}</Link>
-        <Link href="/#desk" className="cs-back">Back to the desk</Link>
+        <span className="cs-bar__end">
+          <Link href="/#desk" className="cs-back">Back to the desk</Link>
+          <ConsoleButton label="Search" />
+        </span>
       </header>
 
       <main id="main">

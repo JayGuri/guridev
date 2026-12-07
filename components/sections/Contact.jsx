@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { track } from '@vercel/analytics';
 import { SiGithub, SiOrcid } from 'react-icons/si';
 import { FaLinkedinIn } from 'react-icons/fa6';
 import { PERSON } from '@/lib/content';
@@ -102,8 +103,12 @@ export default function Contact() {
       );
       setState('sent');
       reset();
-    } catch {
+      track('contact', { result: 'sent', topic: data.topic });
+    } catch (err) {
       setState('failed');
+      // Why it failed, as a code (EmailJS's HTTP status, missing keys or the
+      // network). Nothing the visitor typed.
+      track('contact', { result: 'failed', reason: err?.status ? String(err.status) : err?.message?.includes('configured') ? 'config' : 'network' });
     }
   }
 
