@@ -76,12 +76,18 @@
 .scr-gal__frame img[data-on] { opacity: 1; transform: scale(1); }
 .scr-gal__cap { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: var(--soft); }
 .scr-gal__text { min-width: 0; animation: scr-in 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.scr-gal__dots { display: flex; flex: none; gap: 6px; }
+/* Each dot sits in a 24px target (WCAG 2.2 target size); the dot is drawn inside. */
+.scr-gal__dots { display: flex; flex: none; }
 .scr .scr-gal__dots button {
-  width: 9px; height: 9px; border-radius: 99px; background: rgba(230, 236, 238, 0.28);
-  transition: width 300ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 300ms ease;
+  position: relative; width: 24px; height: 24px; background: none;
+  transition: width 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.scr .scr-gal__dots button[aria-pressed='true'] { width: 24px; background: var(--hue); }
+.scr .scr-gal__dots button::before {
+  content: ''; position: absolute; inset: 7.5px; border-radius: 99px; background: rgba(230, 236, 238, 0.28);
+  transition: background-color 300ms ease;
+}
+.scr .scr-gal__dots button[aria-pressed='true'] { width: 39px; }
+.scr .scr-gal__dots button[aria-pressed='true']::before { background: var(--hue); }
 
 /* ═══ Monitor, 1600x900 ═════════════════════════════════════════════════════ */
 /* Experience: the strip replaces the single photo. */

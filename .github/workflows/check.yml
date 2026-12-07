@@ -1,12 +1,22 @@
-# Lint and the self-checks on every push. Vercel builds the site itself, so
-# this only catches what a build would not: broken console commands, the
-# Mumbai clock, the desk's scroll choreography, and lint.
+# On every push and pull request. Vercel builds the site itself; this catches
+# what a build would not.
+#   check  lint and the self-checks: console commands, the Mumbai clock, the
+#          desk's scroll choreography
+#   site   the built site in a browser: every page loads with no console
+#          errors, the console and write-ups work, axe finds nothing, the
+#          screenshots match, and Lighthouse holds its scores
 name: check
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      update_screenshots:
+        description: Accept the current look as the new screenshots
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,3 +34,57 @@ jobs:
       - run: npm install -g npm@11
       - run: npm ci
       - run: npm run check
+
+  site:
+    runs-on: ubuntu-latest
+    permissions:
+      # Only to commit screenshots the first time (or when asked to update them).
+      contents: write
+    env:
+      # Canonical links and the sitemap name the real site, as on Vercel.
+      NEXT_PUBLIC_SITE_URL: https://guridev.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install -g npm@11
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+
+      - name: Smoke and accessibility tests
+        run: npx playwright test --project=smoke
+
+      # Screenshots are compared with the committed Linux ones. With none yet
+      # (or when asked), this run's become the reference and are committed.
+      - name: Screenshots
+        id: shots
+        run: |
+          if [ "${{ inputs.update_screenshots }}" = "true" ] || ! ls tests/__screenshots__/*-linux.png >/dev/null 2>&1; then
+            npx playwright test --project=visual --update-snapshots=all
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            npx playwright test --project=visual
+          fi
+      - name: Commit the new screenshots
+        if: steps.shots.outputs.new == 'true' && github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/__screenshots__/*-linux.png
+          git diff --cached --quiet || { git commit -m "Screenshots for the visual check, made in CI [skip ci]" && git pull --rebase && git push; }
+
+      - name: Lighthouse
+        run: npx lhci autorun
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: reports
+          path: |
+            playwright-report/
+            test-results/
+            .lighthouseci/
+          retention-days: 14

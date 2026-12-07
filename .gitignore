@@ -53,3 +53,10 @@ lib/images/
 
 # working notes and plans (kept locally)
 /docs/
+
+# playwright and lighthouse output; screenshots made on Windows (CI's Linux ones are committed)
+/test-results/
+/playwright-report/
+/.lighthouseci/
+/tests/__screenshots__/*-win32.png
+/tests/__screenshots__/*-darwin.png

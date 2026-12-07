@@ -1,0 +1,37 @@
+# Once a month: does every outbound link still work? Checks the live pages and
+# the links in content.js. A broken one opens an issue with the list.
+name: links
+
+on:
+  schedule:
+    - cron: '0 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check links
+        id: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          # LinkedIn answers every bot with 999; it is checked by hand.
+          args: >-
+            --no-progress --max-retries 3 --timeout 30
+            --accept '200..=299,429'
+            --exclude-mail --exclude 'linkedin\.com' --exclude localhost
+            https://guridev.vercel.app/ https://guridev.vercel.app/work
+            lib/content.js README.md
+          fail: false
+      - name: Open an issue for broken links
+        if: steps.lychee.outputs.exit_code != 0
+        uses: peter-evans/create-issue-from-file@v5
+        with:
+          title: Broken links on the site
+          content-filepath: ./lychee/out.md
+          labels: links

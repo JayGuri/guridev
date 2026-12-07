@@ -1,0 +1,21 @@
+# Keeps dependencies current. Next.js and React move together (eslint-config-next
+# is pinned to Next's version), so they arrive as one pull request; CI then runs
+# the full browser check on it before anything merges.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      next-react:
+        patterns: [next, eslint-config-next, react, react-dom, babel-plugin-react-compiler]
+      dev-tools:
+        dependency-type: development
+        exclude-patterns: [next, eslint-config-next, babel-plugin-react-compiler]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

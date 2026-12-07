@@ -6,6 +6,10 @@ with three.js's CSS3DRenderer, so their text stays sharp and selectable. Everyth
 else on the desk and the wall can be clicked. Each project also has a page of
 its own at `/work/<id>`, with a share image drawn for it; `/work` lists them.
 
+Ctrl + K (Cmd + K on a Mac) opens the console on any page. It runs commands
+(`help` lists them) and searches the site: a line that is not a command is a
+search. Desk links keep their place: `/?screen=about#desk`, `/?project=cubepalm#desk`.
+
 ## Stack
 
 - Next.js 16 (App Router), React 19 with the React Compiler
@@ -20,13 +24,30 @@ npm install
 npm run dev        # http://localhost:3000
 npm run build && npm start
 npm run check      # lint, then the console, clock and desk-scroll self-checks
+npm run build      # then, against the built site:
+npm run test:e2e   # every page in a browser: no console errors, axe, screenshots
+npm run lighthouse # Lighthouse on /, /work and a write-up
 ```
+
+The browser tests need Chromium once: `npx playwright install chromium`.
 
 On Windows, PowerShell may refuse `npm` ("running scripts is disabled"). Either
 run `npm.cmd run dev`, or allow local scripts once:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
-GitHub Actions runs `npm run check` on every push to main (`.github/workflows/check.yml`).
+GitHub Actions (`.github/workflows/check.yml`) runs all of it on every push and
+pull request. Accessibility, best practices and SEO must score 100 in
+Lighthouse; performance below 90 is a warning (the 3D desk costs it on phones).
+The screenshots in `tests/__screenshots__` are Linux ones made in CI: when a
+change to the look is intended, run the workflow by hand with *update
+screenshots* ticked, and it commits the new ones. Dependabot opens weekly
+updates, with Next and React together, and a monthly job opens an issue if a
+link on the site has broken.
+
+On Vercel, page views (Web Analytics) and Core Web Vitals (Speed Insights) are
+on for production. Custom events, with no personal data: `console` (the command
+word), `project` (picked on the desk), `section` (reached on the home page),
+`scroll` (depth on other pages) and `contact` (sent, or why it failed).
 
 The contact form sends through EmailJS. Without these keys a send fails and the
 form offers a link that opens the message, already written, in your mail client:
