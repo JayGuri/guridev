@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { SiGithub } from 'react-icons/si';
+import { SiGithub, SiOrcid } from 'react-icons/si';
 import { FaLinkedinIn } from 'react-icons/fa6';
 import { PERSON } from '@/lib/content';
 import SplitFlapText from '@/components/SplitFlapText';
@@ -41,6 +41,7 @@ function CubeMark() {
 const LINKS = [
   { label: 'GitHub', href: PERSON.links.github, Icon: SiGithub },
   { label: 'LinkedIn', href: PERSON.links.linkedin, Icon: FaLinkedinIn },
+  { label: 'ORCID', href: PERSON.links.orcid, Icon: SiOrcid },
   { label: 'CubePalm', href: PERSON.links.cubepalm, Icon: CubeMark },
 ];
 
@@ -139,7 +140,7 @@ export default function Contact() {
           <h2 className="ct-title">Write to me.</h2>
           <p className="lede">
             About research, or a product you want built. The form lands in my inbox,
-            or copy the address and use your own mail.
+            or copy the address and use your own mail. {PERSON.replies}
           </p>
 
           <div className="ct-mail">

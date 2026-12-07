@@ -71,6 +71,7 @@ export default function Hero() {
           <div className="hero-main">
             <p className="hero-question">{PERSON.question}</p>
             <p className="lede">{PERSON.intro}</p>
+            <p className="hero-open">{PERSON.openTo}</p>
             <div className="hero-actions">
               <a className="btn btn-primary" href="#desk">See the desk</a>
               <a className="btn btn-ghost" href={`mailto:${PERSON.email}`}>Email me</a>

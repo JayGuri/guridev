@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 import Link from 'next/link';
-import { PROJECTS, EXPERIENCE, BUOY_PACKET, PUBLICATION, BIBTEX } from '@/lib/content';
+import { PERSON, PROJECTS, EXPERIENCE, BUOY_PACKET, PUBLICATION, BIBTEX } from '@/lib/content';
 import CopyCite from '@/components/ui/CopyCite';
 import './sections.css';
 import './research.css';
@@ -279,7 +279,13 @@ export default function Research() {
               <li>Q2, Scopus-indexed journal</li>
               <li>2nd Runner-Up, DJS Sanshodhan</li>
             </ul>
-            <p className="rs-cite">{PUBLICATION.authors.join(', ')}. {PUBLICATION.journal}, Vol. {PUBLICATION.volume}, No. {PUBLICATION.issue} ({PUBLICATION.year}), pp. {PUBLICATION.pages}.</p>
+            <p className="rs-cite">{/* My name links to my ORCID record. */}
+              {PUBLICATION.authors.map((a, i) => (
+                <Fragment key={a}>
+                  {i ? ', ' : ''}
+                  {a.endsWith('Guri') ? <a className="text-link" href={PERSON.links.orcid} target="_blank" rel="noopener noreferrer" title="ORCID record">{a}</a> : a}
+                </Fragment>
+              ))}. {PUBLICATION.journal}, Vol. {PUBLICATION.volume}, No. {PUBLICATION.issue} ({PUBLICATION.year}), pp. {PUBLICATION.pages}.</p>
             <p className="rs-actions">
               {paper && (
                 <a className="btn btn-primary rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">

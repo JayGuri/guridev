@@ -160,6 +160,7 @@ export default async function WorkPage({ params }) {
                 <p className="cs-actions">
                   <CopyCite text={PUBLICATION.cite} label="Copy citation" copied="Citation copied" />
                   <CopyCite text={BIBTEX} label="BibTeX" copied="BibTeX copied" />
+                  <a className="text-link cs-orcid" href={PERSON.links.orcid} target="_blank" rel="noopener noreferrer">My ORCID record</a>
                 </p>
               </div>
             </div>

@@ -165,6 +165,7 @@
 
 .cs-note { max-width: 62ch; color: var(--text-secondary); line-height: 1.6; }
 .cs-cite .cs-actions { margin-top: 20px; }
+.cs-orcid { align-self: center; font-size: 0.9375rem; color: var(--text-secondary); }
 
 /* A pipeline is a sequence, so its steps are numbered. */
 .cs-flow {

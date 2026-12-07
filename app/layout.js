@@ -61,7 +61,8 @@ const paperLd = {
   '@context': 'https://schema.org',
   '@type': 'ScholarlyArticle',
   headline: PUBLICATION.title,
-  author: PUBLICATION.authors.map((name) => ({ '@type': 'Person', name })),
+  // Mine carries the ORCID record, so the paper and the person are one entity.
+  author: PUBLICATION.authors.map((name) => ({ '@type': 'Person', name, ...(name.endsWith('Guri') && { sameAs: PERSON.links.orcid }) })),
   datePublished: String(PUBLICATION.year),
   pagination: PUBLICATION.pages,
   url: PUBLICATION.url,

@@ -149,6 +149,9 @@
   color: transparent;
 }
 .hero-main .lede { max-width: 46ch; }
+.hero-open { display: flex; align-items: start; gap: 10px; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; color: var(--text-secondary); }
+/* On the first line's centre, however the line wraps. */
+.hero-open::before { content: ''; flex: none; width: 7px; height: 7px; margin-top: calc(0.75em - 3.5px); border-radius: 50%; background: var(--accent); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
 .hero-resume { align-self: center; font-size: 0.9375rem; font-weight: 600; color: var(--text-secondary); }
 .hero-resume:hover { color: var(--text-primary); }
