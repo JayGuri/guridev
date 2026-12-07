@@ -117,7 +117,7 @@
 .rs-score { display: grid; gap: 12px; }
 .rs-score__row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 64px; align-items: center; gap: 14px; }
 .rs-score__name { font-size: 0.875rem; color: var(--text-secondary); }
-.rs-score__track { position: relative; height: 10px; border-radius: 2px; background: rgba(230, 236, 238, 0.06); overflow: hidden; }
+.rs-score__track { position: relative; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--text-primary) 6%, transparent); overflow: hidden; }
 .rs-score__fill {
   position: absolute; inset: 0 auto 0 0; width: var(--w);
   background: var(--text-tertiary);
@@ -144,7 +144,7 @@
 .rs-tally__marks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(39, 1fr); gap: 4px; height: 44px; }
 .rs-tally__marks i {
   border-radius: 1px;
-  background: rgba(230, 236, 238, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   transform: scaleY(0.35); transform-origin: bottom;
   transition: transform 0.4s var(--ease-out), background-color 0.4s ease;
   transition-delay: calc(var(--k) * 28ms + 0.2s);
@@ -174,7 +174,7 @@
 .rs-bytes { display: grid; grid-template-columns: repeat(21, 1fr); gap: 4px; }
 /* Each field keeps its own tint, so the packet reads at rest; every 15 s a
    transmit sweep runs over it, as the buoy does. */
-.rs-packet { --f0: rgba(230, 236, 238, 0.14); --f1: rgba(92, 200, 196, 0.34); --f2: rgba(230, 236, 238, 0.38); }
+.rs-packet { --f0: color-mix(in srgb, var(--text-primary) 14%, transparent); --f1: rgba(92, 200, 196, 0.34); --f2: color-mix(in srgb, var(--text-primary) 38%, transparent); }
 .rs-bytes i { aspect-ratio: 1; border-radius: 2px; background: var(--f0); animation: rs-byte 15s linear infinite; animation-delay: calc(var(--k) * 30ms); }
 .rs-bytes i[data-f='1'], .rs-packet__fields button[data-f='1']::before { background: var(--f1); }
 .rs-bytes i[data-f='2'], .rs-packet__fields button[data-f='2']::before { background: var(--f2); }
@@ -190,7 +190,7 @@
 
 /* Fig. 3 packet: pick a field, its bytes light up and say what they carry. */
 .rs-bytes i { cursor: pointer; transition: background-color 0.2s ease, transform 0.2s var(--ease-out); }
-.rs-packet[data-pick] .rs-bytes i { animation: none; background: rgba(230, 236, 238, 0.05); }
+.rs-packet[data-pick] .rs-bytes i { animation: none; background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
 .rs-packet[data-pick] .rs-bytes i[data-on] { background: var(--accent); transform: scale(1.08); transition-delay: calc(var(--k) * 6ms); }
 .rs-packet__fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .rs-packet__fields button {

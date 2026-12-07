@@ -3,47 +3,47 @@
 
 .cs {
   --cs-hue: var(--hue, var(--accent));
+  /* The hue as text: on the light theme's paper it is darkened to stay legible. */
+  --cs-ink: light-dark(color-mix(in oklab, var(--cs-hue) 50%, black), var(--cs-hue));
   min-height: 100svh;
   background: var(--bg-base);
   color: var(--text-primary);
 }
 
-/* Bar */
-.cs-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-block: 24px;
+/* How far down the write-up you are: a hairline in the project's colour,
+   driven by the scroll itself (no script). Browsers without scroll timelines
+   simply do not get it. */
+.cs-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  .cs-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 2px;
+    background: var(--cs-hue);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: cs-read linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes cs-read { to { transform: scaleX(1); } }
 }
-.cs-home, .cs-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  color: var(--text-primary);
-  text-decoration: none;
-  font-weight: 600;
-}
-.cs-back {
-  color: var(--text-secondary);
-  font-size: 0.9375rem;
-  transition: color 0.2s ease;
-}
-.cs-back::before {
-  content: '';
-  width: 8px; height: 8px;
-  border-left: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform 0.25s var(--ease-out);
-}
-.cs-back:hover { color: var(--text-primary); }
-.cs-bar__end { display: flex; align-items: center; gap: clamp(12px, 3vw, 28px); }
-@media (max-width: 520px) { .cs-back { font-size: 0; gap: 0; } .cs-back::after { content: 'Desk'; font-size: 0.9375rem; margin-left: 10px; } }
-.cs-back:hover::before { transform: translateX(-3px) rotate(45deg); }
 
 /* Head */
+.cs-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--text-tertiary);
+}
+.cs-crumbs li + li::before { content: '›'; margin-inline: 10px; color: var(--text-tertiary); }
+.cs-crumbs a { color: var(--text-secondary); text-decoration: none; }
+.cs-crumbs a:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.cs-crumbs [aria-current] { color: var(--cs-ink); }
 .cs-head { padding-block: clamp(48px, 9vw, 120px) clamp(32px, 5vw, 64px); }
 .cs-meta {
   display: flex;
@@ -52,11 +52,12 @@
   color: var(--text-tertiary);
   font-size: 0.9375rem;
 }
-.cs-meta span:first-child { color: var(--cs-hue); font-weight: 600; }
+.cs-meta span:first-child { color: var(--cs-ink); font-weight: 600; }
 .cs-title {
   margin-top: 18px;
   font-size: clamp(3rem, 8.5vw, 8.5rem);
   max-width: 14ch;
+  width: fit-content; /* the box is the words, so the title morph has nothing to stretch */
   animation: cs-rise 700ms var(--ease-out) both;
 }
 .cs-lede { margin-top: 24px; max-width: 40ch; font-size: var(--step-2); line-height: 1.35; }
@@ -149,7 +150,7 @@
   font-size: clamp(2rem, 3.6vw, 3.25rem);
   font-weight: 760;
   line-height: 1;
-  color: var(--cs-hue);
+  color: var(--cs-ink);
 }
 .cs-stats span { display: block; margin-top: 10px; max-width: 30ch; font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
 
@@ -190,7 +191,7 @@
   content: counter(step);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  color: var(--cs-hue);
+  color: var(--cs-ink);
 }
 .cs-flow b { font-family: var(--font-display); font-weight: 700; font-size: var(--step-1); }
 .cs-flow span { color: var(--text-secondary); line-height: 1.5; font-size: 0.9375rem; }
@@ -214,6 +215,8 @@
   transition: border-color 0.2s ease, transform 0.25s var(--ease-out);
 }
 .cs-pager__link--next { text-align: right; }
+.cs-pager__link b { justify-self: start; }
+.cs-pager__link--next b { justify-self: end; }
 .cs-pager__link span { font-size: 0.875rem; color: var(--text-tertiary); }
 .cs-pager__link b { font-family: var(--font-display); font-weight: 720; font-stretch: 112%; font-size: var(--step-2); }
 .cs-pager__link:hover { border-color: var(--c, var(--border-hover)); transform: translateY(-2px); }
@@ -227,8 +230,15 @@
   list-style: none;
   padding-bottom: clamp(48px, 8vw, 120px);
 }
-.cs-index .cs-pager__link { height: 100%; align-content: start; }
-.cs-index .cs-pager__link span:first-child { color: var(--c); font-weight: 600; }
+.cs-index .cs-pager__link {
+  height: 100%;
+  align-content: start;
+  /* The project's colour at rest too: a rule along the top and a faint wash. */
+  background:
+    linear-gradient(var(--c), var(--c)) top / 100% 2px no-repeat,
+    color-mix(in srgb, var(--c) 5%, transparent);
+}
+.cs-index .cs-pager__link span:first-child { color: light-dark(color-mix(in oklab, var(--c) 50%, black), var(--c)); font-weight: 600; }
 .cs-pager__link .cs-index__line { font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
 
 .cs-foot {
@@ -245,7 +255,8 @@
 .cs-foot a { color: var(--text-secondary); text-decoration: none; }
 .cs-foot a:hover { color: var(--text-primary); }
 
-.cs :focus-visible { outline: 2px solid var(--cs-hue); outline-offset: 3px; border-radius: 4px; }
+.cs { --focus-color: var(--cs-ink); }
+.cs :focus-visible { border-radius: 4px; }
 
 @keyframes cs-rise {
   from { opacity: 0; transform: translateY(18px); }
@@ -256,6 +267,7 @@
   .cs-media { grid-template-columns: 1fr; }
   .cs-pager { grid-template-columns: 1fr; }
   .cs-pager__link--next { text-align: left; }
+  .cs-pager__link--next b { justify-self: start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -277,9 +289,10 @@
     --border-hover: #999;
     --rule: #ccc;
     --cs-hue: #111;
+    --cs-ink: #111;
     min-height: 0;
   }
-  .cs .skip-link, .cs-bar__end, .cs-actions, .cs-pager { display: none; }
+  .cs .skip-link, .cs-progress, .cs-actions, .cs-pager { display: none; }
   .cs-title { animation: none; font-size: 3rem; }
   .cs-head { padding-block: 16px 24px; }
   .cs-row, .cs-shot, .cs-index li { break-inside: avoid; }

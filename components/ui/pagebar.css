@@ -1,0 +1,50 @@
+/* The bar on the write-ups, /work and the status pages (PageBar.jsx). */
+.pb {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 32px);
+  padding-block: 20px;
+}
+.pb--overlay { position: absolute; inset: 0 0 auto; z-index: 2; }
+.pb-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-right: auto;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pb-nav { display: flex; align-items: center; gap: clamp(4px, 1.4vw, 20px); }
+.pb-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 6px;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.pb-link:hover, .pb-link[aria-current] { color: var(--text-primary); }
+/* The page you are on: a short rule under it, in the page's colour. */
+.pb-link[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 6px 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cs-hue, var(--accent));
+}
+/* Narrow screens keep the two places a reader of a write-up wants next. */
+@media (max-width: 860px) {
+  .pb-link[data-key='research'], .pb-link[data-key='contact'] { display: none; }
+}
+@media (max-width: 480px) {
+  .pb { gap: 8px; }
+  .pb-home { font-size: 0; gap: 0; }
+  .pb-home svg { width: 26px; height: 26px; }
+}
+@media print { .pb-nav, .pb .con-open { display: none; } }

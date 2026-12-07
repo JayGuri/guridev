@@ -9,6 +9,7 @@
 // hidden tabs; one still frame under reduced motion.
 
 import { useEffect, useRef } from 'react';
+import { THEME_EVENT } from '@/lib/theme';
 
 // Classic 2D Perlin noise, seeded so the map is the same on every load.
 const P = new Uint8Array(512);
@@ -43,8 +44,9 @@ const LINE = GAP * 0.6;    // a dot this close to a level line (px) lights up
 const REACH = 170;         // cursor radius, px
 const SWEEP_EVERY = 9;     // seconds between scans
 const BUCKETS = 10;        // brightness steps per colour (one fillStyle each)
-const INK = '230, 236, 238';
-const ACCENT = '92, 200, 196';
+// The two inks come from CSS (sections.css, .hero-field: color and fill), so
+// the field follows the theme.
+const rgb = (c) => c.match(/[\d.]+/g)?.slice(0, 3).join(', ') ?? '230, 236, 238';
 
 export default function HeroField({ className }) {
   const ref = useRef(null);
@@ -61,8 +63,14 @@ export default function HeroField({ className }) {
     let raf = 0, running = false, visible = true, last = 0, t = 0;
     const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, on: 0, ton: 0 };
     const styles = [];
-    for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${INK}, ${(0.05 + ((k + 1) / BUCKETS) * 0.5).toFixed(3)})`);
-    for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${ACCENT}, ${(0.12 + ((k + 1) / BUCKETS) * 0.7).toFixed(3)})`);
+    const inks = () => {
+      const cs = getComputedStyle(canvas);
+      const ink = rgb(cs.color), accent = rgb(cs.fill);
+      styles.length = 0;
+      for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${ink}, ${(0.05 + ((k + 1) / BUCKETS) * 0.5).toFixed(3)})`);
+      for (let k = 0; k < BUCKETS; k++) styles.push(`rgba(${accent}, ${(0.12 + ((k + 1) / BUCKETS) * 0.7).toFixed(3)})`);
+    };
+    inks();
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
@@ -182,6 +190,8 @@ export default function HeroField({ className }) {
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('mouseleave', onLeave);
+    const onTheme = () => { inks(); draw(); };
+    window.addEventListener(THEME_EVENT, onTheme);
     start();
 
     return () => {
@@ -191,6 +201,7 @@ export default function HeroField({ className }) {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener(THEME_EVENT, onTheme);
     };
   }, []);
 

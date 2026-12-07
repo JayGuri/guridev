@@ -12,6 +12,7 @@ import { run, complete, ghSummary, GH_USER, COMMANDS } from '@/lib/commands';
 import { SCREEN_ORDER } from '@/lib/content';
 import { PHOTOS, photoSrc } from '@/lib/photography';
 import { lockScroll, unlockScroll, scrollToHash } from '@/lib/scroll';
+import { setTheme, currentTheme } from '@/lib/theme';
 import './console.css';
 
 export const CONSOLE_EVENT = 'jg:console';
@@ -158,6 +159,7 @@ export default function Console() {
     if (!action) return;
     if (action.type === 'run') { exec(action.line); return; }
     if (action.type === 'clear') { setLines([]); return; }
+    if (action.type === 'theme') { setTheme(action.value); return; }
     if (action.type === 'copy') { navigator.clipboard?.writeText(action.text).catch(() => {}); return; }
     if (action.type === 'timer') { setTimer((t) => t ?? { start: null, best: null }); return; }
     if (action.type === 'ascii') {
@@ -198,7 +200,7 @@ export default function Console() {
   const exec = (raw) => {
     histAt.current = -1;
     if (raw.trim()) history.current.push(raw.trim());
-    const res = run(raw, { history: history.current, photos: PHOTOS });
+    const res = run(raw, { history: history.current, photos: PHOTOS, mac: isMac(), theme: currentTheme() });
     setLines((prev) => [...prev, ...withIds([{ s: raw, k: 'cmd' }, ...res.lines])]);
     // Which commands get used. The command word only, never the rest of the line.
     const word = raw.trim().split(/\s+/)[0].toLowerCase();

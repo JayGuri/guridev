@@ -93,10 +93,7 @@
   transform: translateX(-50%) scale(1.06);
 }
 
-.infinite-menu__action:focus-visible {
-  outline: 2px solid var(--infinite-menu-accent);
-  outline-offset: 3px;
-}
+.infinite-menu__action { --focus-color: var(--infinite-menu-accent); }
 
 .infinite-menu__info[data-moving='true'] .infinite-menu__title {
   opacity: 0;

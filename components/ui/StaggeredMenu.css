@@ -43,12 +43,15 @@
   position: absolute;
   inset: 0 0 -36px;
   z-index: -1;
-  background: linear-gradient(to bottom, rgba(15, 20, 24, 0.94) 0%, rgba(15, 20, 24, 0.72) 48%, rgba(15, 20, 24, 0) 100%);
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--bg-base) 94%, transparent) 0%,
+    color-mix(in srgb, var(--bg-base) 72%, transparent) 48%,
+    transparent 100%);
   pointer-events: none;
 }
-:root[data-band='light'] .staggered-menu-header::before {
-  background: linear-gradient(to bottom, rgba(230, 236, 238, 0.94) 0%, rgba(230, 236, 238, 0.72) 48%, rgba(230, 236, 238, 0) 100%);
-}
+/* Over a band of the other scheme, the header (its fade and chips) follows it. */
+:root[data-band='light'] .staggered-menu-header { color-scheme: light; }
+:root[data-band='dark'] .staggered-menu-header { color-scheme: dark; }
 @supports (animation-timeline: scroll()) {
   .staggered-menu-header::before {
     animation: sm-scrim linear both;
@@ -74,7 +77,7 @@
   min-height: 44px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: rgba(20, 27, 32, 0.86);
+  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   color: var(--text-primary, #ECF1F3);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
@@ -286,6 +289,42 @@
 .sm-socials-link:hover {
   color: var(--sm-accent);
 }
+
+/* The light theme switch (ThemeToggle.jsx), under the socials. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: 500 0.9375rem/1 var(--font-body);
+  cursor: pointer;
+}
+.theme-toggle:hover { color: var(--text-primary); }
+.sm-theme { margin-top: 1rem; align-self: flex-start; }
+.theme-toggle__track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hover);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.theme-toggle__dot {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform 0.2s var(--ease-out), background-color 0.2s ease;
+}
+.theme-toggle[aria-checked='true'] .theme-toggle__track { background: var(--accent); border-color: var(--accent); }
+.theme-toggle[aria-checked='true'] .theme-toggle__dot { transform: translateX(16px); background: #062220; }
 
 @media (max-width: 720px) {
   .staggered-menu-wrapper {

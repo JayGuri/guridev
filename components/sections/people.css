@@ -27,6 +27,8 @@
   color: var(--text-primary);
   color-scheme: light;
 }
+/* On the light theme the whole page is paper already: no ramp in from the dark. */
+:root[data-theme='light'] .people { background: none; padding-block: var(--section-pad-y); }
 .people ::selection { background: rgba(92, 200, 196, 0.45); }
 
 .pp-head {

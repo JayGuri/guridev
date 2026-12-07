@@ -25,6 +25,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  /* Read by HeroField.jsx as its two inks: the dots and the one turquoise level. */
+  color: var(--text-primary);
+  fill: light-dark(#156460, #5CC8C4);
 }
 /* Warm light behind the name: lamp-lit, not neon. Plain gradients (no blur
    filter), and the one moving light only moves by transform. */
@@ -143,7 +146,7 @@
   max-width: 13em;
   text-wrap: balance;
   /* The page's one gradient: the question warms into the accent. */
-  background: linear-gradient(100deg, var(--text-primary) 35%, #8FE0DC 75%, var(--accent) 100%);
+  background: linear-gradient(100deg, var(--text-primary) 35%, light-dark(#2A8F8A, #8FE0DC) 75%, light-dark(#156460, #5CC8C4) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -162,7 +165,7 @@
   display: grid;
   border-radius: var(--r-panel);
   border: 1px solid var(--rule);
-  background: rgba(15, 20, 24, 0.55);
+  background: color-mix(in srgb, var(--bg-base) 55%, transparent);
   overflow: hidden;
   animation: hero-settle 0.8s var(--ease-out) 0.45s both;
 }
@@ -187,7 +190,7 @@
 }
 .hero-proofs a:hover, .hero-proofs a:focus-visible { color: var(--text-primary); background: color-mix(in srgb, var(--hue) 8%, transparent); }
 .hero-proofs a:hover::before, .hero-proofs a:focus-visible::before { transform: none; opacity: 1; }
-.hero-proofs__verb { grid-area: verb; font-weight: 650; color: var(--hue); }
+.hero-proofs__verb { grid-area: verb; font-weight: 650; color: light-dark(color-mix(in oklab, var(--hue) 50%, black), var(--hue)); }
 .hero-proofs__value { grid-area: value; font-size: 1.375rem; font-weight: 650; color: var(--text-primary); white-space: nowrap; }
 .hero-proofs__what { grid-area: what; text-wrap: pretty; }
 
@@ -203,8 +206,8 @@
 @keyframes hp-draw { 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
 /* Prove: 39 marks fill one by one, all of them certified. */
 .hp-viz--ticks { display: grid; grid-template-columns: repeat(39, 1fr); gap: 2px; align-items: center; }
-.hp-viz--ticks i { height: 16px; border-radius: 1px; background: rgba(230, 236, 238, 0.12); animation: hp-tick 4.2s linear infinite; animation-delay: calc(var(--k) * 45ms); }
-@keyframes hp-tick { 0%, 4% { background: rgba(230, 236, 238, 0.12); } 8%, 82% { background: var(--hue); } 92%, 100% { background: rgba(230, 236, 238, 0.12); } }
+.hp-viz--ticks i { height: 16px; border-radius: 1px; background: color-mix(in srgb, var(--text-primary) 12%, transparent); animation: hp-tick 4.2s linear infinite; animation-delay: calc(var(--k) * 45ms); }
+@keyframes hp-tick { 0%, 4% { background: color-mix(in srgb, var(--text-primary) 12%, transparent); } 8%, 82% { background: var(--hue); } 92%, 100% { background: color-mix(in srgb, var(--text-primary) 12%, transparent); } }
 /* Break: a packet goes by, one byte is flipped, it is caught. */
 .hp-viz--bytes { display: grid; grid-template-columns: repeat(21, 1fr); gap: 2px; align-items: center; }
 .hp-viz--bytes i { height: 9px; border-radius: 1.5px; background: color-mix(in srgb, var(--hue) 45%, transparent); animation: hp-byte 3.2s ease infinite; animation-delay: calc(var(--k) * 30ms); }
@@ -273,7 +276,7 @@
   position: absolute;
   width: 28px;
   height: 28px;
-  border: 0 solid rgba(230, 236, 238, 0.55);
+  border: 0 solid color-mix(in srgb, var(--text-primary) 55%, transparent);
 }
 .photo-vf i:nth-child(1) { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
 .photo-vf i:nth-child(2) { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }

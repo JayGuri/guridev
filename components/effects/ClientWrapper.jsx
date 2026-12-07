@@ -6,6 +6,7 @@ import SmoothScroll from '@/components/effects/SmoothScroll';
 import StaggeredMenu from '@/components/ui/StaggeredMenu';
 import { ConsoleButton } from '@/components/ui/Console';
 import Mark from '@/components/ui/Mark';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import { NAV, SOCIALS, PERSON } from '@/lib/content';
 
 // The sections, then the one page that is not on this one.
@@ -37,14 +38,16 @@ function SectionName() {
       }
     }, { rootMargin: '-50% 0px -50% 0px' });
     els.forEach((el) => io.observe(el));
-    // The header's fade matches what sits under it: light over the light band.
+    // The header matches what sits under it: a part marked data-band (the
+    // People band is light, the desk dark in either theme) sets its scheme.
     const root = document.documentElement;
-    const top = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) root.dataset.band = 'light'; else delete root.dataset.band;
+    const under = new Set();
+    const top = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? under.add(e.target) : under.delete(e.target)));
+      const band = [...under].at(-1)?.dataset.band;
+      if (band) root.dataset.band = band; else delete root.dataset.band;
     }, { rootMargin: '0px 0px -92% 0px' });
-    // The band's content, not its edge: its edges are a ramp from the dark.
-    const band = document.querySelector('.people > .wrap');
-    if (band) top.observe(band);
+    document.querySelectorAll('[data-band]').forEach((el) => top.observe(el));
     return () => { io.disconnect(); top.disconnect(); delete root.dataset.band; };
   }, []);
   return (
@@ -64,10 +67,12 @@ export default function ClientWrapper({ children }) {
         items={MENU_ITEMS}
         socialItems={SOCIALS}
         email={PERSON.email}
-        colors={['#1C242A', '#5CC8C4']}
+        colors={['var(--bg-elevated)', '#5CC8C4']}
+        accentColor="var(--accent-text)"
         wordmark={<><Mark /><SectionName /></>}
         wordmarkLabel={`${PERSON.name}, back to the top`}
         headerExtra={<ConsoleButton />}
+        panelExtra={<ThemeToggle className="sm-theme" />}
       />
       <main id="main" className="main-content">
         {children}

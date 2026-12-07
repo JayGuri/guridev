@@ -29,6 +29,7 @@ export default function StaggeredMenu({
   onMenuOpen,
   onMenuClose,
   headerExtra = null,
+  panelExtra = null,
 }) {
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
@@ -319,6 +320,7 @@ export default function StaggeredMenu({
               </ul>
             </div>
           )}
+          {panelExtra}
         </div>
       </nav>
     </div>

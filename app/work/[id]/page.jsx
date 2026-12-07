@@ -1,11 +1,13 @@
+import { ViewTransition } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { PERSON, PROJECTS, PUBLICATION, BIBTEX } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 import { repoFacts } from '@/lib/github';
-import Mark from '@/components/ui/Mark';
-import { ConsoleButton } from '@/components/ui/Console';
+import BLUR from '@/lib/blur.json';
+import PageBar from '@/components/ui/PageBar';
+import ProjectTitle from '@/components/ui/ProjectTitle';
 import CopyCite from '@/components/ui/CopyCite';
 import TechIcon from '@/components/desk/screens/TechIcon';
 import '../work.css';
@@ -16,6 +18,9 @@ export const dynamicParams = false;
 export function generateStaticParams() {
   return PROJECTS.map((p) => ({ id: p.id }));
 }
+
+// A blurred stand-in while a photograph loads (lib/blur.json, npm run blur).
+const blur = (src) => (BLUR[src] ? { placeholder: 'blur', blurDataURL: BLUR[src] } : {});
 
 const find = (id) => PROJECTS.findIndex((p) => p.id === id);
 
@@ -57,23 +62,33 @@ export default async function WorkPage({ params }) {
     keywords: p.stack.join(', '),
     ...(source && { codeRepository: source.href }),
   };
+  const crumbs = [['Home', '/'], ['Write-ups', '/work'], [p.name, `/work/${p.id}`]];
+  const crumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map(([name, href], n) => ({ '@type': 'ListItem', position: n + 1, name, item: `${SITE_URL}${href}` })),
+  };
 
   return (
+    // Keyed by project, so going from one write-up to the next is a page
+    // change (fade) and not an update in place.
+    <ViewTransition key={p.id} enter="page" exit="page" default="none">
     <div className="cs" style={{ '--hue': p.hue }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, crumbLd]).replace(/</g, '\\u003c') }} />
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="cs-bar wrap">
-        <Link href="/" className="cs-home"><Mark />{PERSON.name}</Link>
-        <span className="cs-bar__end">
-          <Link href={`/?project=${p.id}#desk`} className="cs-back">Back to the desk</Link>
-          <ConsoleButton label="Search" />
-        </span>
-      </header>
+      <PageBar current="work" desk={`/?project=${p.id}#desk`} />
+      <div className="cs-progress" aria-hidden="true" />
 
       <main id="main">
         <section className="cs-head wrap">
+          <nav aria-label="Breadcrumb">
+            <ol className="cs-crumbs">
+              {crumbs.slice(0, -1).map(([name, href]) => <li key={href}><Link href={href}>{name}</Link></li>)}
+              <li aria-current="page">{p.short ?? p.name}</li>
+            </ol>
+          </nav>
           <p className="cs-meta"><span>{p.kind}</span>{!p.kind.includes(p.period) && <span>{p.period}</span>}</p>
-          <h1 className="cs-title display">{p.name}</h1>
+          <ProjectTitle id={p.id}><h1 className="cs-title display">{p.name}</h1></ProjectTitle>
           <p className="cs-lede lede">{p.tagline}</p>
           {p.links.length > 0 && (
             <p className="cs-actions">
@@ -96,12 +111,12 @@ export default async function WorkPage({ params }) {
             {/* Resized per screen by next/image: a phone gets a phone-sized file.
                 The width and height only seed the sizes; the CSS sets the shape. */}
             <figure className="cs-shot cs-shot--lead">
-              <Image src={lead.src} alt={lead.alt} width={1600} height={900} sizes="(max-width: 1824px) 100vw, 1680px" preload style={{ objectPosition: lead.pos ?? '50% 0%' }} />
+              <Image src={lead.src} alt={lead.alt} {...blur(lead.src)} width={1600} height={900} sizes="(max-width: 1824px) 100vw, 1680px" preload style={{ objectPosition: lead.pos ?? '50% 0%' }} />
               {lead.caption && <figcaption>{lead.caption}</figcaption>}
             </figure>
             {more.map((g) => (
               <figure key={g.src} className="cs-shot">
-                <Image src={g.src} alt={g.alt} width={1200} height={800} sizes="(max-width: 760px) 100vw, 50vw" style={{ objectPosition: g.pos ?? '50% 30%' }} />
+                <Image src={g.src} alt={g.alt} {...blur(g.src)} width={1200} height={800} sizes="(max-width: 760px) 100vw, 50vw" style={{ objectPosition: g.pos ?? '50% 30%' }} />
                 {g.caption && <figcaption>{g.caption}</figcaption>}
               </figure>
             ))}
@@ -174,10 +189,10 @@ export default async function WorkPage({ params }) {
 
         <nav className="cs-pager wrap" aria-label="More projects">
           <Link href={`/work/${prev.id}`} className="cs-pager__link" style={{ '--c': prev.hue }}>
-            <span>Previous project</span><b>{prev.name}</b>
+            <span>Previous project</span><ProjectTitle id={prev.id}><b>{prev.name}</b></ProjectTitle>
           </Link>
           <Link href={`/work/${next.id}`} className="cs-pager__link cs-pager__link--next" style={{ '--c': next.hue }}>
-            <span>Next project</span><b>{next.name}</b>
+            <span>Next project</span><ProjectTitle id={next.id}><b>{next.name}</b></ProjectTitle>
           </Link>
         </nav>
       </main>
@@ -191,6 +206,7 @@ export default async function WorkPage({ params }) {
         </p>
       </footer>
     </div>
+    </ViewTransition>
   );
 }
 

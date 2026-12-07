@@ -1,0 +1,57 @@
+/* The ? sheet (Shortcuts.jsx). Dark like the console, whatever the theme. */
+.keys {
+  width: min(560px, calc(100% - 24px));
+  max-height: min(80vh, 720px);
+  margin: auto; /* the global reset zeroes the margin a dialog centres with */
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgb(17, 23, 28);
+  color: #E8ECEF;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+.keys::backdrop { background: rgba(4, 4, 8, 0.55); }
+.keys-in { padding: 20px 24px 24px; }
+.keys-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.keys-head h2 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.keys-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: none;
+  color: #A9B4BC;
+  font: 500 0.8125rem/1 var(--font-mono);
+  cursor: pointer;
+}
+.keys-close:hover { color: #E8ECEF; border-color: rgba(255, 255, 255, 0.24); }
+.keys-group h3 {
+  margin: 20px 0 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.keys-group dl { margin: 0; }
+.keys-row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.keys-row dt { display: flex; gap: 6px; }
+.keys-row dd { margin: 0; color: #A9B4BC; font-size: 0.9375rem; }
+.keys kbd {
+  min-width: 26px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #E8ECEF;
+  font: 500 0.8125rem/1 var(--font-mono);
+  text-align: center;
+}

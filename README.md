@@ -25,9 +25,16 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 npm run check      # lint, then the console, clock and desk-scroll self-checks
 npm run build      # then, against the built site:
-npm run test:e2e   # every page in a browser: no console errors, axe, screenshots
+npm run test:e2e   # every page in a browser: no console errors, axe in both themes, screenshots
 npm run lighthouse # Lighthouse on /, /work and a write-up
+npm run blur       # after changing a write-up photograph: its blurred stand-in
+npm run posters    # after changing the 3D desk: its stills for phones and first paint
 ```
+
+The site follows the device's light or dark setting until a visitor picks one
+(the switch in the menu, or `theme light` in the console). The colours are
+`light-dark()` pairs in `app/globals.css`; the desk, the console and the `?`
+shortcut sheet stay dark in both.
 
 The browser tests need Chromium once: `npx playwright install chromium`.
 

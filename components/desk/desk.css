@@ -4,6 +4,7 @@
 .desk {
   position: relative;
   width: 100%;
+  color-scheme: dark; /* the tokens read dark in here, whatever the theme */
   background: var(--bg-base, #0F1418);
 }
 
@@ -117,10 +118,6 @@
 .desk-switch__item[aria-current] {
   color: #ECF1F3;
   background: rgba(230, 236, 238, 0.08);
-}
-.desk-switch__item:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 .desk-switch__count {
   font-size: 11px;

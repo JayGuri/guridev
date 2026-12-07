@@ -9,7 +9,8 @@ import './people.css';
 export default function People() {
   return (
     <section id="people" className="section people">
-      <div className="wrap">
+      {/* The band's content, not its edge: its edges are a ramp from the dark. */}
+      <div className="wrap" data-band="light">
         <header className="pp-head">
           <h2 className="h-section">{PEOPLE.title}</h2>
           <p className="lede">{PEOPLE.lede}</p>

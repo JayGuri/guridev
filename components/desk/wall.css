@@ -81,7 +81,6 @@ body.desk-wall .desk-intro {
 }
 .wall-panel__close:hover { background: rgba(230, 236, 238, 0.08); }
 .wall-panel__close svg, .desk-tag__close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
-.wall-panel button:focus-visible, .wall-panel a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* A paper ticket: the stub carries the year, a perforation, notches cut out. */
 .wall-ticket {
@@ -310,7 +309,7 @@ body.desk-wall .desk-intro {
 }
 .desk-tag__act:hover { filter: brightness(1.08); }
 .desk-tag__act:active { transform: scale(0.97); }
-.desk-tag button:focus-visible, .desk-tag a:focus-visible, .desk-tag input:focus-visible { outline: 2px solid var(--hue); outline-offset: 3px; }
+.desk-tag { --focus-color: var(--hue); }
 
 /* Small secondary buttons inside the widgets. */
 .dt-ghost {
@@ -420,7 +419,6 @@ body.desk-wall .desk-intro {
   font: 500 0.875rem var(--font-body);
   cursor: pointer;
 }
-.desk-keys__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .wall-panel, .desk-wallhint, .desk-tag { transition: none; }

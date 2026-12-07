@@ -26,6 +26,7 @@
 .oc-photo figcaption {
   position: absolute; z-index: 1; left: 12px; bottom: 12px;
   padding: 6px 10px; border-radius: 6px;
+  color-scheme: dark; /* a dark chip on the photograph, in either theme */
   background: rgba(15, 20, 24, 0.8);
   font: 500 0.8125rem/1.2 var(--font-body);
   color: var(--text-secondary);

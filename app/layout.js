@@ -2,10 +2,12 @@ import { Mona_Sans, Geist_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import Console from '@/components/ui/Console';
+import Shortcuts from '@/components/ui/Shortcuts';
 import ScrollDepth from '@/components/effects/ScrollDepth';
 import './globals.css';
 import { PERSON, ABOUT, PUBLICATION } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
+import { THEME_SCRIPT } from '@/lib/theme';
 
 // Mona Sans is GitHub's variable typeface. The width axis is loaded too, because
 // the display type runs wide and the hero name stretches under the cursor.
@@ -78,13 +80,20 @@ const paperLd = {
 };
 
 export const viewport = {
-  themeColor: '#0F1418',
-  colorScheme: 'dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#E6ECEE' },
+    { media: '(prefers-color-scheme: dark)', color: '#0F1418' },
+  ],
+  colorScheme: 'dark light',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-theme="dark" className={`${mona.variable} ${mono.variable}`}>
+    // data-theme is set by the head script before React runs, hence the warning switch.
+    <html lang="en" className={`${mona.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className={mona.className}>
         <script
           type="application/ld+json"
@@ -93,6 +102,7 @@ export default function RootLayout({ children }) {
         {children}
         {/* On every page, so Ctrl + K searches the site from a write-up too. */}
         <Console />
+        <Shortcuts />
         {/* Cookieless page views and real visitors' Core Web Vitals. Production
             on Vercel only: anywhere else their scripts are not served. */}
         {process.env.VERCEL_ENV === 'production' && <><Analytics /><SpeedInsights /><ScrollDepth /></>}

@@ -34,7 +34,9 @@
   font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
 .scr :where(i) { font-style: normal; }
-.scr :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+/* The monitors are seen small and at an angle: a thicker ring. */
+.scr { --focus-width: 3px; }
+.scr :focus-visible { border-radius: 4px; }
 .scr ::selection { background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--text); }
 
 /* ── Shared window chrome ─────────────────────────────────────────────────── */
@@ -70,7 +72,8 @@
 button.scr-light { cursor: pointer; }
 /* A bigger hit area than the 15px dot, without changing how it looks. */
 button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
-.scr-light:focus-visible { outline: 3px solid #ECF1F3; outline-offset: 2px; border-radius: 50%; }
+.scr-light { --focus-color: #ECF1F3; --focus-offset: 2px; }
+.scr-light:focus-visible { border-radius: 50%; }
 
 .scr-bar__file {
   display: flex; align-items: center; gap: 10px;

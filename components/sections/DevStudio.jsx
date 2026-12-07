@@ -476,6 +476,7 @@ export default function DevStudio() {
       id="desk"
       ref={sectionRef}
       className={`desk desk--${mode}`}
+      data-band="dark"
       aria-labelledby="desk-title"
       style={pinned ? { height: `calc(${(TL.total + 1).toFixed(2)} * 100svh)` } : undefined}
     >

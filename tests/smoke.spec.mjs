@@ -68,3 +68,37 @@ test('a desk link keeps its place in the address', async ({ page }) => {
   await expect(page.locator('#desk')).toBeVisible();
   await expect(page).toHaveURL(/#desk$/);
 });
+
+test('? opens the keyboard shortcuts, and Esc closes them', async ({ page }) => {
+  await page.goto('/work');
+  await page.keyboard.press('Shift+Slash');
+  const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+});
+
+test('the light theme switch is remembered', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const toggle = page.getByRole('switch', { name: 'Light theme' });
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.goto('/work');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('a write-up has breadcrumbs, also as structured data', async ({ page }) => {
+  await page.goto(`/work/${PROJECT_IDS[0]}`);
+  const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(crumbs.getByRole('link')).toHaveText(['Home', 'Write-ups']);
+  const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(ld.join('')).toContain('"BreadcrumbList"');
+});
+
+test('the 404 page has the site bar', async ({ page }) => {
+  await page.goto(MISSING);
+  await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Write-ups' })).toBeVisible();
+});

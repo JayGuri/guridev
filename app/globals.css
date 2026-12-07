@@ -6,28 +6,37 @@
    Turquoise means "you can act on this" or "this is the measured number". United red
    is content, used only on United things. Mona Sans and Geist Mono come from
    next/font in app/layout.js. */
-:root {
-  --bg-base: #0F1418;
-  --bg-surface: #141A1F;
-  --bg-elevated: #1C242A;
+/* Every colour is a light-dark() pair, so the light theme is one color-scheme
+   switch (html[data-theme], below). Light is the People band's paper palette,
+   page-wide. Browsers settle light-dark() where the token is declared, so a
+   part with its own color-scheme (the desk and the console stay dark, the
+   header follows the band under it) is listed here to get the tokens again. */
+:root,
+.desk, .con, .keys, .people, .oc-photo figcaption, .staggered-menu-header {
+  --bg-base: light-dark(#E6ECEE, #0F1418);
+  --bg-surface: light-dark(#D9E1E4, #141A1F);
+  --bg-elevated: light-dark(#CDD7DB, #1C242A);
 
-  --text-primary: #E6ECEE;
-  --text-secondary: rgba(230, 236, 238, 0.74);
-  --text-tertiary: rgba(230, 236, 238, 0.56);
+  --text-primary: light-dark(#0F1418, #E6ECEE);
+  --text-secondary: light-dark(rgba(15, 20, 24, 0.76), rgba(230, 236, 238, 0.74));
+  --text-tertiary: light-dark(rgba(15, 20, 24, 0.64), rgba(230, 236, 238, 0.56));
 
-  --accent: #5CC8C4;
-  --accent-text: #6FD3CF;            /* for small turquoise text on the base */
+  --accent: #5CC8C4;                 /* fills, with dark text on them */
+  --accent-text: light-dark(#156460, #6FD3CF); /* small turquoise text on the base */
   --accent-soft: rgba(92, 200, 196, 0.14);
   --united: #DA291C;
-  --danger: #FF8A7A;
+  --danger: light-dark(#B3261E, #FF8A7A);
 
-  --border-subtle: rgba(230, 236, 238, 0.08);
-  --border-hover: rgba(230, 236, 238, 0.2);
-  --rule: rgba(230, 236, 238, 0.12);
+  --border-subtle: light-dark(rgba(15, 20, 24, 0.1), rgba(230, 236, 238, 0.08));
+  --border-hover: light-dark(rgba(15, 20, 24, 0.24), rgba(230, 236, 238, 0.2));
+  --rule: light-dark(rgba(15, 20, 24, 0.14), rgba(230, 236, 238, 0.12));
+  --shadow: 0 24px 60px light-dark(rgba(15, 20, 24, 0.16), rgba(0, 0, 0, 0.45));
+  --focus-color: light-dark(#156460, #5CC8C4);
+}
 
+:root {
   --r-ctl: 6px;
   --r-panel: 12px;
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 
   --font-display: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
   --font-body: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
@@ -56,12 +65,16 @@
   padding: 0;
 }
 
+/* Dark unless the head script (app/layout.js) says light: it reads the
+   visitor's choice, else the system's. */
 html {
   color-scheme: dark;
   scrollbar-gutter: stable;
   background: var(--bg-base);
   -webkit-text-size-adjust: 100%;
 }
+
+html[data-theme='light'] { color-scheme: light; }
 
 body {
   background-color: var(--bg-base);
@@ -92,9 +105,12 @@ body::after {
   color: var(--text-primary);
 }
 
+/* One focus ring everywhere. A part that needs another colour or size sets
+   the tokens (--focus-color, --focus-width, --focus-offset), not its own outline. */
+:root { --focus-width: 2px; --focus-offset: 3px; } /* --focus-color is with the colours */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
 }
 
 ::-webkit-scrollbar { width: 6px; }
@@ -250,6 +266,19 @@ html.scroll-locked {
   outline: none;
 }
 
+/* ─── Page transitions ──────────────────────────────────────────────────
+   Between /work and the write-ups (ViewTransition in those pages): the page
+   cross-fades, a project's name morphs from its card into the heading, and the
+   bar on top (named site-header) stays put. */
+::view-transition { pointer-events: none; }
+::view-transition-old(.page) { animation: 140ms ease-in both vt-fade reverse; }
+::view-transition-new(.page) { animation: 240ms var(--ease-out) 80ms both vt-fade; }
+@keyframes vt-fade { from { opacity: 0; } }
+::view-transition-group(.morph) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+
 /* ─── Reduced motion ─────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -260,5 +289,11 @@ html.scroll-locked {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

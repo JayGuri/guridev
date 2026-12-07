@@ -1,8 +1,9 @@
+import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { PERSON, PROJECTS } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
-import Mark from '@/components/ui/Mark';
-import { ConsoleButton } from '@/components/ui/Console';
+import PageBar from '@/components/ui/PageBar';
+import ProjectTitle from '@/components/ui/ProjectTitle';
 import './work.css';
 
 // /work on its own: every write-up, for anyone who trims the URL.
@@ -34,16 +35,11 @@ const ld = {
 
 export default function WorkIndex() {
   return (
+    <ViewTransition enter="page" exit="page" default="none">
     <div className="cs">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="cs-bar wrap">
-        <Link href="/" className="cs-home"><Mark />{PERSON.name}</Link>
-        <span className="cs-bar__end">
-          <Link href="/#desk" className="cs-back">Back to the desk</Link>
-          <ConsoleButton label="Search" />
-        </span>
-      </header>
+      <PageBar current="work" />
 
       <main id="main">
         <section className="cs-head wrap">
@@ -56,7 +52,7 @@ export default function WorkIndex() {
             <li key={p.id}>
               <Link href={`/work/${p.id}`} className="cs-pager__link" style={{ '--c': p.hue }}>
                 <span>{p.kind}</span>
-                <b>{p.name}</b>
+                <ProjectTitle id={p.id}><b>{p.name}</b></ProjectTitle>
                 <span className="cs-index__line">{p.tagline}</span>
               </Link>
             </li>
@@ -72,5 +68,6 @@ export default function WorkIndex() {
         </p>
       </footer>
     </div>
+    </ViewTransition>
   );
 }

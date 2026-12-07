@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "test:visual": "playwright test --project=visual",
     "lighthouse": "lhci autorun",
-    "posters": "node scripts/desk-posters.mjs"
+    "posters": "node scripts/desk-posters.mjs",
+    "blur": "node scripts/blur.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^5.0.3",
