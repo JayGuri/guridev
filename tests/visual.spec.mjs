@@ -10,6 +10,9 @@ const LIVE = ['canvas', '.ct-flap', '.desk-intro__time', '.cs-repo', '.desk-scre
 for (const path of [...ROUTES, MISSING]) {
   for (const [name, [width, height]] of Object.entries(WIDTHS)) {
     test(`${path} at ${name} width`, async ({ page }) => {
+      // The home page is many screens tall and starts the 3D desk on the way
+      // down; on CI's software renderer that outlasts the default 30 s.
+      if (path === '/') test.setTimeout(120_000);
       await page.clock.setFixedTime(new Date('2026-12-07T06:30:00Z'));
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.setViewportSize({ width, height });

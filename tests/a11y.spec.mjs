@@ -11,6 +11,12 @@ for (const scheme of ['dark', 'light']) {
       test(`${path} has no axe violations`, async ({ page }) => {
         await page.goto(path);
         await page.waitForLoadState('networkidle');
+        // Judge the settled page, not a frame of an entrance: the hero's lower
+        // half fades in for a second, and network idle can come before that.
+        // Only timed ones that end: loops and scroll-driven ones never finish.
+        await page.evaluate(() => Promise.all(document.getAnimations()
+          .filter((a) => a.timeline === document.timeline && a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+          .map((a) => a.finished.catch(() => {}))));
         expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);
         const { violations } = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

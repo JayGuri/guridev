@@ -32,9 +32,13 @@ test('a missing page is a 404 that links to the write-ups', async ({ page }) => 
 test('Ctrl + K opens the console, and a search opens a write-up', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
-  await page.keyboard.press('Control+k');
   const input = page.getByRole('textbox', { name: 'Command' });
-  await expect(input).toBeFocused();
+  // The shortcut listens from hydration, which can land after load: press
+  // again only if the first press came too early.
+  await expect(async () => {
+    if (!(await input.isVisible())) await page.keyboard.press('Control+k');
+    await expect(input).toBeFocused({ timeout: 1000 });
+  }).toPass();
   await input.fill('cubepalm');
   await input.press('Enter');
   await page.locator('.con-line--link', { hasText: 'CubePalm' }).first().click();
@@ -71,9 +75,11 @@ test('a desk link keeps its place in the address', async ({ page }) => {
 
 test('? opens the keyboard shortcuts, and Esc closes them', async ({ page }) => {
   await page.goto('/work');
-  await page.keyboard.press('Shift+Slash');
   const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
-  await expect(sheet).toBeVisible();
+  await expect(async () => {
+    if (!(await sheet.isVisible())) await page.keyboard.press('Shift+Slash');
+    await expect(sheet).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
 });
