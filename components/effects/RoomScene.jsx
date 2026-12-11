@@ -46,6 +46,10 @@ const OVERVIEW_LOOK = [0, 1.98, 0];
 // The desk has three zones: hobbies on the left, work in the middle, personal
 // things on the right. The mug sits in the personal zone.
 const MUG_X = 2.64, MUG_Z = 1.06;
+// The cabinet on the right wall: books on the left of each board, the
+// trophy shelf to the right of them. x and z of its middle, then the tops
+// of the two boards.
+const SHELF_X = 4.9, SHELF_Z = -1.8, SHELF_LOW = 1.874, SHELF_HIGH = 2.974;
 
 // Canvas text uses the page's own typeface (next/font sets --font-mona).
 const fontStack = () =>
@@ -497,6 +501,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       screens:     [],
       monLights:   [],
       steamPuffs:  [],
+      envMats:     [], // metals that get the room's reflections once it is built
       rubiks:      [],
       muSign: null,
       dustGeo: null, dustSpeeds: null,
@@ -585,17 +590,16 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       }
     };
 
-    const muGlow = new THREE.PointLight(0xff1010, 3.8, 8.6, 1.7);
+    // The devil's own light. It is the room's colour, not its headline, so it
+    // is kept low (the tick below breathes and flickers it around these values).
+    const muGlow = new THREE.PointLight(0xff1010, 2.1, 7.4, 1.7);
     muGlow.position.set(0, 3.95, -4.12);
     scene.add(muGlow);
 
-    const muWallSpill = new THREE.PointLight(0xff3030, 1.15, 8.0, 2.1);
+    const muWallSpill = new THREE.PointLight(0xff3030, 0.6, 7.0, 2.1);
     muWallSpill.position.set(0, 2.55, -2.65);
     scene.add(muWallSpill);
 
-    const muDeskSpill = new THREE.PointLight(0xaa1010, 0.42, 4.6, 2.3);
-    muDeskSpill.position.set(0, 1.18, -0.15);
-    scene.add(muDeskSpill);
 
     // ══════════════════════════════════════════════════
     // FLOOR — dark, slightly polished concrete
@@ -674,6 +678,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       if (still) S.renderStill?.();
     });
 
+    // The sign, at the height of the prints either side of it.
+    const MU_W = 1.3, MU_H = 1.86, MU_Y = 3.95;
     const muMat = new THREE.MeshBasicMaterial({
       map: muTex,
       transparent: true,
@@ -682,8 +688,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       blending: THREE.NormalBlending,
       depthWrite: false,
     });
-    const muMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 2.98), muMat);
-    muMesh.position.set(0, 3.99, -4.518);
+    const muMesh = new THREE.Mesh(new THREE.PlaneGeometry(MU_W, MU_H), muMat);
+    muMesh.position.set(0, MU_Y, -4.518);
     muMesh.renderOrder = 6;
     scene.add(muMesh);
 
@@ -695,8 +701,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const muTubeMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 2.98), muTubeMat);
-    muTubeMesh.position.set(0, 3.99, -4.525);
+    const muTubeMesh = new THREE.Mesh(new THREE.PlaneGeometry(MU_W, MU_H), muTubeMat);
+    muTubeMesh.position.set(0, MU_Y, -4.525);
     muTubeMesh.renderOrder = 7;
     scene.add(muTubeMesh);
 
@@ -708,15 +714,15 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const muGlowPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.44, 3.38), muGlowPlateMat);
-    muGlowPlate.position.set(0, 3.99, -4.532);
+    const muGlowPlate = new THREE.Mesh(new THREE.PlaneGeometry(MU_W * 1.17, MU_H * 1.13), muGlowPlateMat);
+    muGlowPlate.position.set(0, MU_Y, -4.532);
     muGlowPlate.renderOrder = 5;
     scene.add(muGlowPlate);
 
     S.muSign = { mesh: muMesh, mat: muMat, glowMat: muGlowPlateMat, tubeMat: muTubeMat };
 
     const signFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(2.16, 3.06, 0.03),
+      new THREE.BoxGeometry(MU_W + 0.05, MU_H + 0.05, 0.03),
       new THREE.MeshStandardMaterial({
         color: 0x080a12,
         roughness: 0.92,
@@ -725,7 +731,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         opacity: 0.07,
       }),
     );
-    signFrame.position.set(0, 3.99, -4.565);
+    signFrame.position.set(0, MU_Y, -4.565);
     scene.add(signFrame);
 
     // ══════════════════════════════════════════════════
@@ -801,6 +807,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const kStartX = kbX - (COLS * (KW + 0.011)) / 2 + KW / 2;
     const kStartZ = kbZ - (ROWS * (KD + 0.011)) / 2 + KD / 2;
 
+    const keyAt = Array.from({ length: ROWS }, () => []);
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (r === ROWS - 1 && c >= 5 && c <= 9) continue; // space bar area
@@ -814,6 +821,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           kStartZ + r * (KD + 0.011),
         );
         scene.add(key);
+        keyAt[r][c] = key;
       }
     }
 
@@ -821,6 +829,30 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const spaceBar = new THREE.Mesh(new THREE.BoxGeometry(0.56, KH, KD), kbKeyMat);
     spaceBar.position.set(kbX + 0.02, DESK_Y + 0.042 + KH / 2, kStartZ + (ROWS - 0.5) * (KD + 0.011));
     scene.add(spaceBar);
+
+    // The keyboard types along with you: a key you press anywhere on the page
+    // dips and lights on the desk (by its code, so any layout lands on the
+    // same place). Nothing is kept; the tick fades each one out.
+    const KEY_ROWS = [
+      'Backquote Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal Backspace Delete',
+      'Tab KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight Backslash PageUp',
+      'CapsLock KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote Enter - PageDown',
+      'ShiftLeft KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period Slash ShiftRight - ArrowUp End',
+      'ControlLeft MetaLeft AltLeft - - - - - - - AltRight ControlRight ArrowLeft ArrowDown ArrowRight',
+    ];
+    const kbCodes = { Space: spaceBar };
+    KEY_ROWS.forEach((row, r) => row.split(' ').forEach((code, c) => { if (code !== '-' && keyAt[r][c]) kbCodes[code] = keyAt[r][c]; }));
+    const kbFlashMat = new THREE.MeshStandardMaterial({ color: 0x24201d, roughness: 0.88, emissive: new THREE.Color(0x5cc8c4), emissiveIntensity: 0 });
+    S.kbLit = new Set();
+    S.pressKey = (code) => {
+      const k = kbCodes[code];
+      if (!k) return;
+      const u = k.userData;
+      if (!u.flash) { u.base = k.material; u.flash = kbFlashMat.clone(); u.y0 = k.position.y; }
+      k.material = u.flash;
+      u.t0 = S.t;
+      S.kbLit.add(k);
+    };
 
     // Wide keys (shift, backspace, enter)
     [
@@ -1205,6 +1237,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     }
 
     // Lions Club pin on a little display stand: blue enamel, gold rim, the L.
+    // It stands on the trophy shelf, beside the cup.
     {
       const pc = document.createElement('canvas');
       pc.width = 512; pc.height = 512;
@@ -1233,6 +1266,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       drawPin();
       const pinTex = new THREE.CanvasTexture(pc);
       pinTex.colorSpace = THREE.SRGBColorSpace;
+      pinTex.center.set(0.5, 0.5);
+      pinTex.rotation = Math.PI / 2; // the cylinder cap's UVs turn it a quarter
       pinTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
       whenFonts(() => { drawPin(); pinTex.needsUpdate = true; });
       const gold = new THREE.MeshStandardMaterial({ color: 0xd9b04a, roughness: 0.3, metalness: 0.85, emissive: 0x3a2a08, emissiveIntensity: 0.5 });
@@ -1251,11 +1286,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       prop.position.set(0, 0.06, -0.04);
       prop.rotation.x = -0.4;
       pin.add(prop);
-      pin.position.set(3.4, DESK_Y + 0.036, 1.18);
-      pin.rotation.y = -0.25;
+      pin.position.set(5.4, SHELF_HIGH, SHELF_Z + 0.02);
+      pin.rotation.y = -0.45;
       pin.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(pin);
-      addPick('pin', { center: new THREE.Vector3(3.4, DESK_Y + 0.13, 1.18), size: [0.26, 0.26, 0.2], node: pin });
+      S.envMats.push(gold);
+      addPick('pin', { center: new THREE.Vector3(5.4, SHELF_HIGH + 0.1, SHELF_Z), size: [0.26, 0.26, 0.22], node: pin });
     }
 
     // Desk lamp in the back right corner. A click switches it.
@@ -1293,11 +1329,31 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const shelfMat = new THREE.MeshStandardMaterial({ color: 0x4a3526, roughness: 0.82, metalness: 0.0 });
     const bookPalette = [0x7a2b22, 0x2b3f5c, 0x4f5a2e, 0x9a7a3a, 0x3a3430, 0xcfc4b0];
 
+    // An open cabinet: back, the side towards the room, a top, two boards.
+    {
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.74, 0.02), new THREE.MeshStandardMaterial({ color: 0x241a13, roughness: 0.9 }));
+      back.position.set(SHELF_X, 2.67, SHELF_Z - 0.16); back.receiveShadow = true; scene.add(back);
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.74, 0.34), shelfMat);
+      side.position.set(SHELF_X - 0.71, 2.67, SHELF_Z); side.castShadow = true; scene.add(side);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.048, 0.34), shelfMat);
+      top.position.set(SHELF_X, 3.54, SHELF_Z); top.castShadow = true; scene.add(top);
+      // A warm strip under the top and under the upper board, lighting what
+      // stands below it: the cabinet is the brightest thing on that wall.
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0xffd7a0 });
+      for (const y of [3.51, 2.92]) {
+        const led = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.008, 0.02), ledMat);
+        led.position.set(SHELF_X + 0.02, y, SHELF_Z + 0.12); scene.add(led);
+      }
+      const cabLight = new THREE.PointLight(0xffc98a, 2.4, 2.4, 2);
+      cabLight.position.set(SHELF_X + 0.05, 3.42, SHELF_Z + 0.3);
+      scene.add(cabLight);
+    }
     [{ y: 1.85, bookCount: 5 }, { y: 2.95, bookCount: 4 }].forEach(({ y, bookCount }, si) => {
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.048, 0.30), shelfMat);
-      shelf.position.set(5.1, y, -1.8); shelf.castShadow = true; scene.add(shelf);
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.048, 0.32), shelfMat);
+      shelf.position.set(SHELF_X, y, SHELF_Z); shelf.castShadow = true; shelf.receiveShadow = true; scene.add(shelf);
 
-      let bx = 4.44;
+      const bx0 = SHELF_X - 0.64;
+      let bx = bx0;
       for (let b = 0; b < bookCount; b++) {
         const bh = 0.22 + Math.random() * 0.12;
         const bw = 0.055 + Math.random() * 0.038;
@@ -1305,13 +1361,17 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           new THREE.BoxGeometry(bw, bh, 0.24),
           new THREE.MeshStandardMaterial({ color: bookPalette[(si * 3 + b) % bookPalette.length], roughness: 0.92 }),
         );
-        book.position.set(bx + bw / 2, y + bh / 2 + 0.024, -1.8);
+        book.position.set(bx + bw / 2, y + bh / 2 + 0.024, SHELF_Z);
         book.rotation.z = (Math.random() - 0.5) * 0.06;
+        book.castShadow = true;
         scene.add(book); bx += bw + 0.016;
       }
+      // Only the books: the trophy shelf beside them has its own picks.
+      addPick('books', { center: new THREE.Vector3((bx0 + bx) / 2, y + 0.2, SHELF_Z), size: [bx - bx0 + 0.04, 0.42, 0.34] });
     });
-
-    addPick('books', { center: new THREE.Vector3(5.1, 2.4, -1.8), size: [1.6, 1.45, 0.4] });
+    // Focus frames both boards of books.
+    PICK.books.center.set(SHELF_X - 0.42, 2.45, SHELF_Z);
+    PICK.books.radius = 0.75;
 
     // ══════════════════════════════════════════════════
     // WALL POSTERS (back wall)
@@ -1403,6 +1463,214 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('scarf', { center: new THREE.Vector3(4.15, 4.55 - SH / 2, -4.45), size: [SW + 0.04, SH, 0.08], node: null });
     }
 
+    // ══════════════════════════════════════════════════
+    // THE WINDOW (back wall, left): Mumbai, at the time it is there
+    // ══════════════════════════════════════════════════
+    // One canvas: the sky for the hour (night with the city's orange glow,
+    // dawn, day haze, dusk), the moon in its real phase when it is up, and a
+    // skyline of towers whose windows come and go. Redrawn every few seconds;
+    // the towers' red warning lights and a plane on approach are small meshes
+    // the tick moves, so the canvas never has to redraw per frame.
+    const WIN = { x: -4.32, y: 3.88, z: -4.586, w: 1.48, h: 1.84, cw: 444, ch: 552 };
+    {
+      const wc = document.createElement('canvas');
+      wc.width = WIN.cw; wc.height = WIN.ch;
+      const g = wc.getContext('2d');
+      const winTex = new THREE.CanvasTexture(wc);
+      winTex.colorSpace = THREE.SRGBColorSpace;
+      // The same city every visit.
+      let seed = 20261212;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      // Far towers: hazy blocks with a few lights. Near towers: the Mumbai
+      // kind, tall and slab-sided, some with a stepped crown, a lit crown or a
+      // mast, and a grid of windows; one crane, because there is always one.
+      const towers = [];
+      for (let x = -12; x < WIN.cw; x += 3 + rnd() * 7) {
+        const w = 16 + rnd() * 30;
+        const t = { x, w, h: 150 + rnd() * 120, far: true, lit: [] };
+        for (let i = 0; i < w * t.h * 0.004; i++) t.lit.push({ x: x + 2 + rnd() * (w - 4), y: WIN.ch - t.h + 6 + rnd() * (t.h - 10), r: rnd(), warm: rnd() < 0.6 });
+        towers.push(t);
+        x += w;
+      }
+      for (let x = -24; x < WIN.cw; x += 5 + rnd() * 20) {
+        const w = 28 + rnd() * 50, tall = rnd() < 0.24;
+        const t = { x, w, h: tall ? 320 + rnd() * 120 : 140 + rnd() * 150, tall, tone: rnd(), lit: [] };
+        t.step = !tall && rnd() < 0.4 ? 6 + rnd() * 10 : 0;     // a setback near the top
+        t.crown = tall && rnd() < 0.5 ? (rnd() < 0.5 ? '#9fe8ff' : '#ffffff') : null;
+        // Windows: 3 x 4 px panes on a 6 x 8 px pitch; a few floors all dark.
+        for (let wy = 12 + t.step * 2; wy < t.h - 6; wy += 8) {
+          const floor = rnd();
+          for (let wx = 4; wx < w - 6; wx += 6) {
+            t.lit.push({ x: x + wx, y: WIN.ch - t.h + wy, r: floor < 0.12 ? 2 : rnd(), warm: rnd() < 0.5, tv: rnd() < 0.03 });
+          }
+        }
+        towers.push(t);
+        x += w;
+      }
+      const crane = { x: 40 + rnd() * (WIN.cw - 120), base: 150 + rnd() * 60 };
+      const KEYS = [ // hour, sky top, horizon, how much day
+        [0, '#070b14', '#2b1f2a', 0], [5.4, '#070b14', '#2b1f2a', 0], [6.3, '#2c3562', '#e58a5e', 0.35],
+        [7.3, '#86a8c2', '#e0d5c2', 1], [17.5, '#86a8c2', '#e0d5c2', 1], [18.5, '#39396a', '#ee7e4e', 0.35],
+        [19.5, '#070b14', '#2b1f2a', 0], [24, '#070b14', '#2b1f2a', 0],
+      ];
+      const ca = new THREE.Color(), cb = new THREE.Color(), cc = new THREE.Color();
+      const at = (h) => {
+        let i = 0;
+        while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
+        const [h0, t0, z0, d0] = KEYS[i], [h1, t1, z1, d1] = KEYS[i + 1];
+        const k = Math.min(1, Math.max(0, (h - h0) / (h1 - h0)));
+        return {
+          top: ca.set(t0).lerp(cc.set(t1), k).getStyle(),
+          low: cb.set(z0).lerp(cc.set(z1), k).getStyle(),
+          day: d0 + (d1 - d0) * k,
+        };
+      };
+      // Share of windows lit by the hour: evenings full, small hours few.
+      const litShare = (h) => (h >= 18 ? 0.42 : h < 1 ? 0.3 : h < 5 ? 0.13 : h < 7.5 ? 0.18 : 0);
+      // Moon: age in days from a known new moon, up for about six hours either
+      // side of its transit, which runs about 50 minutes later each day.
+      const moon = (now, h) => {
+        const age = (((now - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588) + 29.530588;
+        const p = (age % 29.530588) / 29.530588; // 0 new, 0.5 full
+        let off = h - (12 + p * 24); off = ((off + 36) % 24) - 12;
+        return { p, off, up: Math.abs(off) < 6 };
+      };
+      S.winLights = [];
+      const draw = () => {
+        const now = Date.now(), h = mumbaiHour(now), sky = at(h), share = litShare(h);
+        const W = WIN.cw, H = WIN.ch;
+        const grad = g.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, sky.top); grad.addColorStop(0.42, sky.top); grad.addColorStop(0.9, sky.low);
+        g.fillStyle = grad; g.fillRect(0, 0, W, H);
+        const m = moon(now, h);
+        if (m.up && sky.day < 0.6 && m.p > 0.04 && m.p < 0.96) {
+          // Lit half-disc on the lit side (right while waxing), closed by the
+          // terminator: an ellipse that bulges out for a crescent, in for gibbous.
+          const mx = W * (0.5 - m.off / 14), my = 70 + Math.abs(m.off) * 26, R = 15;
+          const waxing = m.p < 0.5, c = Math.cos(m.p * Math.PI * 2);
+          g.save();
+          g.fillStyle = 'rgba(238, 234, 218, 0.96)';
+          g.shadowColor = 'rgba(238, 234, 218, 0.55)'; g.shadowBlur = 16;
+          g.beginPath();
+          g.arc(mx, my, R, -Math.PI / 2, Math.PI / 2, !waxing);
+          g.ellipse(mx, my, R * Math.abs(c), R, 0, Math.PI / 2, -Math.PI / 2, (c > 0) === waxing);
+          g.fill();
+          g.restore();
+        }
+        // Far towers in the haze, then the near ones and their windows.
+        const haze = new THREE.Color(sky.low);
+        const farC = new THREE.Color(0x121824).lerp(new THREE.Color(0xa9b0b6), sky.day).lerp(haze, 0.3).getStyle();
+        const nearA = new THREE.Color(0x070a0f).lerp(new THREE.Color(0x5a636c), sky.day);
+        const nearB = new THREE.Color(0x10151d).lerp(new THREE.Color(0x737c84), sky.day);
+        const tc = new THREE.Color();
+        const lightOf = (p, k) => (p.tv ? `rgba(150, 180, 255, ${0.75 * k})` : p.warm ? `rgba(255, 204, 138, ${0.9 * k})` : `rgba(222, 234, 255, ${0.82 * k})`);
+        for (const t of towers) {
+          if (!t.far) continue;
+          g.fillStyle = farC; g.fillRect(t.x, H - t.h, t.w, t.h);
+          if (share > 0) for (const p of t.lit) if (p.r < share * 1.4) { g.fillStyle = lightOf(p, 0.45); g.fillRect(p.x, p.y, 2, 2); }
+        }
+        // The crane, behind the near towers: mast, jib, counter-jib, its cable.
+        g.strokeStyle = new THREE.Color(0x0c1016).lerp(new THREE.Color(0x6a7178), sky.day).getStyle();
+        g.lineWidth = 2;
+        const cx = crane.x, cy = H - crane.base - 230;
+        g.beginPath();
+        g.moveTo(cx, H); g.lineTo(cx, cy);
+        g.moveTo(cx - 34, cy + 6); g.lineTo(cx + 96, cy + 6);
+        g.moveTo(cx, cy - 14); g.lineTo(cx - 34, cy + 6); g.moveTo(cx, cy - 14); g.lineTo(cx + 96, cy + 6);
+        g.moveTo(cx + 70, cy + 6); g.lineTo(cx + 70, cy + 60);
+        g.stroke();
+        g.fillRect(cx - 34, cy + 6, 14, 8);
+        for (const t of towers) {
+          if (t.far) continue;
+          const top = H - t.h;
+          const body = g.createLinearGradient(0, top, 0, H);
+          tc.copy(nearB).lerp(nearA, 0.4 + t.tone * 0.6);
+          body.addColorStop(0, tc.getStyle()); body.addColorStop(1, nearA.getStyle());
+          g.fillStyle = body;
+          g.fillRect(t.x, top + t.step * 2, t.w, t.h);
+          if (t.step) g.fillRect(t.x + t.w * 0.18, top, t.w * 0.64, t.step * 2 + 1);
+          if (t.tall) g.fillRect(t.x + t.w * 0.42, top - 14, 2, 14); // mast
+          // The sky's light on one edge.
+          g.fillStyle = `rgba(255, 255, 255, ${0.03 + 0.05 * sky.day})`;
+          g.fillRect(t.x, top + t.step * 2, 1, t.h);
+          if (t.crown && share > 0) { g.fillStyle = t.crown; g.globalAlpha = 0.7; g.fillRect(t.x + 1, top + 2, t.w - 2, 2); g.globalAlpha = 1; }
+        }
+        if (share > 0) {
+          for (const t of towers) {
+            if (t.far) continue;
+            for (const p of t.lit) {
+              if (p.r > share) continue;
+              g.fillStyle = lightOf(p, p.r < share * 0.3 ? 0.6 : 1); // some behind curtains
+              g.fillRect(p.x, p.y, 3, 4);
+            }
+          }
+        } else {
+          // By day, glass: a faint sky-coloured sheen on every other pane.
+          g.fillStyle = `rgba(200, 215, 228, ${0.12 * sky.day})`;
+          for (const t of towers) if (!t.far) for (let i = 0; i < t.lit.length; i += 2) g.fillRect(t.lit[i].x, t.lit[i].y, 3, 4);
+        }
+        // A few windows change their mind between draws.
+        for (const t of towers) for (const p of t.lit) if (p.r <= 1 && rnd() < 0.015) p.r = rnd();
+        winTex.needsUpdate = true;
+        S.winNight = share > 0 ? 1 : 0;
+      };
+      draw();
+      S.drawWindow = draw;
+
+      const glassMat = new THREE.MeshBasicMaterial({ map: winTex, color: 0xd4d4d4, toneMapped: false });
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), glassMat);
+      glass.position.set(WIN.x, WIN.y, WIN.z);
+      scene.add(glass);
+      // Aluminium frame, the sliding sashes' centre rail and a fixed top light.
+      const alu = new THREE.MeshStandardMaterial({ color: 0x6a7076, roughness: 0.38, metalness: 0.55 });
+      const bar = (w, h, x, y, d = 0.06) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), alu);
+        b.position.set(WIN.x + x, WIN.y + y, WIN.z + d / 2 - 0.004);
+        b.castShadow = false; scene.add(b);
+      };
+      const F = 0.06;
+      bar(WIN.w + 2 * F, F, 0, WIN.h / 2 + F / 2);
+      bar(WIN.w + 2 * F, F, 0, -WIN.h / 2 - F / 2);
+      bar(F, WIN.h, -WIN.w / 2 - F / 2, 0);
+      bar(F, WIN.h, WIN.w / 2 + F / 2, 0);
+      bar(0.034, WIN.h * 0.7, 0, -WIN.h * 0.15, 0.05);
+      bar(WIN.w, 0.034, 0, WIN.h * 0.2, 0.05);
+      // A stone sill.
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(WIN.w + 0.26, 0.04, 0.16), new THREE.MeshStandardMaterial({ color: 0x6f6a63, roughness: 0.55, metalness: 0.05 }));
+      sill.position.set(WIN.x, WIN.y - WIN.h / 2 - F - 0.02, WIN.z + 0.08);
+      scene.add(sill);
+      // A faint diagonal sheen, so it reads as glass.
+      const sc = document.createElement('canvas');
+      sc.width = 64; sc.height = 64;
+      const sg = sc.getContext('2d');
+      const sh = sg.createLinearGradient(0, 0, 64, 64);
+      sh.addColorStop(0.3, 'rgba(255,255,255,0)'); sh.addColorStop(0.45, 'rgba(255,255,255,1)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)');
+      sg.fillStyle = sh; sg.fillRect(0, 0, 64, 64);
+      const sheen = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.MeshBasicMaterial({
+        map: new THREE.CanvasTexture(sc), transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      }));
+      sheen.position.set(WIN.x, WIN.y, WIN.z + 0.004);
+      scene.add(sheen);
+      // Red warning lights on the tall towers' masts and the crane's top.
+      const redMat = new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+      const reds = towers.filter((t) => t.tall).map((t) => [t.x + t.w * 0.42 + 1, WIN.ch - t.h - 14]);
+      reds.push([crane.x, WIN.ch - crane.base - 244]);
+      for (const [px, py] of reds) {
+        if (px < 6 || px > WIN.cw - 6) continue;
+        const d = new THREE.Mesh(new THREE.PlaneGeometry(0.016, 0.016), redMat);
+        d.position.set(WIN.x - WIN.w / 2 + (px / WIN.cw) * WIN.w, WIN.y + WIN.h / 2 - (py / WIN.ch) * WIN.h, WIN.z + 0.002);
+        scene.add(d);
+      }
+      S.winRed = redMat;
+      // A plane on approach: a white strobe and a red beacon, now and then.
+      const planeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), planeMat);
+      plane.position.z = WIN.z + 0.003;
+      scene.add(plane);
+      S.winPlane = { mesh: plane, mat: planeMat, next: 6 + Math.random() * 10, t0: -1 };
+      addPick('window', { center: new THREE.Vector3(WIN.x, WIN.y, WIN.z + 0.06), size: [WIN.w + 0.1, WIN.h + 0.1, 0.12] });
+    }
+
     // id -> { hit (raycast mesh), center, w, h, hl (eased 0..1), apply(hl) }
     const WALL = {};
     const POSTER_W = 1.2, POSTER_H = 1.5, POSTER_Y = 3.95;
@@ -1429,7 +1697,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     });
     muMesh.userData.wallId = 'united';
     WALL.united = {
-      hit: muMesh, center: muMesh.position.clone(), w: 2.08, h: 2.98, hl: 0,
+      hit: muMesh, center: muMesh.position.clone(), w: MU_W, h: MU_H, hl: 0,
       apply: (hl) => {
         const k = 1 + 0.04 * hl;
         muMesh.scale.setScalar(k); muTubeMesh.scale.setScalar(k); muGlowPlate.scale.setScalar(k);
@@ -1565,8 +1833,78 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('camera', { center: new THREE.Vector3(2.06, deskSurf + 0.13, 1.04), size: [0.56, 0.32, 0.5], node: cam });
     }
 
-    // A gavel on its block, under the centre screen to the right of its stand:
-    // a year of chairing rooms as Vice President of DJS MUNSOC.
+    // The DJI Mini 4K, new in December 2026, for photographs from the air.
+    // Built in millimetres like the camera, nose (and gimbal) along local +z:
+    // grey shell over a darker belly, front arms high on little legs, rear arms
+    // sloping down to the desk, props folded back. Parked behind the mouse,
+    // right of the centre stand. A click flies it (DRONE_FLY, in the tick).
+    {
+      const dr = new THREE.Group();   // picked and hover-scaled
+      const fly = new THREE.Group();  // moved by the flight
+      dr.add(fly);
+      const mm = new THREE.Group();
+      mm.scale.setScalar(0.0029);
+      fly.add(mm);
+      const shell = new THREE.MeshStandardMaterial({ color: 0x868b91, roughness: 0.5, metalness: 0.1 });
+      const belly = new THREE.MeshStandardMaterial({ color: 0x4d5156, roughness: 0.6, metalness: 0.05 });
+      const dark  = new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.45, metalness: 0.3 });
+      const glass = new THREE.MeshStandardMaterial({ color: 0x0a1226, roughness: 0.08, metalness: 0.95 });
+      S.envMats.push(shell, glass);
+      const add = (geo, mat, x, y, z, parent = mm) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z); m.castShadow = true; parent.add(m);
+        return m;
+      };
+      add(new RoundedBoxGeometry(66, 30, 138, 4, 12), shell, 0, 43, 0);
+      add(new RoundedBoxGeometry(56, 14, 118, 3, 6), belly, 0, 25, -2);
+      // Gimbal: the yoke under the nose, the camera hanging from it.
+      add(new THREE.BoxGeometry(26, 8, 12), dark, 0, 28, 64);
+      add(new RoundedBoxGeometry(26, 20, 20, 3, 5), dark, 0, 18, 76);
+      add(new THREE.CircleGeometry(7, 24), glass, 0, 18, 86.2);
+      const discMat = new THREE.MeshBasicMaterial({ color: 0xc4cad0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+      const props = [];
+      // [hinge on the body, motor, spin direction]
+      for (const [from, to, dir] of [
+        [[ 30, 46,  40], [ 98, 46,  70],  1],
+        [[-30, 46,  40], [-98, 46,  70], -1],
+        [[ 28, 26, -44], [ 96, 10, -78], -1],
+        [[-28, 26, -44], [-96, 10, -78],  1],
+      ]) {
+        const [fx, fy, fz] = from, [tx, ty, tz] = to;
+        const dx = tx - fx, dy = ty - fy, dz = tz - fz;
+        const arm = add(new RoundedBoxGeometry(13, 10, Math.hypot(dx, dy, dz), 2, 4), shell, (fx + tx) / 2, (fy + ty) / 2, (fz + tz) / 2);
+        arm.rotation.order = 'YXZ';
+        arm.rotation.y = Math.atan2(dx, dz);
+        arm.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz));
+        add(new THREE.CylinderGeometry(11, 12, 16, 24), belly, tx, ty, tz);
+        add(new THREE.CylinderGeometry(4, 4, 6, 12), dark, tx, ty + 11, tz);
+        if (ty > 20) add(new THREE.CylinderGeometry(3.5, 4.5, ty - 8, 10), belly, tx, (ty - 8) / 2, tz); // front legs
+        const prop = new THREE.Group();
+        prop.position.set(tx, ty + 13, tz);
+        prop.rotation.y = Math.PI / 2; // folded back along the body
+        for (const k of [1, -1]) add(new THREE.BoxGeometry(60, 1.6, 9), dark, k * 33, 0, 0, prop).rotation.x = k * 0.14;
+        mm.add(prop);
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(64, 40), discMat);
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.set(tx, ty + 13, tz);
+        mm.add(disc);
+        props.push({ prop, dir });
+      }
+      // Status light at the tail: dark on the desk, green in the air.
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0x18301a });
+      add(new THREE.SphereGeometry(3.4, 10, 8), ledMat, 0, 44, -69.5);
+      dr.position.set(1.28, deskSurf, 0.26);
+      dr.rotation.y = -0.55;
+      scene.add(dr);
+      S.drone = { fly, props, discMat, ledMat };
+      addPick('drone', { center: new THREE.Vector3(1.28, deskSurf + 0.16, 0.26), size: [0.62, 0.36, 0.56], node: dr });
+      // Focus looks at the middle of the flight, a little closer than its size.
+      PICK.drone.center.y = deskSurf + 0.34;
+      PICK.drone.radius = 0.5;
+    }
+
+    // A gavel on its block, on the lower board of the cabinet: a year of
+    // chairing rooms as Vice President of DJS MUNSOC.
     {
       const gavel = new THREE.Group();
       const wood = new THREE.MeshStandardMaterial({ color: 0x5b3420, roughness: 0.5, metalness: 0.05 });
@@ -1587,14 +1925,15 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       handle.rotation.x = Math.PI / 2 - Math.atan2(drop, len);
       handle.position.set(0, 0.108 - drop / 2, 0.05 + len / 2);
       handle.castShadow = true; gavel.add(handle);
-      gavel.position.set(0.78, deskSurf, 0.06);
-      gavel.rotation.y = Math.PI / 2 - 0.36;
+      gavel.position.set(SHELF_X + 0.12, SHELF_LOW, SHELF_Z);
+      gavel.rotation.y = Math.PI / 2 - 0.25;
+      gavel.scale.setScalar(0.85);
       scene.add(gavel);
-      addPick('gavel', { center: new THREE.Vector3(1.0, deskSurf + 0.08, 0.14), size: [0.72, 0.2, 0.4], node: gavel });
+      S.envMats.push(wood, brass);
+      addPick('gavel', { center: new THREE.Vector3(SHELF_X + 0.3, SHELF_LOW + 0.08, SHELF_Z), size: [0.66, 0.22, 0.34], node: gavel });
     }
 
-    // A trophy under the centre screen, left of its stand: the Trophies tab, on
-    // the desk. Scaled down so it never covers the bottom of the screen.
+    // The cup on the top board of the cabinet: the Trophies tab, on the wall.
     {
       const trophy = new THREE.Group();
       const gold = new THREE.MeshStandardMaterial({ color: 0xd8aa45, roughness: 0.25, metalness: 0.95, side: THREE.DoubleSide });
@@ -1611,11 +1950,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         const h = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.011, 10, 28, Math.PI), gold);
         h.position.set(sx * 0.13, 0.44, 0); h.rotation.z = -sx * Math.PI / 2; trophy.add(h);
       }
-      trophy.position.set(-0.82, deskSurf, 0.1);
-      trophy.rotation.y = 0.22;
+      trophy.position.set(SHELF_X + 0.14, SHELF_HIGH, SHELF_Z);
+      trophy.rotation.y = -0.45;
       trophy.scale.setScalar(0.78);
       scene.add(trophy);
-      addPick('trophy', { center: new THREE.Vector3(-0.82, deskSurf + 0.21, 0.1), size: [0.36, 0.46, 0.28], node: trophy });
+      S.envMats.push(gold);
+      addPick('trophy', { center: new THREE.Vector3(SHELF_X + 0.14, SHELF_HIGH + 0.21, SHELF_Z), size: [0.36, 0.46, 0.32], node: trophy });
     }
 
     // A dev board (the buoy runs on an ESP32-S3), scaled up so it reads from the overview. Board-local:
@@ -1956,6 +2296,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const pmrem = new THREE.PMREMGenerator(renderer);
       modelEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       pmrem.dispose();
+      for (const m of S.envMats) { m.envMap = modelEnv; m.envMapIntensity = 0.55; m.needsUpdate = true; }
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
       // Scale to a target size on one axis, sit it on y = 0, centre it on x and z.
@@ -2056,16 +2397,23 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       S.open = false;
       emitWall({ type: 'release', id: null });
     };
+    // The drone's flight, click to touchdown, in seconds.
+    const DRONE_FLY = 7.5;
+    const ease = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
     // Things that only react, and the keyboard, which opens the console.
-    const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp']);
+    const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp', 'window']);
     setDaylight(daylight(mumbaiHour()));
-    const dayTimer = setInterval(() => { setDaylight(daylight(mumbaiHour())); if (still) S.renderStill?.(); }, 60000);
+    const dayTimer = setInterval(() => { setDaylight(daylight(mumbaiHour())); if (still) { S.drawWindow(); S.renderStill?.(); } }, 60000);
+    // The city's windows change every few seconds (only while it animates).
+    const winTimer = still ? 0 : setInterval(() => { if (S.running) S.drawWindow(); }, 4000);
     const react = (id) => {
       const o = PICK[id];
-      if (o) o.react = S.t;
-      shadowsFor(2.6); // the reactions below run for 2.5 s
+      const flying = id === 'drone' && o.react >= 0 && S.t - o.react < DRONE_FLY;
+      if (o && !flying) o.react = S.t;
+      shadowsFor(id === 'drone' ? DRONE_FLY + 0.3 : 2.6); // the reactions below run for 2.5 s
       if (id === 'lamp') S.lampOn = S.lampOn ? 0 : 1;
       if (id === 'fuel') for (let i = 0; i < 8; i++) spawnSteamPuff();
+      if (id === 'window' && S.winPlane.t0 < 0) S.winPlane.next = S.t; // a plane, now
     };
     const camRight = new THREE.Vector3(), camUp = new THREE.Vector3(0, 1, 0), toCam = new THREE.Vector3();
 
@@ -2129,30 +2477,26 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           if (!S.muSign || S.disposed) return;
           S.muSign.mat.opacity = 0.1;
           if (S.muSign.glowMat) S.muSign.glowMat.opacity = 0.05;
-          muGlow.intensity = 0.08;
-          muWallSpill.intensity = 0.18;
-          muDeskSpill.intensity = 0.08;
+          muGlow.intensity = 0.04;
+          muWallSpill.intensity = 0.1;
           await new Promise((r) => setTimeout(r, 60));
           if (!S.muSign || S.disposed) return;
           S.muSign.mat.opacity = 0.98;
           if (S.muSign.glowMat) S.muSign.glowMat.opacity = 0.25;
-          muGlow.intensity = 3.5;
-          muWallSpill.intensity = 1.05;
-          muDeskSpill.intensity = 0.36;
+          muGlow.intensity = 1.9;
+          muWallSpill.intensity = 0.58;
           await new Promise((r) => setTimeout(r, 40));
           if (!S.muSign || S.disposed) return;
           S.muSign.mat.opacity = 0.06;
           if (S.muSign.glowMat) S.muSign.glowMat.opacity = 0.02;
-          muGlow.intensity = 0.04;
-          muWallSpill.intensity = 0.12;
-          muDeskSpill.intensity = 0.05;
+          muGlow.intensity = 0.02;
+          muWallSpill.intensity = 0.07;
           await new Promise((r) => setTimeout(r, 80));
           if (!S.muSign || S.disposed) return;
           S.muSign.mat.opacity = 0.98;
           if (S.muSign.glowMat) S.muSign.glowMat.opacity = 0.24 + Math.sin(t * 1.1) * 0.03;
-          muGlow.intensity = 3.5 + Math.sin(t) * 0.18;
-          muWallSpill.intensity = 1.02 + Math.sin(t * 0.8) * 0.08;
-          muDeskSpill.intensity = 0.34 + Math.sin(t * 0.7) * 0.04;
+          muGlow.intensity = 1.9 + Math.sin(t) * 0.1;
+          muWallSpill.intensity = 0.56 + Math.sin(t * 0.8) * 0.04;
         };
         doFlicker();
       }
@@ -2160,9 +2504,35 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         if (S.muSign.glowMat) {
           S.muSign.glowMat.opacity = 0.23 + Math.sin(t * 0.9) * 0.03;
         }
-        muGlow.intensity = 3.4 * (1.0 + Math.sin(t * 0.7) * 0.06);
-        muWallSpill.intensity = 0.98 + Math.sin(t * 0.6) * 0.08;
-        muDeskSpill.intensity = 0.32 + Math.sin(t * 0.75) * 0.04;
+        muGlow.intensity = 1.9 * (1.0 + Math.sin(t * 0.7) * 0.06);
+        muWallSpill.intensity = 0.54 + Math.sin(t * 0.6) * 0.04;
+      }
+
+      // The window: masts blink at night; now and then a plane crosses,
+      // descending, its strobe flashing.
+      if (S.winRed) S.winRed.opacity = S.winNight && (t % 1.6) < 0.8 ? 0.95 : 0;
+      if (S.winPlane) {
+        const P = S.winPlane, DUR = 16;
+        if (P.t0 < 0 && t > P.next) P.t0 = t;
+        if (P.t0 >= 0) {
+          const k = (t - P.t0) / DUR;
+          if (k > 1) { P.t0 = -1; P.next = t + 18 + Math.random() * 30; P.mat.opacity = 0; }
+          else {
+            P.mesh.position.x = WIN.x + WIN.w / 2 - k * WIN.w;
+            P.mesh.position.y = WIN.y + WIN.h * (0.36 - k * 0.12);
+            // At night a strobe; by day a dark speck.
+            if (S.winNight) { P.mat.color.setHex(0xffffff); P.mat.opacity = (t % 1.1) < 0.08 ? 1 : 0.55; }
+            else { P.mat.color.setHex(0x3a4048); P.mat.opacity = 0.75; }
+          }
+        }
+      }
+
+      // Pressed keys dip and glow, then fade back.
+      for (const k of S.kbLit) {
+        const u = k.userData, age = S.t - u.t0;
+        u.flash.emissiveIntensity = 1.5 * Math.exp(-age * 4);
+        k.position.y = u.y0 - 0.009 * Math.max(0, 1 - age * 7);
+        if (age > 1.2) { k.material = u.base; k.position.y = u.y0; S.kbLit.delete(k); }
       }
 
       // Dev board LED: two short blinks, then a pause.
@@ -2252,6 +2622,21 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         if (id === 'bat' && S.batBall) {
           S.batBall.position.y = 0.055 + (age < 2.5 ? Math.abs(Math.sin(age * 7)) * 0.32 * Math.exp(-age * 1.6) : 0);
         }
+      }
+      // The drone: props spin up, it lifts off, hovers with a little drift and
+      // a look round, comes down and spins down.
+      if (S.drone) {
+        const D = S.drone;
+        const age = PICK.drone.react >= 0 ? S.t - PICK.drone.react : 99;
+        const a = age < DRONE_FLY ? age : -1;
+        const spin = a < 0 ? 0 : Math.min(1, a / 0.7, (DRONE_FLY - a) / 0.9);
+        const up = a < 0 ? 0 : ease((a - 0.8) / 1.3) * (1 - ease((a - (DRONE_FLY - 2.4)) / 1.5));
+        D.fly.position.set(Math.sin(a * 0.9) * 0.06 * up, up * (0.46 + Math.sin(a * 2.3) * 0.02), Math.sin(a * 0.7 + 1) * 0.05 * up);
+        D.fly.rotation.y = Math.sin(a * 0.6) * 0.7 * up;
+        D.fly.rotation.x = Math.sin(a * 1.1) * 0.05 * up;
+        for (const p of D.props) p.prop.rotation.y += p.dir * spin * 60 * dt;
+        D.discMat.opacity = spin * 0.2;
+        D.ledMat.color.setHex(a >= 0 && (t % 1) < 0.5 ? 0x3cff6a : 0x18301a);
       }
       if (S.scarf) {
         const age = PICK.scarf.react >= 0 ? S.t - PICK.scarf.react : 99;
@@ -2352,7 +2737,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       else if (id) focus(id);
       else release();
     };
-    const onKey = (e) => { if (e.key === 'Escape') release(); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') release();
+      if (S.running) S.pressKey(e.code);
+    };
     // The same actions without a pointer: DevStudio's keyboard row dispatches
     // 'desk:pick' with an id. Wall objects open their panel straight away.
     const onPickEvent = (e) => {
@@ -2429,6 +2817,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       clearTimeout(modelsTimer);
       clearInterval(dayTimer);
+      clearInterval(winTimer);
       modelEnv?.dispose();
       S.steamPuffs.length = 0;
       S.rubiks.length = 0;

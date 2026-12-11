@@ -77,11 +77,20 @@ function Strip() {
 
 const KINDS = { columns: Columns, pan: Pan, strip: Strip };
 
-export default function PhotoReel({ kind, hidden }) {
+// `screen` (from SCREENS) puts a lock-screen card over the reel, so from the
+// overview each monitor says what it holds.
+export default function PhotoReel({ kind, hidden, screen }) {
   const Reel = KINDS[kind] ?? Columns;
   return (
     <div className="desk-reel" data-hidden={hidden || undefined} aria-hidden="true">
       <Reel />
+      {screen && (
+        <div className="desk-reel__lock">
+          <span>{screen.file}</span>
+          <strong>{screen.title}</strong>
+          <em>{screen.blurb}</em>
+        </div>
+      )}
       <span className="desk-reel__tag">Photographs by Jay</span>
     </div>
   );

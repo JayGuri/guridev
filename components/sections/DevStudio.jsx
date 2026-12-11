@@ -35,6 +35,8 @@ const TL = buildTimeline(COUNTS);
 const IDLE = { w: [0, 0, 0], lift: 0 };
 const NO_ITEMS = [0, 0, 0];
 const REELS = ['columns', 'pan', 'strip'];
+// Keys that move the page, so count as heading for the desk.
+const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', ' ', 'Home', 'End']);
 
 // ─── Layout: which of the four modes fits this device ────────────────────────
 let webglOk;
@@ -138,9 +140,10 @@ const THINGS = [
   ['cubes', 'The cube stack'], ['mirror', 'Mirror cube'], ['bat', 'Table tennis bat'],
   ['pi', 'Dev board'], ['keyboard', 'Keyboard: open the console'], ['mat', 'Desk mat'],
   ['note-buoy', 'Note: buoy'], ['note-cubepalm', 'Note: CubePalm'], ['note-paper', 'Note: paper'],
-  ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'],
+  ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'], ['drone', 'Drone: fly it'],
   ['gavel', 'Gavel'], ['trophy', 'Trophies'],
   ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
+  ['window', 'Window: send a plane over'],
   ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
 ];
 function DeskKeys() {
@@ -186,16 +189,23 @@ export default function DevStudio() {
   // three.js and the scene build are one long main-thread task (seconds on a
   // mid-range phone), so nobody pays for it until they are on their way to the
   // desk: once its top is a tenth of a screen into view, or on a desktop at the
-  // first sign of a person (a mouse move, a scroll, a key). Until then, and
-  // while it builds, the stage shows a still of the same view.
+  // first sign of a person (a mouse move, a scroll, a scrolling key). Until
+  // then, and while it builds, the stage shows a still of the same view.
+  // Shortcuts (Ctrl + K, ?) and anything done in the console or the menu are
+  // not on the way to the desk: building then would stall what the person just
+  // asked for (a write-up opened from the console waited seconds behind it).
   const [sceneReady, setSceneReady] = useState(false);
   useEffect(() => {
     if (mode === 'flat' || sceneReady) return undefined;
-    const go = () => setSceneReady(true);
+    const go = (e) => {
+      if (e?.target?.closest?.('.con, .staggered-menu-wrapper')) return;
+      if (e?.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || !SCROLL_KEYS.has(e.key))) return;
+      setSceneReady(true);
+    };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin: '0px 0px -10% 0px' });
     if (sectionRef.current) io.observe(sectionRef.current);
     const intent = mode === 'pinned' ? ['pointermove', 'wheel', 'keydown', 'pointerdown', 'touchstart'] : [];
-    intent.forEach((ev) => window.addEventListener(ev, go, { passive: true, once: true }));
+    intent.forEach((ev) => window.addEventListener(ev, go, { passive: true }));
     return () => { io.disconnect(); intent.forEach((ev) => window.removeEventListener(ev, go)); };
   }, [mode, sceneReady]);
 
@@ -523,7 +533,7 @@ export default function DevStudio() {
                 />
               </DeskContext.Provider>
             </div>
-            {near && <PhotoReel kind={REELS[i]} hidden={showApp} />}
+            {near && <PhotoReel kind={REELS[i]} hidden={showApp} screen={SCREENS[id]} />}
             {!live && (
               <button
                 type="button"
