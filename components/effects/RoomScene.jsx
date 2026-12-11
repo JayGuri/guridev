@@ -504,7 +504,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       envMats:     [], // metals that get the room's reflections once it is built
       rubiks:      [],
       muSign: null,
-      dustGeo: null, dustSpeeds: null,
+      dustGeo: null, lampHalo: null,
       snap: true, inView: true,
       hover: null, focus: null, focusLift: 0, docked: 0,
       disposed: false, raf: 0, running: false, last: 0, t: 0,
@@ -1312,6 +1312,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 2.4 });
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), lampBulbMat);
       bulb.position.set(-0.43, 0.73, 0.55); lamp.add(bulb);
+      // A soft halo, so the bulb reads as lit from across the room.
+      S.lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, color: 0xffc98a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+      S.lampHalo.scale.set(0.42, 0.42, 1); S.lampHalo.position.set(-0.45, 0.71, 0.57); lamp.add(S.lampHalo);
       lamp.position.set(4.18, DESK_Y + 0.036, -0.42);
       lamp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(lamp);
@@ -2290,23 +2293,38 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     });
 
     // ══════════════════════════════════════════════════
-    // FLOATING DUST PARTICLES
+    // DUST IN THE LAMP'S BEAM
     // ══════════════════════════════════════════════════
-    const DC   = lite ? 90 : 240;
-    const dPos = new Float32Array(DC * 3);
-    const dSpd = new Float32Array(DC);
+    // Dust only shows where light catches it: the motes live in the lamp's
+    // cone, wander slowly, glint as they turn, and go when the lamp goes off.
+    const DC = lite ? 40 : 90;
+    const beamFrom = lampLight.position.clone();
+    const beamAxis = lampLight.target.position.clone().sub(beamFrom);
+    const beamLen = beamAxis.length(); beamAxis.normalize();
+    const beamU = new THREE.Vector3().crossVectors(beamAxis, new THREE.Vector3(0, 1, 0)).normalize();
+    const beamV = new THREE.Vector3().crossVectors(beamU, beamAxis);
+    const dBase = new Float32Array(DC * 3), dPh = new Float32Array(DC * 4), dGlint = new Float32Array(DC);
     for (let i = 0; i < DC; i++) {
-      dPos[i * 3]     = (Math.random() - 0.5) * 18;
-      dPos[i * 3 + 1] = Math.random() * 7;
-      dPos[i * 3 + 2] = (Math.random() - 0.5) * 12 - 1;
-      dSpd[i]         = 0.18 + Math.random() * 0.54;
+      const u = 0.15 + Math.random() * 0.75;                  // clear of the bulb and the desk
+      const rMax = u * beamLen * 0.45;                         // the bright core of the cone
+      const r = Math.sqrt(Math.random()) * rMax, a = Math.random() * Math.PI * 2;
+      const p = beamFrom.clone().addScaledVector(beamAxis, u * beamLen)
+        .addScaledVector(beamU, Math.cos(a) * r).addScaledVector(beamV, Math.sin(a) * r);
+      dBase.set([p.x, p.y, p.z], i * 3);
+      dGlint[i] = 1 - 0.6 * (r / rMax);
+      dPh.set([Math.random() * 6.3, Math.random() * 6.3, 0.3 + Math.random() * 0.5, 0.6 + Math.random() * 2.2], i * 4);
     }
     const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-    const dustMat = new THREE.PointsMaterial({ color: 0x6a5a4c, size: 0.014, transparent: true, opacity: 0.35 });
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dBase.slice(), 3));
+    dustGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(DC * 3), 3));
+    const dustMat = new THREE.PointsMaterial({
+      map: steamTex, size: 0.03, vertexColors: true, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    });
     S.dust = new THREE.Points(dustGeo, dustMat);
+    S.dust.frustumCulled = false; // positions move every frame; the bounds never get recomputed
     scene.add(S.dust);
-    S.dustGeo = dustGeo; S.dustSpeeds = dSpd;
+    S.dustGeo = dustGeo;
 
     // ══════════════════════════════════════════════════
     // RENDER LOOP
@@ -2386,6 +2404,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
             o.material.emissive = new THREE.Color(0xffd9a0);
             o.material.emissiveIntensity = 2;
             S.lampGlowMat = o.material;
+            // The halo moves to the model's bulb (place() hid it with the old lamp).
+            S.lampGroup.updateMatrixWorld(true);
+            S.lampHalo.position.copy(S.lampGroup.worldToLocal(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3())));
+            S.lampHalo.visible = true;
           }
         }),
       });
@@ -2464,14 +2486,18 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const t = S.t;
       const step = dt * 60; // old per-frame constants were tuned at 60fps
 
-      // Dust drift
-      const dp = S.dustGeo.attributes.position.array;
+      // Motes wander in the beam and glint as they turn.
+      const dp = S.dustGeo.attributes.position.array, dc = S.dustGeo.attributes.color.array;
       for (let i = 0; i < DC; i++) {
-        dp[i * 3 + 1] += S.dustSpeeds[i] * dt;
-        dp[i * 3]     += Math.sin(t * 0.28 + i * 1.1) * 0.0003 * step;
-        if (dp[i * 3 + 1] > 7) dp[i * 3 + 1] = 0;
+        const a = dPh[i * 4], b = dPh[i * 4 + 1], w = dPh[i * 4 + 2], g = dPh[i * 4 + 3];
+        dp[i * 3]     = dBase[i * 3]     + Math.sin(t * w * 0.5 + a) * 0.06;
+        dp[i * 3 + 1] = dBase[i * 3 + 1] + Math.sin(t * w * 0.37 + b) * 0.05;
+        dp[i * 3 + 2] = dBase[i * 3 + 2] + Math.cos(t * w * 0.43 + a + b) * 0.06;
+        const k = dGlint[i] * (0.25 + 0.75 * Math.max(0, Math.sin(t * g + a)) ** 3);
+        dc[i * 3] = k; dc[i * 3 + 1] = k * 0.85; dc[i * 3 + 2] = k * 0.63;
       }
       S.dustGeo.attributes.position.needsUpdate = true;
+      S.dustGeo.attributes.color.needsUpdate = true;
 
       // Steam with constant respawn.
       steamSpawnTimer += dt;
@@ -2677,6 +2703,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       lampLight.intensity = 9 * S.lampK;
       lampBulbMat.emissiveIntensity = 0.1 + 2.3 * S.lampK;
       if (S.lampGlowMat) S.lampGlowMat.emissiveIntensity = 0.05 + 2 * S.lampK;
+      S.lampHalo.material.opacity = 0.5 * S.lampK;
+      S.dust.material.opacity = 0.9 * S.lampK;
 
       // A little mouse parallax, only while looking at the whole desk.
       const par = S.focus ? 0 : free;
