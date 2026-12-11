@@ -616,7 +616,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // ══════════════════════════════════════════════════
     // WALLS
     // ══════════════════════════════════════════════════
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0c1013, roughness: 1.0 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e2428, roughness: 1.0 });
 
     const addWall = (w, h, x, y, z, ry) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
