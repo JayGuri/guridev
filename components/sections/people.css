@@ -1,34 +1,14 @@
 /* Societies and hackathons: justified photo rows, captions set like Research's. */
 
-/* The one light band on the page: the rooms are printed on paper, which breaks
-   the run of dark sections between Research and the Photography sphere. The
-   tokens flip locally, so everything inside reads them as usual. */
+/* The rooms where the work was done with other people. Dark like the rest of
+   the site (it used to be a light band, and the flash from black to white and
+   back hurt more than it helped); what sets it apart is its light: warm and
+   low from above, like a hall with the house lights half up. */
 .people {
-  --text-primary: #0F1418;
-  --text-secondary: rgba(15, 20, 24, 0.76);
-  --text-tertiary: rgba(15, 20, 24, 0.64);
-  --rule: rgba(15, 20, 24, 0.14);
-  --bg-surface: #D3DCDF;
-  --accent-text: #1E7C78;
-  /* No hard edge: the page fades into the light over a long ramp and back out
-     of it, the way a room's lights come up. Padding keeps the text on the
-     light part. */
-  --ramp: clamp(160px, 26vh, 300px);
-  padding-block: calc(var(--section-pad-y) + var(--ramp) * 0.7);
-  background: linear-gradient(to bottom,
-    #0F1418 0,
-    #2A3338 calc(var(--ramp) * 0.25),
-    #8E999E calc(var(--ramp) * 0.6),
-    #E6ECEE var(--ramp),
-    #E6ECEE calc(100% - var(--ramp)),
-    #8E999E calc(100% - var(--ramp) * 0.6),
-    #2A3338 calc(100% - var(--ramp) * 0.25),
-    #0F1418 100%);
-  color: var(--text-primary);
-  color-scheme: light;
+  --room-light:
+    radial-gradient(60% 46% at 50% 0%, rgba(255, 178, 102, 0.075), transparent 72%),
+    radial-gradient(40% 30% at 88% 62%, rgba(255, 178, 102, 0.035), transparent 70%);
 }
-/* On the light theme the whole page is paper already: no ramp in from the dark. */
-:root[data-theme='light'] .people { background: none; padding-block: var(--section-pad-y); }
 .people ::selection { background: rgba(92, 200, 196, 0.45); }
 
 .pp-head {
@@ -52,7 +32,7 @@
   object-fit: cover;
   border-radius: 4px;
   background: var(--bg-surface);
-  box-shadow: 0 1px 2px rgba(15, 20, 24, 0.12), 0 14px 34px -18px rgba(15, 20, 24, 0.45);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -20px rgba(0, 0, 0, 0.8);
 }
 .pp-shot figcaption {
   margin-top: 12px;

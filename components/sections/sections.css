@@ -247,6 +247,8 @@
 .photo {
   padding-bottom: clamp(48px, 6vw, 88px);
   overflow: hidden;
+  /* A darkroom's safelight, low behind the prints. */
+  --room-light: radial-gradient(56% 44% at 50% 92%, rgba(210, 52, 36, 0.085), transparent 72%);
 }
 /* Not the split header of the other sections: one column, the lede under the
    title, then straight into the viewfinder. */

@@ -1,7 +1,8 @@
 /* Contact: the address is the point, the form sits beside it in a small
    message window, and the links are a plain ruled list with their full text. */
 
-.ct { position: relative; }
+/* The desk lamp's turquoise, behind the message window. */
+.ct { --room-light: radial-gradient(42% 52% at 78% 42%, rgba(92, 200, 196, 0.065), transparent 72%); }
 .ct-grid {
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);

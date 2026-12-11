@@ -1,6 +1,9 @@
 /* Research: three studies, each a ruled row of text and one real figure.
    No cards. Figures are captioned like a paper's, and every number shows once. */
 
+/* A cold instrument light, top right, where the verbs are. */
+.research { --room-light: radial-gradient(50% 38% at 86% 6%, rgba(120, 190, 230, 0.07), transparent 70%); }
+
 .rs-head {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -84,6 +87,7 @@
 .rs-copy:hover { border-color: var(--text-primary); }
 .rs-points { list-style: none; display: grid; gap: 12px; margin-top: 18px; max-width: 60ch; }
 .rs-points li { position: relative; padding-left: 18px; color: var(--text-secondary); line-height: 1.6; }
+.rs-points strong { color: var(--text-primary); font-weight: 600; }
 .rs-points li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 8px; height: 2px; background: var(--text-tertiary); }
 
 /* Figures */

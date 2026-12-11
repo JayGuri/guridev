@@ -8,6 +8,9 @@ import CopyCite from '@/components/ui/CopyCite';
 import './sections.css';
 import './research.css';
 
+// **bold** in the content strings, as on the desk and the write-ups.
+const Rich = ({ text }) => text.split('**').map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t));
+
 const byId = (list, id) => list.find((x) => x.id === id);
 
 const sentences = (text) => text.split(/(?<=[.?!])\s+/);
@@ -322,8 +325,8 @@ export default function Research() {
           >
             <p className="rs-standfirst">{buoy.summary}</p>
             <ul className="rs-points">
-              <li>{buoy.points[2]}</li>
-              <li>{buoy.points[0]}</li>
+              <li><Rich text={buoy.points[2]} /></li>
+              <li><Rich text={buoy.points[0]} /></li>
             </ul>
             <p className="rs-cite">{buoy.status}</p>
           </Study>

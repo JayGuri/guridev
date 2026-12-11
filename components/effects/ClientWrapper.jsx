@@ -38,8 +38,8 @@ function SectionName() {
       }
     }, { rootMargin: '-50% 0px -50% 0px' });
     els.forEach((el) => io.observe(el));
-    // The header matches what sits under it: a part marked data-band (the
-    // People band is light, the desk dark in either theme) sets its scheme.
+    // The header matches what sits under it: a part marked data-band sets its
+    // scheme (the desk is dark in either theme).
     const root = document.documentElement;
     const under = new Set();
     const top = new IntersectionObserver((entries) => {

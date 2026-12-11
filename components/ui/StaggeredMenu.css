@@ -49,8 +49,7 @@
     transparent 100%);
   pointer-events: none;
 }
-/* Over a band of the other scheme, the header (its fade and chips) follows it. */
-:root[data-band='light'] .staggered-menu-header { color-scheme: light; }
+/* Over the desk, dark in either theme, the header (its fade and chips) follows it. */
 :root[data-band='dark'] .staggered-menu-header { color-scheme: dark; }
 @supports (animation-timeline: scroll()) {
   .staggered-menu-header::before {

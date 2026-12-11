@@ -7,12 +7,11 @@
    is content, used only on United things. Mona Sans and Geist Mono come from
    next/font in app/layout.js. */
 /* Every colour is a light-dark() pair, so the light theme is one color-scheme
-   switch (html[data-theme], below). Light is the People band's paper palette,
-   page-wide. Browsers settle light-dark() where the token is declared, so a
+   switch (html[data-theme], below). Light is a cool paper palette. Browsers settle light-dark() where the token is declared, so a
    part with its own color-scheme (the desk and the console stay dark, the
    header follows the band under it) is listed here to get the tokens again. */
 :root,
-.desk, .con, .keys, .people, .oc-photo figcaption, .staggered-menu-header {
+.desk, .con, .keys, .oc-photo figcaption, .staggered-menu-header {
   --bg-base: light-dark(#E6ECEE, #0F1418);
   --bg-surface: light-dark(#D9E1E4, #141A1F);
   --bg-elevated: light-dark(#CDD7DB, #1C242A);
@@ -141,9 +140,21 @@ html.scroll-locked {
 /* ─── Shared layout and type ─────────────────────────────────────────── */
 .section {
   position: relative;
+  isolation: isolate;
   width: 100%;
   padding: var(--section-pad-y) 0;
   background: var(--bg-base);
+}
+/* Each room has its own light, so the page is not one flat slab: a section
+   sets --room-light (plain gradients, nothing moving) and it sits under the
+   content. */
+.section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--room-light, none);
 }
 
 .wrap {
