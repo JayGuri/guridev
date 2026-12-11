@@ -1508,6 +1508,14 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         x += w;
       }
       const crane = { x: 40 + rnd() * (WIN.cw - 120), base: 150 + rnd() * 60 };
+      // Clouds: a few soft heaps of puffs, drifting about a pixel a second.
+      const clouds = Array.from({ length: 6 }, () => {
+        const w = 70 + rnd() * 110;
+        return {
+          x0: rnd() * WIN.cw, y: 24 + rnd() * 190, w, v: 0.6 + rnd() * 0.8,
+          puffs: Array.from({ length: 5 }, (_, i) => ({ dx: (i / 4 - 0.5) * w * 0.8 + (rnd() - 0.5) * 14, dy: (rnd() - 0.5) * 12, r: w * (0.22 + rnd() * 0.16) })),
+        };
+      });
       const KEYS = [ // hour, sky top, horizon, how much day
         [0, '#070b14', '#2b1f2a', 0], [5.4, '#070b14', '#2b1f2a', 0], [6.3, '#2c3562', '#e58a5e', 0.35],
         [7.3, '#86a8c2', '#e0d5c2', 1], [17.5, '#86a8c2', '#e0d5c2', 1], [18.5, '#39396a', '#ee7e4e', 0.35],
@@ -1557,6 +1565,23 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           g.fill();
           g.restore();
         }
+        // Clouds, behind the towers: white by day, the horizon's colour at
+        // dawn and dusk, and at night lit a dull orange from the city below.
+        const cloudC = new THREE.Color(0x6a463c).lerp(new THREE.Color(sky.low), 1 - Math.abs(sky.day - 0.35) * 2.2 > 0 ? 0.6 : 0).lerp(new THREE.Color(0xf4f1ec), sky.day);
+        const cr = Math.round(cloudC.r * 255), cgc = Math.round(cloudC.g * 255), cbc = Math.round(cloudC.b * 255);
+        const ca0 = 0.22 + 0.3 * sky.day;
+        for (const cl of clouds) {
+          const span = W + cl.w * 2;
+          const x = ((((cl.x0 + (now / 1000) * cl.v) % span) + span) % span) - cl.w;
+          for (const p of cl.puffs) {
+            const cx = x + p.dx, cy = cl.y + p.dy;
+            const rg = g.createRadialGradient(cx, cy, 0, cx, cy, p.r);
+            rg.addColorStop(0, `rgba(${cr}, ${cgc}, ${cbc}, ${ca0})`);
+            rg.addColorStop(1, `rgba(${cr}, ${cgc}, ${cbc}, 0)`);
+            g.fillStyle = rg;
+            g.fillRect(cx - p.r, cy - p.r, p.r * 2, p.r * 2);
+          }
+        }
         // Far towers in the haze, then the near ones and their windows.
         const haze = new THREE.Color(sky.low);
         const farC = new THREE.Color(0x121824).lerp(new THREE.Color(0xa9b0b6), sky.day).lerp(haze, 0.3).getStyle();
@@ -1605,9 +1630,14 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
             }
           }
         } else {
-          // By day, glass: a faint sky-coloured sheen on every other pane.
-          g.fillStyle = `rgba(200, 215, 228, ${0.12 * sky.day})`;
-          for (const t of towers) if (!t.far) for (let i = 0; i < t.lit.length; i += 2) g.fillRect(t.lit[i].x, t.lit[i].y, 3, 4);
+          // By day, glass: panes darker than the walls, a few catching the sky.
+          for (const t of towers) {
+            if (t.far) continue;
+            for (const p of t.lit) {
+              g.fillStyle = p.r < 0.12 ? `rgba(196, 214, 228, ${0.5 * sky.day})` : `rgba(30, 40, 52, ${0.42 * sky.day})`;
+              g.fillRect(p.x, p.y, 3, 4);
+            }
+          }
         }
         // A few windows change their mind between draws.
         for (const t of towers) for (const p of t.lit) if (p.r <= 1 && rnd() < 0.015) p.r = rnd();

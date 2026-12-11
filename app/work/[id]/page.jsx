@@ -111,7 +111,7 @@ export default async function WorkPage({ params }) {
             {/* Resized per screen by next/image: a phone gets a phone-sized file.
                 The width and height only seed the sizes; the CSS sets the shape. */}
             <figure className="cs-shot cs-shot--lead">
-              <Image src={lead.src} alt={lead.alt} {...blur(lead.src)} width={1600} height={900} sizes="(max-width: 1824px) 100vw, 1680px" preload style={{ objectPosition: lead.pos ?? '50% 0%' }} />
+              <Image src={lead.src} alt={lead.alt} {...blur(lead.src)} width={1600} height={900} sizes="(max-width: 1824px) 100vw, 1680px" loading="eager" fetchPriority="high" style={{ objectPosition: lead.pos ?? '50% 0%' }} />
               {lead.caption && <figcaption>{lead.caption}</figcaption>}
             </figure>
             {more.map((g) => (
