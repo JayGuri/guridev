@@ -48,9 +48,10 @@
     linear-gradient(#e9eff4, #c9d6df);
 }
 
-/* The hero's own text steps aside while a story plays. */
-.hero .hero-inner { transition: opacity 0.45s var(--ease-out), visibility 0.45s; }
-.hero[data-story] .hero-inner { opacity: 0; visibility: hidden; }
+/* The hero's own text steps aside while a story plays, and comes back a beat
+   after it closes: under the cloud on the way home from the lake, not over it. */
+.hero .hero-inner { transition: opacity 0.45s var(--ease-out), visibility 0.45s; transition-delay: 0.5s; }
+.hero[data-story] .hero-inner { opacity: 0; visibility: hidden; transition-delay: 0s; }
 .hero-name, .hero-question { text-shadow: 0 2px 30px rgba(0, 0, 0, 0.25); }
 /* The small line over the sky keeps its contrast on a pale morning, under
    white cloud, or in a lightning flash. */
