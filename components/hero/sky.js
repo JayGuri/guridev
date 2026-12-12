@@ -93,7 +93,9 @@ const skyFrag = /* glsl */ `
     col += vec3(1.0, 0.93, 0.8) * smoothstep(0.99982, 0.99991, s) * uSunDisc * 6.0;
     float m = max(dot(d, uMoonDir), 0.0);
     col += vec3(0.5, 0.6, 0.85) * (pow(m, 900.0) * 0.35 + pow(m, 80.0) * 0.05) * uMoonGlow;
-    col += vec3(0.7, 0.76, 1.0) * uFlash * (0.3 + 0.7 * clamp(h * 3.0, 0.0, 1.0));
+    // Lightning lights the deck low over the sea, not the zenith (where the
+    // role line sits over the sky).
+    col += vec3(0.7, 0.76, 1.0) * uFlash * (0.25 + 0.75 * exp(-max(h, 0.0) * 6.0));
     col += (hash(gl_FragCoord.xy) - 0.5) / 255.0; // no banding in the gradient
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>

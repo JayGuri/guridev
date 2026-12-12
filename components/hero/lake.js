@@ -94,7 +94,9 @@ function terrainMaterial() {
           float h = vWP.y, steep = 1.0 - N.y;
           float n1 = tri(vWP, N, 0.045), n2 = tri(vWP + 7.0, N, 0.5), n3 = tn(vWP.xz * 2.6 + vWP.y * 1.3);
           vec3 rock = mix(vec3(0.2, 0.185, 0.17), vec3(0.34, 0.31, 0.28), n1);
-          rock *= 0.78 + 0.34 * smoothstep(0.25, 0.75, tn(vec2(h * 0.5 + n1 * 3.0, n2)));
+          // Strata: broad bands that follow the height, bent by the coarse noise
+          // only (the fine one smeared them into streaks).
+          rock *= 0.82 + 0.26 * smoothstep(0.25, 0.75, tn(vec2(h * 0.32 + n1 * 2.2, n1 * 3.0)));
           vec3 scree = mix(vec3(0.4, 0.37, 0.33), vec3(0.56, 0.52, 0.47), n2) * (0.84 + 0.26 * n3);
           vec3 col = mix(rock, scree, smoothstep(0.42, 0.16, steep + (n1 - 0.5) * 0.25));
           col = mix(col, scree * vec3(1.05, 1.02, 0.98), vMask.y * 0.8);
@@ -103,7 +105,7 @@ function terrainMaterial() {
           float snow = smoothstep(line - 9.0, line + 9.0, h) * smoothstep(0.5, 0.26, steep + (n2 - 0.5) * 0.22);
           col = mix(col, vec3(0.92, 0.94, 0.97), snow);
           vec3 ice = mix(vec3(0.6, 0.69, 0.74), vec3(0.85, 0.91, 0.95), n2);
-          ice *= mix(0.45, 1.0, smoothstep(0.0, 0.08, abs(sin(vWP.z * 0.16 + n1 * 7.0 + vWP.x * 0.012))) + step(0.55, n2));
+          ice *= mix(0.6, 1.0, clamp(smoothstep(0.0, 0.08, abs(sin(vWP.z * 0.16 + n1 * 7.0 + vWP.x * 0.012))) + smoothstep(0.45, 0.7, n2), 0.0, 1.0));
           col = mix(col, ice, smoothstep(0.1, 0.7, vMask.x));
           diffuseColor.rgb = col;
         }`);
@@ -338,7 +340,9 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   const shots = {
     lake: {
       valley: { pos: new THREE.Vector3(-24, 30, 125), target: new THREE.Vector3(0, 14, -300), fov: 48 },
-      buoy: { pos: BUOY.clone().add(new THREE.Vector3(0.62, 0.36, 1.45)), target: BUOY.clone().add(new THREE.Vector3(0, 0.24, 0)), fov: 38 },
+      // Low on the water and looking up the valley, a little wide: the buoy
+      // stands against the peaks and the sky, not a wall of rock.
+      buoy: { pos: BUOY.clone().add(new THREE.Vector3(0.35, 0.15, 1.3)), target: BUOY.clone().add(new THREE.Vector3(0, 0.3, 0)), fov: 46 },
       probes: { pos: BUOY.clone().add(new THREE.Vector3(2.1, 0.55, 2.3)), target: BUOY.clone().add(new THREE.Vector3(0, -1.35, 0)), fov: 46 },
       // Low on the water just behind the buoy, looking at the dam: the arc
       // rises from it against the sky and comes down on the receiver.

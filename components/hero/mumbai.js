@@ -13,6 +13,7 @@ import { createWater } from './sea';
 
 export const DECK_Y = 2.1;
 const NOT_REFLECTED = 1; // a layer the water's mirror does not draw
+const MIRROR_ONLY = 3; // a layer only the mirror draws (2 is for picking)
 
 // ─── Shared light points: lamps, cars, lanterns, warning lights ───────────
 // Each point has a colour, a size in pixels at 100 units, and a blink period
@@ -36,15 +37,17 @@ function lightPoints(count, { fogDensity }) {
         float on = blink > 0.0 ? step(0.82, fract(uTime / blink + position.x * 0.013)) : 1.0;
         vA = on * exp(-pow(d * uFog * 0.55, 2.0));
         vC = color;
-        gl_PointSize = clamp(size * 100.0 / max(d, 1.0), 1.15, size * 2.2) * uPx;
+        gl_PointSize = clamp(size * 100.0 / max(d, 1.0), 1.15, size * 2.2) * uPx * 3.0;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
       uniform float uOn; varying vec3 vC; varying float vA;
       void main() {
-        float r = length(gl_PointCoord - 0.5) * 2.0;
+        // The sprite is three cores wide: the core, and the soft halo a lens
+        // sees around a light at night.
+        float r = length(gl_PointCoord - 0.5) * 6.0;
         float core = smoothstep(1.0, 0.15, r);
-        float a = core * core * vA * uOn;
+        float a = (core * core + exp(-r * 1.3) * 0.22) * vA * uOn;
         if (a < 0.003) discard;
         gl_FragColor = vec4(vC * (1.0 + core * 1.5), a);
         #include <tonemapping_fragment>
@@ -72,7 +75,10 @@ function prism(a, b, rA, rB) {
   g.translate(0, len / 2, 0);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
   g.translate(a.x, a.y, a.z);
-  return g.toNonIndexed();
+  // Hard edges: each face of the concrete takes its own light.
+  const flat = g.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
 }
 
 /** The inverted-Y pylon of the Sea Link, in its own frame: x across the deck, z along it. */
@@ -100,7 +106,10 @@ function floodlitConcrete(color, uniforms) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvH = (modelMatrix * vec4(transformed, 1.0)).y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; uniform float uFlood, uTop;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance = emissive * uFlood * (0.25 + 0.75 * exp(-max(vH, 0.0) * 0.16) + 0.5 * smoothstep(uTop - 1.6, uTop, vH));`);
+        // The lamps sit low and to one side, so one face of each leg takes the
+        // light and the other falls into shade: the pylon reads as a solid.
+        float face = 0.42 + 0.58 * clamp(dot(normal, normalize(vec3(-0.55, -0.15, 0.82))), 0.0, 1.0);
+        totalEmissiveRadiance = emissive * uFlood * face * (0.16 + 0.84 * exp(-max(vH, 0.0) * 0.2) + 0.55 * smoothstep(uTop - 1.6, uTop, vH));`);
   };
   return m;
 }
@@ -403,6 +412,20 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
   const cableMat = new LineMaterial({ vertexColors: true, linewidth: 1.3, transparent: true, depthWrite: false, fog: true });
   const cables = new LineSegments2(cableGeo, cableMat);
   scene.add(cables);
+  // Cable widths are in pixels, so a fan seen small (a phone, a wide shot)
+  // would close up into a sheet of light. Thin and dim them by how many
+  // pixels a unit of the fan covers, against the 1440x900 home view (fov 38.9).
+  const fanC = new THREE.Vector3(pylons[0].p.x, pylons[0].H * 0.7, pylons[0].p.z);
+  const FAN_REF = 450 / (0.353 * fanC.distanceTo(new THREE.Vector3(0, 1, 0)));
+  // The mirror renders at half size, where hairlines fall below a pixel and
+  // alias into moiré. The sea sees its own copy: the same cables (and story
+  // colours), wider and fainter, on a layer only the mirror draws.
+  cables.layers.set(NOT_REFLECTED);
+  const cableMirrorMat = new LineMaterial({ vertexColors: true, linewidth: 2.6, transparent: true, opacity: 0.24, depthWrite: false, fog: true });
+  const cablesMirror = new LineSegments2(cableGeo, cableMirrorMat);
+  cablesMirror.layers.set(MIRROR_ONLY);
+  scene.add(cablesMirror);
+  water.mesh.camera.layers.enable(MIRROR_ONLY);
   // The near tower's 39 cables can each be lit by a story.
   const nearCables = cableList.map((c, i) => (c.tower === 0 ? i : -1)).filter((i) => i >= 0);
   const cableTint = new Array(cableList.length).fill(null);
@@ -543,9 +566,9 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
   satGlint.points.layers.set(NOT_REFLECTED);
   scene.add(satGlint.points);
   const SAT_DIST = 900, SAT_PASS = 150, SAT_GAP = 30;
-  const satPath = (f, out = new THREE.Vector3()) => {
+  const satPath = (f, out = new THREE.Vector3(), dist = SAT_DIST) => {
     const rel = THREE.MathUtils.lerp(-36, 36, f), el = 8 + Math.sin(f * Math.PI) * 13;
-    return bearingDir(FACING + rel, el, out).multiplyScalar(SAT_DIST);
+    return bearingDir(FACING + rel, el, out).multiplyScalar(dist);
   };
 
   // ── Rain ──
@@ -670,7 +693,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
   };
 
   // ── Per frame ──
-  const state = { satF: 0.25, satHold: false, satPos: new THREE.Vector3(), satT: 0.25 * SAT_PASS };
+  const state = { satF: 0.25, satHold: false, satPos: new THREE.Vector3(), satT: 0.25 * SAT_PASS, satDist: SAT_DIST };
   const _p = new THREE.Vector3(), _c = new THREE.Color(), _z = new THREE.Color(), _far = new THREE.Color(), _n = new THREE.Color('#f3ecdc').multiplyScalar(1.15);
   const tintCables = (lightsOn, pal) => {
     // Lit by the sun by day (bright against the sky), by their own lamps at night.
@@ -720,6 +743,11 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
     lights.uniforms.uTime.value = time;
     lights.uniforms.uPx.value = px;
     tintCables(lightsOn, pal);
+    const ppu = cableMat.resolution.y / 2 / (camera.position.distanceTo(fanC) * Math.tan((camera.fov * Math.PI) / 360));
+    const vis = THREE.MathUtils.clamp((ppu / FAN_REF) ** 1.5, 0.25, 1);
+    cableMat.linewidth = 0.8 + 0.5 * vis;
+    cableMat.opacity = 0.3 + 0.7 * vis;
+    cableMirrorMat.opacity = 0.24 * cableMat.opacity;
 
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i];
@@ -750,12 +778,15 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
     mtU.uNight.value = pal.night;
 
     // The satellite: a pass every three minutes, unless a story holds it.
-    if (!state.satHold) state.satT = (state.satT + dt) % (SAT_PASS + SAT_GAP);
+    if (!state.satHold) {
+      state.satT = (state.satT + dt) % (SAT_PASS + SAT_GAP);
+      state.satDist = THREE.MathUtils.lerp(state.satDist, SAT_DIST, Math.min(1, dt * 1.5));
+    }
     const f = state.satT / SAT_PASS;
     state.satF = f;
     const visibleSat = f <= 1;
     sat.visible = visibleSat;
-    satPath(Math.min(f, 1), state.satPos).add(camera.position);
+    satPath(Math.min(f, 1), state.satPos, state.satDist).add(camera.position);
     // Face the viewer, then turn a little so the body shows its depth.
     sat.position.copy(state.satPos);
     sat.lookAt(camera.position);
@@ -856,7 +887,10 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
       } else if (id === 'satellite') {
         state.satHold = true;
         // Park it over the middle of the view for the story.
-        state.satT = THREE.MathUtils.lerp(state.satT, 0.5 * SAT_PASS, Math.min(1, env.dt * 2));
+        // For the last word it comes in close over the bridge, the hero of the shot.
+        const close = shot === 'end';
+        state.satT = THREE.MathUtils.lerp(state.satT, (close ? 0.6 : 0.5) * SAT_PASS, Math.min(1, env.dt * 2));
+        state.satDist = THREE.MathUtils.lerp(state.satDist, close ? 300 : SAT_DIST, Math.min(1, env.dt * 1.5));
         satU.uniforms.uHaze.value = THREE.MathUtils.lerp(satU.uniforms.uHaze.value, 0, Math.min(1, env.dt * 3));
         // The fan sweeps right to left and leaves the sea mapped behind it;
         // once the map is made it switches off and the roads take over.
@@ -915,6 +949,6 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
     scene, water, update, story, shots, anchors, summit, pickers, PICK,
     satellite: () => state.satPos,
     /** CSS size and pixel ratio: the mirror renders in device pixels, line widths are in CSS pixels. */
-    resize(w, h, dpr) { water.resize(w * dpr, h * dpr); cableMat.resolution.set(w, h); },
+    resize(w, h, dpr) { water.resize(w * dpr, h * dpr); cableMat.resolution.set(w, h); cableMirrorMat.resolution.set(w, h); },
   };
 }

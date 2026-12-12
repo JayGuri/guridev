@@ -82,11 +82,14 @@ const WaterShader = {
       vec3 V = toCam / dist;
       vec2 p = vWorld.xz * uScale;
       float t = uTime * uSpeed;
-      vec3 n = N3(p * 0.055 + vec2(0.011, 0.019) * t)
-             + Nr(p * 0.16 + vec2(-0.016, 0.012) * t, 0.31) * 0.7
-             + Nr(p * 0.5 + vec2(0.021, -0.029) * t, -0.43) * 0.4;
+      // Each finer layer rides on the swell below it, so the ripples never
+      // line up into a grid, and the wind roughens the sea in patches.
+      vec3 n = N3(p * 0.055 + vec2(0.011, 0.019) * t);
+      n += Nr(p * 0.16 + n.xz * 0.45 + vec2(-0.016, 0.012) * t, 0.31) * 0.7;
+      n += Nr(p * 0.5 + n.xz * 0.3 + vec2(0.021, -0.029) * t, -0.43) * 0.4;
+      float patchy = 0.8 + (texture2D(tNormal, p * 0.009 + vec2(0.001, 0.0007) * t).r - 0.5) * 2.4;
       // Far water calms toward a mirror (and hides the tiling).
-      float detail = uRough * mix(0.22, 1.0, exp(-dist * 0.007));
+      float detail = uRough * patchy * mix(0.22, 1.0, exp(-dist * 0.007));
       vec3 N = normalize(vec3(n.x * detail, 1.0, n.z * detail));
       float ndv = max(dot(N, V), 0.0);
       float F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
@@ -103,7 +106,9 @@ const WaterShader = {
       vec3 col = mix(body, refl, clamp(F * 1.15, 0.0, 1.0) * (1.0 - uClear));
       // Glitter: each facet that bounces the sun, or the moon, into the eye.
       float hs = max(dot(N, normalize(uSunDir + V)), 0.0);
-      col += uSunColor * (pow(hs, 1400.0) * 90.0 + pow(hs, 120.0) * 0.7);
+      // A low sun also lays a broad road of light across the water to the eye.
+      float lowSun = 1.0 - smoothstep(0.05, 0.3, uSunDir.y);
+      col += uSunColor * (pow(hs, 1400.0) * 90.0 + pow(hs, 120.0) * 0.7 + (pow(hs, 18.0) * 0.5 + pow(hs, 300.0) * 6.0) * lowSun);
       float hm = max(dot(N, normalize(uMoonDir + V)), 0.0);
       col += uMoonColor * (pow(hm, 1600.0) * 26.0 + pow(hm, 220.0) * 0.5);
       // The satellite's radar pass: a moving front that leaves a mapped grid.
