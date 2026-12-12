@@ -19,7 +19,7 @@ const SHAPES = {
 };
 // 14:00 and 22:00 in Mumbai.
 const TIMES = { day: '2026-12-07T08:30:00Z', night: '2026-12-07T16:30:00Z' };
-const HIDE = '.desk__fade, .desk-hero, .desk-switch, .desk-wallhint, .desk-keys, .desk__poster, .staggered-menu-wrapper, .staggered-menu-header, .con, .con-open, .skip-link { visibility: hidden !important; }';
+const HIDE = '.desk__fade, .desk-intro, .desk-switch, .desk-wallhint, .desk-keys, .desk__poster, .staggered-menu-wrapper, .staggered-menu-header, .con, .con-open, .skip-link { visibility: hidden !important; }';
 
 const browser = await chromium.launch();
 for (const [shape, { viewport, scale }] of Object.entries(SHAPES)) {

@@ -1,3 +1,4 @@
+import Hero from '@/components/sections/Hero';
 import DevStudio from '@/components/sections/DevStudio';
 import Research from '@/components/sections/Research';
 import People from '@/components/sections/People';
@@ -9,6 +10,7 @@ import Footer from '@/components/ui/Footer';
 export default function Home() {
   return (
     <>
+      <Hero />
       <DevStudio />
       <Research />
       <People />

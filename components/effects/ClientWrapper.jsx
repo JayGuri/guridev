@@ -13,14 +13,13 @@ import { NAV, SOCIALS, PERSON } from '@/lib/content';
 const MENU_ITEMS = [...NAV.map((n) => ({ label: n.label, link: n.href })), { label: 'Write-ups', link: '/work' }];
 
 // The section in the middle of the screen, named beside the mark so a long page
-// always says where you are. Empty on the desk, which is the first screen.
-// Visual only: the mark's link
+// always says where you are. Empty on the hero. Visual only: the mark's link
 // carries its own label.
 function SectionName() {
   const [label, setLabel] = useState('');
   useEffect(() => {
-    const names = new Map(NAV.filter((n) => n.href !== '#desk').map((n) => [n.href.slice(1), n.label]));
-    const els = ['desk', ...names.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+    const names = new Map(NAV.filter((n) => n.href !== '#hero').map((n) => [n.href.slice(1), n.label]));
+    const els = ['hero', ...names.keys()].map((id) => document.getElementById(id)).filter(Boolean);
     const reached = new Set();
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
@@ -34,8 +33,7 @@ function SectionName() {
         // desk writes its own ?screen= or ?project=; anywhere else drops them.
         const q = new URLSearchParams(location.search);
         if (id !== 'desk') { q.delete('screen'); q.delete('project'); }
-        // The desk is the top of the page: no hash, unless a link sat you at a monitor.
-        const url = location.pathname + (q.size ? `?${q}` : '') + (id === 'desk' && !q.size ? '' : `#${id}`);
+        const url = location.pathname + (q.size ? `?${q}` : '') + (id === 'hero' ? '' : `#${id}`);
         if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', url);
       }
     }, { rootMargin: '-50% 0px -50% 0px' });

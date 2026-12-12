@@ -45,7 +45,7 @@ export default function Footer() {
           <button type="button" className="ft-btn" onClick={() => window.dispatchEvent(new Event(CONSOLE_EVENT))}>
             Open the console
           </button>
-          <button type="button" className="ft-btn" onClick={() => scrollToHash('#top')}>
+          <button type="button" className="ft-btn" onClick={() => scrollToHash('#hero')}>
             Back to the top
           </button>
         </div>

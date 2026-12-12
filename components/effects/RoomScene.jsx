@@ -2807,9 +2807,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // The hand-built stand-ins render first; each real model replaces the
     // children of the same group, so picking and reactions keep working.
     // Files are in public/models, optimised to WebP textures and meshopt.
-    // The room is the first screen, so its still stays up until the models are
-    // in (or have failed), and at most READY_CAP: no stand-in is ever seen
-    // swapping for its model unless the network is slow.
+    // The still stays up until the models are in (or have failed), and at most
+    // READY_CAP: no stand-in is ever seen swapping for its model unless the
+    // network is slow.
     let modelEnv = null;
     let pending = 3;
     const reveal = () => { if (!S.disposed) mount.dataset.ready = 'true'; };
@@ -3352,7 +3352,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const io = new IntersectionObserver(([entry]) => {
       S.inView = entry.isIntersecting;
       if (S.inView) start(); else stop();
-    });
+    // Not a pixel early: the hero is one screen tall, so the stage touches the
+    // viewport's bottom edge at scroll 0, and edge contact counts as in view.
+    }, { rootMargin: '-2px 0px' });
     io.observe(mount);
     const onVisibility = () => { if (document.hidden) stop(); else start(); };
     document.addEventListener('visibilitychange', onVisibility);

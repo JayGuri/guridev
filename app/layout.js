@@ -8,7 +8,6 @@ import './globals.css';
 import { PERSON, ABOUT, PUBLICATION } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 import { THEME_SCRIPT } from '@/lib/theme';
-import { MUMBAI_SCRIPT } from '@/lib/mumbai';
 
 // Mona Sans is GitHub's variable typeface. The width axis is loaded too, because
 // the display type runs wide and the hero name stretches under the cursor.
@@ -90,11 +89,10 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    // data-theme and data-mumbai are set by the head scripts before React runs, hence the warning switch.
+    // data-theme is set by the head script before React runs, hence the warning switch.
     <html lang="en" className={`${mona.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: MUMBAI_SCRIPT }} />
       </head>
       <body className={mona.className}>
         <script

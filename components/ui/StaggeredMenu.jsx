@@ -22,7 +22,7 @@ export default function StaggeredMenu({
   displaySocials = true,
   wordmark = 'JG',
   wordmarkLabel = 'Home',
-  wordmarkHref = '#top',
+  wordmarkHref = '#hero',
   email,
   accentColor = '#5CC8C4',
   closeOnClickAway = true,
