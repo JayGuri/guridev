@@ -49,7 +49,8 @@ const MUG_X = 2.64, MUG_Z = 1.06;
 // The cabinet on the right wall: books on the left of each board, the
 // trophy shelf to the right of them. x and z of its middle, then the tops
 // of the two boards.
-const SHELF_X = 4.9, SHELF_Z = -1.8, SHELF_LOW = 1.874, SHELF_HIGH = 2.974;
+// Its right end stops short of the wall, clear of the poster above it.
+const SHELF_X = 4.78, SHELF_Z = -1.8, SHELF_LOW = 1.874, SHELF_HIGH = 2.974;
 
 // Canvas text uses the page's own typeface (next/font sets --font-mona).
 const fontStack = () =>
@@ -592,8 +593,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
     // The devil's own light. It is the room's colour, not its headline, so it
     // is kept low (the tick below breathes and flickers it around these values).
-    const muGlow = new THREE.PointLight(0xff1010, 2.1, 7.4, 1.7);
-    muGlow.position.set(0, 3.95, -4.12);
+    // MUK scales it with the sign's size (the tick sets the intensity).
+    const MUK = 1.45;
+    const muGlow = new THREE.PointLight(0xff1010, 2.1 * MUK, 9.5, 1.7);
+    muGlow.position.set(0, 4.46, -4.0);
     scene.add(muGlow);
 
     const muWallSpill = new THREE.PointLight(0xff3030, 0.6, 7.0, 2.1);
@@ -678,8 +681,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       if (still) S.renderStill?.();
     });
 
-    // The sign, at the height of the prints either side of it.
-    const MU_W = 1.3, MU_H = 1.86, MU_Y = 3.95;
+    // The sign is the room's centrepiece: big, its feet clear of the centre
+    // monitor's top edge as seen from the overview (y 2.85 on this wall).
+    const MU_W = 2.08, MU_H = 2.976, MU_Y = 4.46;
     const muMat = new THREE.MeshBasicMaterial({
       map: muTex,
       transparent: true,
@@ -744,7 +748,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       color: 0x181c24, roughness: 0.6, metalness: 0.55,
     });
 
-    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.072, 2.9), deskTopMat);
+    const deskTop = new THREE.Mesh(new RoundedBoxGeometry(8.8, 0.072, 2.9, 3, 0.012), deskTopMat);
     deskTop.position.set(0, DESK_Y, 0.05);
     deskTop.castShadow = true; deskTop.receiveShadow = true;
     scene.add(deskTop);
@@ -1039,28 +1043,37 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // the Lions Club pin, the plant and the lamp.
     // ══════════════════════════════════════════════════
     // Matte black mug of black coffee, with steam.
-    const mugMat = new THREE.MeshStandardMaterial({ color: 0x141211, roughness: 0.62, metalness: 0.08 });
-    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.074, 0.19, 12), mugMat);
-    mug.position.set(MUG_X, DESK_Y + 0.095, MUG_Z);
-    mug.castShadow = true; scene.add(mug);
-
-    // Mug handle (torus arc)
-    const hndl = new THREE.Mesh(
-      new THREE.TorusGeometry(0.068, 0.013, 6, 9, Math.PI),
-      mugMat,
-    );
-    hndl.rotation.y = Math.PI / 2;
-    hndl.position.set(MUG_X + 0.066, DESK_Y + 0.095, MUG_Z);
-    scene.add(hndl);
-
-    // Coffee surface
-    const coffeeFluid = new THREE.Mesh(
-      new THREE.CircleGeometry(0.078, 10),
-      new THREE.MeshStandardMaterial({ color: 0x0c0604, roughness: 0.2, metalness: 0.1 }),
-    );
-    coffeeFluid.rotation.x = -Math.PI / 2;
-    coffeeFluid.position.set(MUG_X, DESK_Y + 0.189, MUG_Z);
-    scene.add(coffeeFluid);
+    // Turned from one profile: a foot rounded under, a wall 6 mm thick and a
+    // rolled rim, so it is a ceramic mug and not a tube. Handle: a D swept
+    // round a curve. The coffee sits a little under the rim and catches light.
+    {
+      const mugMat = new THREE.MeshStandardMaterial({ color: 0x151312, roughness: 0.5, metalness: 0.05, side: THREE.DoubleSide });
+      const P = [
+        [0, 0], [0.07, 0], [0.079, 0.003], [0.083, 0.012], [0.086, 0.06], [0.088, 0.15], [0.0885, 0.184],
+        [0.0868, 0.1898], [0.0845, 0.1892], [0.0826, 0.184], [0.0818, 0.15], [0.0795, 0.05], [0.074, 0.02], [0.06, 0.014], [0, 0.014],
+      ].map(([r, y]) => new THREE.Vector2(r, y));
+      const mugG = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.LatheGeometry(P, 64), mugMat);
+      body.castShadow = true; body.receiveShadow = true;
+      mugG.add(body);
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.084, 0.158, 0), new THREE.Vector3(0.122, 0.162, 0), new THREE.Vector3(0.142, 0.13, 0),
+        new THREE.Vector3(0.14, 0.072, 0), new THREE.Vector3(0.118, 0.046, 0), new THREE.Vector3(0.083, 0.044, 0),
+      ]);
+      const hndl = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.0105, 14, false), mugMat);
+      hndl.scale.z = 1.25;
+      hndl.castShadow = true;
+      mugG.add(hndl);
+      const coffee = new THREE.Mesh(
+        new THREE.CircleGeometry(0.0815, 64),
+        new THREE.MeshStandardMaterial({ color: 0x0b0503, roughness: 0.06, metalness: 0.0 }),
+      );
+      coffee.rotation.x = -Math.PI / 2;
+      coffee.position.y = 0.168;
+      mugG.add(coffee);
+      mugG.position.set(MUG_X, DESK_Y, MUG_Z);
+      scene.add(mugG);
+    }
 
 
     // A white Monster (Ultra, zero sugar) beside it, built to a real 355 ml can:
@@ -1219,13 +1232,13 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const cactMat = new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 0.82 });
       const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.105, 0.22, 16), potMat);
       pot.position.y = 0.11; plant.add(pot);
-      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.022, 16),
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.022, 40),
         new THREE.MeshStandardMaterial({ color: 0x1a1008, roughness: 1.0 }));
       soil.position.y = 0.221; plant.add(soil);
-      const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.30, 10), cactMat);
+      const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.30, 32), cactMat);
       cactus.position.y = 0.37; plant.add(cactus);
       [-1, 1].forEach((side) => {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.030, 0.15, 8), cactMat);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.030, 0.15, 24), cactMat);
         arm.rotation.z = side * 0.75;
         arm.position.set(side * 0.095, 0.44, 0);
         plant.add(arm);
@@ -1286,12 +1299,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       prop.position.set(0, 0.06, -0.04);
       prop.rotation.x = -0.4;
       pin.add(prop);
-      pin.position.set(5.4, SHELF_HIGH, SHELF_Z + 0.02);
+      pin.position.set(SHELF_X + 0.5, SHELF_HIGH, SHELF_Z + 0.02);
       pin.rotation.y = -0.45;
       pin.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(pin);
       S.envMats.push(gold);
-      addPick('pin', { center: new THREE.Vector3(5.4, SHELF_HIGH + 0.1, SHELF_Z), size: [0.26, 0.26, 0.22], node: pin });
+      addPick('pin', { center: new THREE.Vector3(SHELF_X + 0.5, SHELF_HIGH + 0.1, SHELF_Z), size: [0.26, 0.26, 0.22], node: pin });
     }
 
     // Desk lamp in the back right corner. A click switches it.
@@ -1299,18 +1312,18 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     {
       const metal = new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.35, metalness: 0.7, emissive: 0x1a1612, emissiveIntensity: 0.6 });
       const lamp = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 28), metal);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 56), metal);
       base.position.y = 0.02; lamp.add(base);
-      const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.8, 10), metal);
+      const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.8, 24), metal);
       arm1.position.set(0, 0.42, 0.08); arm1.rotation.x = 0.2; lamp.add(arm1);
-      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), metal);
+      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 28, 18), metal);
       joint.position.set(0, 0.8, 0.16); lamp.add(joint);
-      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 10), metal);
+      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 24), metal);
       arm2.position.set(-0.2, 0.84, 0.34); arm2.rotation.set(1.0, 0, 0.75); lamp.add(arm2);
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0x5cc8c4, roughness: 0.45, metalness: 0.3, emissive: 0x3a1206, emissiveIntensity: 0.6, side: THREE.DoubleSide }));
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x5cc8c4, roughness: 0.45, metalness: 0.3, emissive: 0x3a1206, emissiveIntensity: 0.6, side: THREE.DoubleSide }));
       head.position.set(-0.4, 0.78, 0.52); head.rotation.set(0.5, 0, 0.6); lamp.add(head);
       lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 2.4 });
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), lampBulbMat);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 32, 20), lampBulbMat);
       bulb.position.set(-0.43, 0.73, 0.55); lamp.add(bulb);
       // A soft halo, so the bulb reads as lit from across the room.
       S.lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, color: 0xffc98a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -1466,63 +1479,143 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('scarf', { center: new THREE.Vector3(4.15, 4.55 - SH / 2, -4.45), size: [SW + 0.04, SH, 0.08], node: null });
     }
 
+    // A wall clock between the scarf and the corner, on Mumbai time like the
+    // window, its second hand sweeping in United red.
+    {
+      const CR = 0.3;
+      const clock = new THREE.Group();
+      clock.position.set(5.0, 4.9, -4.56);
+      const fc = document.createElement('canvas');
+      fc.width = fc.height = 512;
+      const faceTex = new THREE.CanvasTexture(fc);
+      faceTex.colorSpace = THREE.SRGBColorSpace;
+      faceTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      const drawFace = () => {
+        const g = fc.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.fillStyle = '#eeebe3'; g.fillRect(0, 0, 512, 512);
+        g.translate(256, 256);
+        g.fillStyle = '#1b1b1f';
+        for (let i = 0; i < 60; i++) {
+          g.save(); g.rotate(i * Math.PI / 30);
+          if (i % 5) g.fillRect(-3, -240, 6, 20); else g.fillRect(-8, -240, 16, 54);
+          g.restore();
+        }
+        g.fillStyle = '#6a6a70'; g.font = `600 32px ${fontStack()}`; g.textAlign = 'center';
+        g.fillText('Mumbai', 0, 116);
+        faceTex.needsUpdate = true;
+        if (still) S.renderStill?.();
+      };
+      drawFace();
+      whenFonts(drawFace);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(CR, 96),
+        new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.7, emissive: 0xffffff, emissiveMap: faceTex, emissiveIntensity: 0.22 }));
+      clock.add(face);
+      const black = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.35, metalness: 0.6 });
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(CR + 0.012, 0.022, 20, 128), black);
+      clock.add(rim);
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(CR + 0.02, CR + 0.02, 0.05, 96), black);
+      shell.rotation.x = Math.PI / 2; shell.position.z = -0.027;
+      clock.add(shell);
+      const hand = (w, len, tail, z, mat) => {
+        const geo = new THREE.BoxGeometry(w, len + tail, 0.005);
+        geo.translate(0, (len - tail) / 2, 0);
+        const m = new THREE.Mesh(geo, mat);
+        m.position.z = z;
+        clock.add(m);
+        return m;
+      };
+      const hourH = hand(0.024, CR * 0.52, 0.04, 0.008, black);
+      const minH = hand(0.016, CR * 0.8, 0.05, 0.015, black);
+      const red = new THREE.MeshStandardMaterial({ color: 0xd0141c, roughness: 0.4, emissive: 0x6a0408, emissiveIntensity: 0.5 });
+      const secH = hand(0.006, CR * 0.86, 0.08, 0.022, red);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.01, 32), red);
+      cap.rotation.x = Math.PI / 2; cap.position.z = 0.027;
+      clock.add(cap);
+      scene.add(clock);
+      S.setClock = () => {
+        const h = mumbaiHour();
+        hourH.rotation.z = -((h % 12) / 12) * Math.PI * 2;
+        minH.rotation.z = -(h % 1) * Math.PI * 2;
+        secH.rotation.z = -((h * 60) % 1) * Math.PI * 2;
+      };
+      S.setClock();
+      addPick('clock', {
+        center: new THREE.Vector3(5.0, 4.9, -4.52), size: [0.7, 0.7, 0.1], node: clock,
+        normal: new THREE.Vector3(0, 0, 1), dist: (2 * CR) / (0.36 * 2 * TAN),
+      });
+    }
+
     // ══════════════════════════════════════════════════
     // THE WINDOW (back wall, left): Mumbai, at the time it is there
     // ══════════════════════════════════════════════════
-    // One canvas: the sky for the hour (night with the city's orange glow,
-    // dawn, day haze, dusk), the moon in its real phase when it is up, and a
-    // skyline of towers whose windows come and go. Redrawn every few seconds;
-    // the towers' red warning lights and a plane on approach are small meshes
-    // the tick moves, so the canvas never has to redraw per frame.
-    const WIN = { x: -4.32, y: 3.88, z: -4.586, w: 1.48, h: 1.84, cw: 444, ch: 552 };
+    // A high window in Worli, looking north-west over the sea: towers on the
+    // left, the Bandra–Worli Sea Link across the bay and Bandra beyond it. One
+    // canvas, redrawn every few seconds on Mumbai time: the sky for the hour,
+    // the sun going down over the sea through the afternoon, the moon in its
+    // real phase, clouds, which windows are lit, and the Sea Link's lights
+    // after dark. Warning lights and a plane on approach are small meshes the
+    // tick moves, so the canvas never redraws per frame.
+    const WIN = { x: -4.5, y: 3.91, z: -4.586, w: 1.9, h: 2.1, cw: 950, ch: 1050 };
     {
+      const W = WIN.cw, H = WIN.ch;
       const wc = document.createElement('canvas');
-      wc.width = WIN.cw; wc.height = WIN.ch;
+      wc.width = W; wc.height = H;
       const g = wc.getContext('2d');
       const winTex = new THREE.CanvasTexture(wc);
       winTex.colorSpace = THREE.SRGBColorSpace;
+      winTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
       // The same city every visit.
       let seed = 20261212;
       const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      // Far towers: hazy blocks with a few lights. Near towers: the Mumbai
-      // kind, tall and slab-sided, some with a stepped crown, a lit crown or a
-      // mast, and a grid of windows; one crane, because there is always one.
-      const towers = [];
-      for (let x = -12; x < WIN.cw; x += 3 + rnd() * 7) {
-        const w = 16 + rnd() * 30;
-        const t = { x, w, h: 150 + rnd() * 120, far: true, lit: [] };
-        for (let i = 0; i < w * t.h * 0.004; i++) t.lit.push({ x: x + 2 + rnd() * (w - 4), y: WIN.ch - t.h + 6 + rnd() * (t.h - 10), r: rnd(), warm: rnd() < 0.6 });
-        towers.push(t);
+      const HZ = Math.round(H * 0.6);       // the horizon over the sea
+      const DECK = Math.round(H * 0.7);     // the Sea Link's deck, at its near end
+      const SHORE = (y) => W * (0.27 + 0.13 * (1 - (y - HZ) / (H - HZ))); // land is left of this
+      const LINK0 = W * 0.4;                // where the bridge leaves the shore
+      const deckY = (x) => DECK - ((x - LINK0) / (W - LINK0)) * 30; // it runs away toward Bandra
+      // Bandra across the bay: low, hazy, a few lights.
+      const far = [];
+      for (let x = W * 0.36; x < W + 10; x += 4 + rnd() * 10) {
+        const w = 14 + rnd() * 34, h = 14 + rnd() * (x > W * 0.7 ? 70 : 40);
+        const t = { x, w, h, lit: [] };
+        for (let i = 0; i < w * h * 0.01; i++) t.lit.push({ x: x + 2 + rnd() * (w - 4), y: HZ - h + 4 + rnd() * (h - 6), r: rnd(), warm: rnd() < 0.65 });
+        far.push(t);
         x += w;
       }
-      for (let x = -24; x < WIN.cw; x += 5 + rnd() * 20) {
-        const w = 28 + rnd() * 50, tall = rnd() < 0.24;
-        const t = { x, w, h: tall ? 320 + rnd() * 120 : 140 + rnd() * 150, tall, tone: rnd(), lit: [] };
-        t.step = !tall && rnd() < 0.4 ? 6 + rnd() * 10 : 0;     // a setback near the top
-        t.crown = tall && rnd() < 0.5 ? (rnd() < 0.5 ? '#9fe8ff' : '#ffffff') : null;
-        // Windows: 3 x 4 px panes on a 6 x 8 px pitch; a few floors all dark.
-        for (let wy = 12 + t.step * 2; wy < t.h - 6; wy += 8) {
+      // Worli, near: tall slab towers on the left, rooftop water tanks, a few
+      // masts and lit crowns, and a grid of windows.
+      const near = [];
+      for (let x = -30; x < W * 0.4; x += 2 + rnd() * 12) {
+        const edge = x / (W * 0.4); // shorter toward the sea
+        const w = 46 + rnd() * 70, tall = rnd() < 0.3 - edge * 0.2;
+        const h = (tall ? H * (0.62 + rnd() * 0.2) : H * (0.34 + rnd() * 0.22)) * (1 - edge * 0.35);
+        const t = { x, w, h, tall, tone: rnd(), lit: [] };
+        t.step = !tall && rnd() < 0.4 ? 10 + rnd() * 14 : 0;
+        t.crown = tall && rnd() < 0.6 ? (rnd() < 0.5 ? '#9fe8ff' : '#ffffff') : null;
+        t.tank = !tall && rnd() < 0.7;
+        for (let wy = 18 + t.step; wy < t.h - 8; wy += 15) {
           const floor = rnd();
-          for (let wx = 4; wx < w - 6; wx += 6) {
-            t.lit.push({ x: x + wx, y: WIN.ch - t.h + wy, r: floor < 0.12 ? 2 : rnd(), warm: rnd() < 0.5, tv: rnd() < 0.03 });
+          for (let wx = 6; wx < w - 9; wx += 11) {
+            t.lit.push({ x: x + wx, y: H - t.h + wy, r: floor < 0.12 ? 2 : rnd(), warm: rnd() < 0.55, tv: rnd() < 0.03 });
           }
         }
-        towers.push(t);
+        near.push(t);
         x += w;
       }
-      const crane = { x: 40 + rnd() * (WIN.cw - 120), base: 150 + rnd() * 60 };
-      // Clouds: a few soft heaps of puffs, drifting about a pixel a second.
-      const clouds = Array.from({ length: 6 }, () => {
-        const w = 70 + rnd() * 110;
+      near.sort((a, b) => a.h - b.h); // short ones behind
+      const clouds = Array.from({ length: 7 }, () => {
+        const w = 150 + rnd() * 250;
         return {
-          x0: rnd() * WIN.cw, y: 24 + rnd() * 190, w, v: 0.6 + rnd() * 0.8,
-          puffs: Array.from({ length: 5 }, (_, i) => ({ dx: (i / 4 - 0.5) * w * 0.8 + (rnd() - 0.5) * 14, dy: (rnd() - 0.5) * 12, r: w * (0.22 + rnd() * 0.16) })),
+          x0: rnd() * W, y: 50 + rnd() * (HZ * 0.55), w, v: 1.2 + rnd() * 1.6,
+          puffs: Array.from({ length: 6 }, (_, i) => ({ dx: (i / 5 - 0.5) * w * 0.8 + (rnd() - 0.5) * 30, dy: (rnd() - 0.5) * 26, r: w * (0.2 + rnd() * 0.15) })),
         };
       });
+      const stars = Array.from({ length: 34 }, () => ({ x: rnd() * W, y: rnd() * HZ * 0.6, a: 0.25 + rnd() * 0.5 }));
+      const glints = Array.from({ length: 220 }, () => ({ y: HZ + 4 + (rnd() ** 1.6) * (H - HZ - 4), x: rnd(), l: 6 + rnd() * 26 }));
       const KEYS = [ // hour, sky top, horizon, how much day
         [0, '#070b14', '#2b1f2a', 0], [5.4, '#070b14', '#2b1f2a', 0], [6.3, '#2c3562', '#e58a5e', 0.35],
-        [7.3, '#86a8c2', '#e0d5c2', 1], [17.5, '#86a8c2', '#e0d5c2', 1], [18.5, '#39396a', '#ee7e4e', 0.35],
-        [19.5, '#070b14', '#2b1f2a', 0], [24, '#070b14', '#2b1f2a', 0],
+        [7.3, '#7fa6c6', '#dcd6c8', 1], [17.3, '#7fa6c6', '#e3d2b8', 1], [18.3, '#3d3c6c', '#f0824a', 0.35],
+        [19.4, '#070b14', '#2b1f2a', 0], [24, '#070b14', '#2b1f2a', 0],
       ];
       const ca = new THREE.Color(), cb = new THREE.Color(), cc = new THREE.Color();
       const at = (h) => {
@@ -1546,33 +1639,51 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         let off = h - (12 + p * 24); off = ((off + 36) % 24) - 12;
         return { p, off, up: Math.abs(off) < 6 };
       };
+      const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
       S.winLights = [];
       const draw = () => {
         const now = Date.now(), h = mumbaiHour(now), sky = at(h), share = litShare(h);
-        const W = WIN.cw, H = WIN.ch;
-        const grad = g.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, sky.top); grad.addColorStop(0.42, sky.top); grad.addColorStop(0.9, sky.low);
-        g.fillStyle = grad; g.fillRect(0, 0, W, H);
+        const night = 1 - sky.day;
+        // Sky.
+        const grad = g.createLinearGradient(0, 0, 0, HZ);
+        grad.addColorStop(0, sky.top); grad.addColorStop(0.5, sky.top); grad.addColorStop(1, sky.low);
+        g.fillStyle = grad; g.fillRect(0, 0, W, HZ + 2);
+        if (night > 0.5) for (const s of stars) { g.fillStyle = `rgba(230, 236, 255, ${s.a * (night - 0.5) * 2})`; g.fillRect(s.x, s.y, 2, 2); }
+        // The sun, west over the sea: from early afternoon it sinks toward the
+        // horizon on the right, reddening, and sets around half past six.
+        const sunK = (h - 13.5) / (18.6 - 13.5);
+        const sun = sunK > 0 && sunK < 1 ? { x: W * (0.5 + sunK * 0.3), y: HZ * 0.12 + sunK ** 1.3 * (HZ * 0.88 - 6) } : null;
+        if (sun) {
+          const low = Math.max(0, (sunK - 0.55) / 0.45);
+          const col = mix(0xfff4dc, 0xff7a36, low);
+          const r = Math.round(col.r * 255), gg = Math.round(col.g * 255), b = Math.round(col.b * 255);
+          const halo = g.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, 220);
+          halo.addColorStop(0, `rgba(${r}, ${gg}, ${b}, ${0.55 + 0.25 * low})`);
+          halo.addColorStop(1, `rgba(${r}, ${gg}, ${b}, 0)`);
+          g.fillStyle = halo; g.fillRect(sun.x - 220, sun.y - 220, 440, 440);
+          g.fillStyle = `rgb(${r}, ${gg}, ${b})`;
+          g.beginPath(); g.arc(sun.x, sun.y, 22 + low * 6, 0, Math.PI * 2); g.fill();
+        }
         const m = moon(now, h);
         if (m.up && sky.day < 0.6 && m.p > 0.04 && m.p < 0.96) {
           // Lit half-disc on the lit side (right while waxing), closed by the
           // terminator: an ellipse that bulges out for a crescent, in for gibbous.
-          const mx = W * (0.5 - m.off / 14), my = 70 + Math.abs(m.off) * 26, R = 15;
+          const mx = W * (0.55 - m.off / 16), my = 110 + Math.abs(m.off) * 46, R = 30;
           const waxing = m.p < 0.5, c = Math.cos(m.p * Math.PI * 2);
           g.save();
           g.fillStyle = 'rgba(238, 234, 218, 0.96)';
-          g.shadowColor = 'rgba(238, 234, 218, 0.55)'; g.shadowBlur = 16;
+          g.shadowColor = 'rgba(238, 234, 218, 0.55)'; g.shadowBlur = 30;
           g.beginPath();
           g.arc(mx, my, R, -Math.PI / 2, Math.PI / 2, !waxing);
           g.ellipse(mx, my, R * Math.abs(c), R, 0, Math.PI / 2, -Math.PI / 2, (c > 0) === waxing);
           g.fill();
           g.restore();
         }
-        // Clouds, behind the towers: white by day, the horizon's colour at
-        // dawn and dusk, and at night lit a dull orange from the city below.
+        // Clouds: white by day, the horizon's colour at dawn and dusk, and at
+        // night a dull orange from the city below.
         const cloudC = new THREE.Color(0x6a463c).lerp(new THREE.Color(sky.low), 1 - Math.abs(sky.day - 0.35) * 2.2 > 0 ? 0.6 : 0).lerp(new THREE.Color(0xf4f1ec), sky.day);
         const cr = Math.round(cloudC.r * 255), cgc = Math.round(cloudC.g * 255), cbc = Math.round(cloudC.b * 255);
-        const ca0 = 0.22 + 0.3 * sky.day;
+        const ca0 = 0.2 + 0.32 * sky.day;
         for (const cl of clouds) {
           const span = W + cl.w * 2;
           const x = ((((cl.x0 + (now / 1000) * cl.v) % span) + span) % span) - cl.w;
@@ -1585,67 +1696,138 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
             g.fillRect(cx - p.r, cy - p.r, p.r * 2, p.r * 2);
           }
         }
-        // Far towers in the haze, then the near ones and their windows.
-        const haze = new THREE.Color(sky.low);
-        const farC = new THREE.Color(0x121824).lerp(new THREE.Color(0xa9b0b6), sky.day).lerp(haze, 0.3).getStyle();
-        const nearA = new THREE.Color(0x070a0f).lerp(new THREE.Color(0x5a636c), sky.day);
-        const nearB = new THREE.Color(0x10151d).lerp(new THREE.Color(0x737c84), sky.day);
-        const tc = new THREE.Color();
-        const lightOf = (p, k) => (p.tv ? `rgba(150, 180, 255, ${0.75 * k})` : p.warm ? `rgba(255, 204, 138, ${0.9 * k})` : `rgba(222, 234, 255, ${0.82 * k})`);
-        for (const t of towers) {
-          if (!t.far) continue;
-          g.fillStyle = farC; g.fillRect(t.x, H - t.h, t.w, t.h);
-          if (share > 0) for (const p of t.lit) if (p.r < share * 1.4) { g.fillStyle = lightOf(p, 0.45); g.fillRect(p.x, p.y, 2, 2); }
+        // The sea: hazy at the horizon, deeper toward the shore.
+        const seaTop = new THREE.Color(sky.low).lerp(new THREE.Color(0x0a1018), 0.35 + 0.4 * night);
+        const seaLow = mix(0x060a10, 0x3f5c70, sky.day);
+        const sea = g.createLinearGradient(0, HZ, 0, H);
+        sea.addColorStop(0, seaTop.getStyle()); sea.addColorStop(1, seaLow.getStyle());
+        g.fillStyle = sea; g.fillRect(0, HZ, W, H - HZ);
+        // Glints on the water, and the sun's path down it.
+        for (const s of glints) {
+          const x = s.x * W, depth = (s.y - HZ) / (H - HZ);
+          const a = (0.1 + 0.22 * sky.day) * (0.4 + depth);
+          g.fillStyle = `rgba(255, 255, 255, ${a})`;
+          g.fillRect(x, s.y, s.l * (0.4 + depth), 1.5 + depth * 1.5);
         }
-        // The crane, behind the near towers: mast, jib, counter-jib, its cable.
-        g.strokeStyle = new THREE.Color(0x0c1016).lerp(new THREE.Color(0x6a7178), sky.day).getStyle();
-        g.lineWidth = 2;
-        const cx = crane.x, cy = H - crane.base - 230;
+        if (sun) {
+          const low = Math.max(0, (sunK - 0.4) / 0.6);
+          for (let y = HZ + 3; y < H; y += 5) {
+            const d = (y - HZ) / (H - HZ), wdt = 10 + d * 90;
+            const k = Math.sin(y * 0.7 + now / 900) * 0.5 + 0.5;
+            g.fillStyle = `rgba(255, ${Math.round(220 - 90 * low)}, ${Math.round(170 - 110 * low)}, ${(0.18 + 0.4 * low) * k * (1 - d * 0.5)})`;
+            g.fillRect(sun.x - wdt / 2 + Math.sin(y * 1.3) * wdt * 0.3, y, wdt * (0.3 + k * 0.5), 2);
+          }
+        }
+        // Bandra across the bay.
+        const haze = new THREE.Color(sky.low);
+        const farC = mix(0x111722, 0x9aa5ad, sky.day).lerp(haze, 0.35).getStyle();
+        const lightOf = (p, k) => (p.tv ? `rgba(150, 180, 255, ${0.75 * k})` : p.warm ? `rgba(255, 204, 138, ${0.9 * k})` : `rgba(222, 234, 255, ${0.82 * k})`);
+        for (const t of far) {
+          g.fillStyle = farC; g.fillRect(t.x, HZ - t.h, t.w, t.h + 1);
+          if (share > 0) for (const p of t.lit) if (p.r < share * 1.5) { g.fillStyle = lightOf(p, 0.6); g.fillRect(p.x, p.y, 2, 2); }
+        }
+        if (share > 0) { // Bandra's lights, smeared on the water
+          for (const t of far) for (const p of t.lit) {
+            if (p.r > share * 0.5) continue;
+            g.fillStyle = lightOf(p, 0.18);
+            for (let y = HZ + 3; y < HZ + 34; y += 4) g.fillRect(p.x - 1 + Math.sin(y + p.x) * 2, y, 3, 2);
+          }
+        }
+        // The Sea Link: deck on its piers, then the two cable-stayed towers,
+        // each an inverted Y, with their cables fanned both ways. Concrete by
+        // day; after dark the towers are lit gold, the cables white and the
+        // deck carries a row of sodium lamps, mirrored in the water.
+        const concrete = mix(0x1a1d22, 0xc4c8cb, sky.day).lerp(haze, 0.15);
+        const lit = night > 0.5;
+        g.lineCap = 'round';
+        for (let x = LINK0 + 20; x < W; x += 34) { // piers
+          const y = deckY(x);
+          g.fillStyle = concrete.getStyle(); g.fillRect(x - 2, y, 4, Math.max(4, (DECK + 18 - y) * 0.6 + 8));
+        }
+        g.fillStyle = concrete.getStyle();
         g.beginPath();
-        g.moveTo(cx, H); g.lineTo(cx, cy);
-        g.moveTo(cx - 34, cy + 6); g.lineTo(cx + 96, cy + 6);
-        g.moveTo(cx, cy - 14); g.lineTo(cx - 34, cy + 6); g.moveTo(cx, cy - 14); g.lineTo(cx + 96, cy + 6);
-        g.moveTo(cx + 70, cy + 6); g.lineTo(cx + 70, cy + 60);
-        g.stroke();
-        g.fillRect(cx - 34, cy + 6, 14, 8);
-        for (const t of towers) {
-          if (t.far) continue;
+        g.moveTo(LINK0, DECK); g.lineTo(W, deckY(W)); g.lineTo(W, deckY(W) + 5); g.lineTo(LINK0, DECK + 9);
+        g.fill();
+        const tower = (tx, ht, span, n) => {
+          const base = deckY(tx), top = base - ht, fork = base - ht * 0.38;
+          g.strokeStyle = lit ? 'rgba(255, 226, 168, 0.95)' : concrete.getStyle();
+          if (lit) { g.shadowColor = 'rgba(255, 200, 120, 0.8)'; g.shadowBlur = 14; }
+          g.lineWidth = 7;
+          g.beginPath();
+          g.moveTo(tx - ht * 0.09, base + 26); g.lineTo(tx, fork); g.lineTo(tx + ht * 0.09, base + 26);
+          g.moveTo(tx, fork); g.lineTo(tx, top);
+          g.stroke();
+          g.shadowBlur = 0;
+          // Cables: from the upper mast down to the deck, both ways.
+          g.lineWidth = lit ? 1.6 : 1.1;
+          g.strokeStyle = lit ? 'rgba(246, 244, 236, 0.75)' : `rgba(${Math.round(concrete.r * 255)}, ${Math.round(concrete.g * 255)}, ${Math.round(concrete.b * 255)}, 0.7)`;
+          if (lit) { g.shadowColor = 'rgba(255, 255, 255, 0.6)'; g.shadowBlur = 6; }
+          g.beginPath();
+          for (let i = 1; i <= n; i++) {
+            const ay = top + (fork - top) * 0.55 * (i / n);
+            for (const s of [-1, 1]) {
+              const dx = s * span * (i / n);
+              g.moveTo(tx, ay); g.lineTo(tx + dx, deckY(tx + dx) - 1);
+            }
+          }
+          g.stroke();
+          g.shadowBlur = 0;
+          return top;
+        };
+        const tops = [tower(W * 0.6, H * 0.25, W * 0.17, 11), tower(W * 0.87, H * 0.15, W * 0.1, 7)];
+        if (lit) {
+          for (let x = LINK0 + 8; x < W; x += 13) {
+            const y = deckY(x) - 3;
+            g.fillStyle = 'rgba(255, 178, 92, 0.95)'; g.fillRect(x, y, 3, 3);
+            g.fillStyle = 'rgba(255, 168, 80, 0.16)';
+            for (let ry = DECK + 14; ry < DECK + 90; ry += 5) g.fillRect(x + Math.sin(ry * 0.9 + x) * 2, ry + (DECK - y), 3, 2);
+          }
+        }
+        // Worli: the land along the shore, then the towers.
+        const landC = mix(0x05070a, 0x434a50, sky.day);
+        g.fillStyle = landC.getStyle();
+        g.beginPath();
+        g.moveTo(0, H); g.lineTo(0, HZ + 30);
+        for (let y = HZ + 30; y <= H; y += 15) g.lineTo(SHORE(y), y);
+        g.lineTo(SHORE(H), H);
+        g.fill();
+        if (share > 0) { // the promenade's lamps along the sea face
+          for (let y = HZ + 36; y < H; y += 17) {
+            g.fillStyle = 'rgba(255, 196, 120, 0.95)'; g.fillRect(SHORE(y) - 3, y, 3, 3);
+            g.fillStyle = 'rgba(255, 196, 120, 0.12)'; g.fillRect(SHORE(y) + 2, y + 2, 16, 2);
+          }
+        }
+        const nearA = mix(0x06090d, 0x58616a, sky.day), nearB = mix(0x0f141b, 0x76808a, sky.day);
+        const tc = new THREE.Color();
+        for (const t of near) {
           const top = H - t.h;
           const body = g.createLinearGradient(0, top, 0, H);
           tc.copy(nearB).lerp(nearA, 0.4 + t.tone * 0.6);
           body.addColorStop(0, tc.getStyle()); body.addColorStop(1, nearA.getStyle());
           g.fillStyle = body;
-          g.fillRect(t.x, top + t.step * 2, t.w, t.h);
-          if (t.step) g.fillRect(t.x + t.w * 0.18, top, t.w * 0.64, t.step * 2 + 1);
-          if (t.tall) g.fillRect(t.x + t.w * 0.42, top - 14, 2, 14); // mast
-          // The sky's light on one edge.
-          g.fillStyle = `rgba(255, 255, 255, ${0.03 + 0.05 * sky.day})`;
-          g.fillRect(t.x, top + t.step * 2, 1, t.h);
-          if (t.crown && share > 0) { g.fillStyle = t.crown; g.globalAlpha = 0.7; g.fillRect(t.x + 1, top + 2, t.w - 2, 2); g.globalAlpha = 1; }
-        }
-        if (share > 0) {
-          for (const t of towers) {
-            if (t.far) continue;
-            for (const p of t.lit) {
+          g.fillRect(t.x, top + t.step, t.w, t.h);
+          if (t.step) g.fillRect(t.x + t.w * 0.18, top, t.w * 0.64, t.step + 1);
+          if (t.tank) { g.fillRect(t.x + t.w * 0.2, top - 14 + t.step, 16, 14); g.fillRect(t.x + t.w * 0.55, top - 10 + t.step, 12, 10); }
+          if (t.tall) g.fillRect(t.x + t.w * 0.42, top - 34, 3, 34); // mast
+          g.fillStyle = `rgba(255, 255, 255, ${0.03 + 0.06 * sky.day})`; // the sky on one edge
+          g.fillRect(t.x + t.w - 2, top + t.step, 2, t.h);
+          if (t.crown && share > 0) { g.fillStyle = t.crown; g.globalAlpha = 0.75; g.fillRect(t.x + 2, top + 4, t.w - 4, 4); g.globalAlpha = 1; }
+          for (const p of t.lit) {
+            if (share > 0) {
               if (p.r > share) continue;
               g.fillStyle = lightOf(p, p.r < share * 0.3 ? 0.6 : 1); // some behind curtains
-              g.fillRect(p.x, p.y, 3, 4);
+            } else {
+              // By day, glass: panes darker than the walls, a few catching the sky.
+              g.fillStyle = p.r < 0.12 ? `rgba(200, 216, 230, ${0.5 * sky.day})` : `rgba(28, 38, 50, ${0.45 * sky.day})`;
             }
-          }
-        } else {
-          // By day, glass: panes darker than the walls, a few catching the sky.
-          for (const t of towers) {
-            if (t.far) continue;
-            for (const p of t.lit) {
-              g.fillStyle = p.r < 0.12 ? `rgba(196, 214, 228, ${0.5 * sky.day})` : `rgba(30, 40, 52, ${0.42 * sky.day})`;
-              g.fillRect(p.x, p.y, 3, 4);
-            }
+            g.fillRect(p.x, p.y, 6, 8);
           }
         }
         // A few windows change their mind between draws.
-        for (const t of towers) for (const p of t.lit) if (p.r <= 1 && rnd() < 0.015) p.r = rnd();
+        for (const t of near) for (const p of t.lit) if (p.r <= 1 && rnd() < 0.015) p.r = rnd();
         winTex.needsUpdate = true;
         S.winNight = share > 0 ? 1 : 0;
+        S.winTops = tops;
       };
       draw();
       S.drawWindow = draw;
@@ -1654,23 +1836,25 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), glassMat);
       glass.position.set(WIN.x, WIN.y, WIN.z);
       scene.add(glass);
-      // Aluminium frame, the sliding sashes' centre rail and a fixed top light.
+      // Aluminium frame with rounded edges, the sliding sashes' centre rail
+      // and a fixed top light.
       const alu = new THREE.MeshStandardMaterial({ color: 0x6a7076, roughness: 0.38, metalness: 0.55 });
-      const bar = (w, h, x, y, d = 0.06) => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), alu);
+      S.envMats.push(alu);
+      const bar = (w, h, x, y, d = 0.07) => {
+        const b = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.012), alu);
         b.position.set(WIN.x + x, WIN.y + y, WIN.z + d / 2 - 0.004);
-        b.castShadow = false; scene.add(b);
+        scene.add(b);
       };
-      const F = 0.06;
+      const F = 0.07;
       bar(WIN.w + 2 * F, F, 0, WIN.h / 2 + F / 2);
       bar(WIN.w + 2 * F, F, 0, -WIN.h / 2 - F / 2);
       bar(F, WIN.h, -WIN.w / 2 - F / 2, 0);
       bar(F, WIN.h, WIN.w / 2 + F / 2, 0);
-      bar(0.034, WIN.h * 0.7, 0, -WIN.h * 0.15, 0.05);
-      bar(WIN.w, 0.034, 0, WIN.h * 0.2, 0.05);
+      bar(0.036, WIN.h * 0.72, 0, -WIN.h * 0.14, 0.05);
+      bar(WIN.w, 0.036, 0, WIN.h * 0.22, 0.05);
       // A stone sill.
-      const sill = new THREE.Mesh(new THREE.BoxGeometry(WIN.w + 0.26, 0.04, 0.16), new THREE.MeshStandardMaterial({ color: 0x6f6a63, roughness: 0.55, metalness: 0.05 }));
-      sill.position.set(WIN.x, WIN.y - WIN.h / 2 - F - 0.02, WIN.z + 0.08);
+      const sill = new THREE.Mesh(new RoundedBoxGeometry(WIN.w + 0.3, 0.05, 0.2, 2, 0.015), new THREE.MeshStandardMaterial({ color: 0x6f6a63, roughness: 0.55, metalness: 0.05 }));
+      sill.position.set(WIN.x, WIN.y - WIN.h / 2 - F - 0.025, WIN.z + 0.1);
       scene.add(sill);
       // A faint diagonal sheen, so it reads as glass.
       const sc = document.createElement('canvas');
@@ -1684,24 +1868,64 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       }));
       sheen.position.set(WIN.x, WIN.y, WIN.z + 0.004);
       scene.add(sheen);
-      // Red warning lights on the tall towers' masts and the crane's top.
+      const toWin = (px, py, dz = 0.002) => new THREE.Vector3(WIN.x - WIN.w / 2 + (px / W) * WIN.w, WIN.y + WIN.h / 2 - (py / H) * WIN.h, WIN.z + dz);
+      // Red warning lights on the tall towers' masts and the Sea Link's two towers.
       const redMat = new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-      const reds = towers.filter((t) => t.tall).map((t) => [t.x + t.w * 0.42 + 1, WIN.ch - t.h - 14]);
-      reds.push([crane.x, WIN.ch - crane.base - 244]);
+      const reds = near.filter((t) => t.tall).map((t) => [t.x + t.w * 0.42 + 1.5, H - t.h - 34]);
+      reds.push([W * 0.6, S.winTops[0] - 2], [W * 0.87, S.winTops[1] - 2]);
       for (const [px, py] of reds) {
-        if (px < 6 || px > WIN.cw - 6) continue;
-        const d = new THREE.Mesh(new THREE.PlaneGeometry(0.016, 0.016), redMat);
-        d.position.set(WIN.x - WIN.w / 2 + (px / WIN.cw) * WIN.w, WIN.y + WIN.h / 2 - (py / WIN.ch) * WIN.h, WIN.z + 0.002);
+        if (px < 10 || px > W - 10 || py < 10) continue;
+        const d = new THREE.Mesh(new THREE.PlaneGeometry(0.018, 0.018), redMat);
+        d.position.copy(toWin(px, py));
         scene.add(d);
       }
       S.winRed = redMat;
-      // A plane on approach: a white strobe and a red beacon, now and then.
-      const planeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), planeMat);
-      plane.position.z = WIN.z + 0.003;
+      // A plane on approach to the airport, north of Bandra: a small white
+      // silhouette by day with its contrail, its strobe and the red and green
+      // wingtip lights by night.
+      const pc = document.createElement('canvas');
+      pc.width = 128; pc.height = 64;
+      {
+        const p = pc.getContext('2d');
+        p.fillStyle = '#fff';
+        p.beginPath(); // fuselage, nose to the left (it flies right to left)
+        p.ellipse(64, 32, 54, 6, 0, 0, Math.PI * 2); p.fill();
+        p.beginPath(); p.moveTo(58, 30); p.lineTo(82, 4); p.lineTo(92, 4); p.lineTo(76, 30); p.fill();   // far wing
+        p.beginPath(); p.moveTo(58, 34); p.lineTo(82, 60); p.lineTo(92, 60); p.lineTo(76, 34); p.fill(); // near wing
+        p.beginPath(); p.moveTo(104, 30); p.lineTo(120, 12); p.lineTo(126, 12); p.lineTo(118, 32); p.fill(); // fin
+      }
+      const planeTex = new THREE.CanvasTexture(pc);
+      const planeMat = new THREE.MeshBasicMaterial({ map: planeTex, color: 0xe8ecf0, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+      const plane = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.04), planeMat);
+      plane.add(body);
+      const lamp = (color, x, y) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+        m.position.set(x, y, 0.001); plane.add(m);
+        return m.material;
+      };
+      const strobe = lamp(0xffffff, 0, 0), portL = lamp(0xff3030, 0.008, 0.017), stbdL = lamp(0x30ff6a, 0.008, -0.017);
+      const tc2 = document.createElement('canvas');
+      tc2.width = 128; tc2.height = 4;
+      {
+        const t = tc2.getContext('2d');
+        const tg = t.createLinearGradient(0, 0, 128, 0);
+        tg.addColorStop(0, 'rgba(255,255,255,0.9)'); tg.addColorStop(1, 'rgba(255,255,255,0)');
+        t.fillStyle = tg; t.fillRect(0, 0, 128, 4);
+      }
+      const trailMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc2), transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+      const trail = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.006), trailMat);
+      trail.geometry.translate(0.5, 0, 0); // grows from the tail
+      trail.position.x = 0.035;
+      plane.add(trail);
+      plane.position.z = WIN.z + 0.004;
+      plane.visible = false;
       scene.add(plane);
-      S.winPlane = { mesh: plane, mat: planeMat, next: 6 + Math.random() * 10, t0: -1 };
-      addPick('window', { center: new THREE.Vector3(WIN.x, WIN.y, WIN.z + 0.06), size: [WIN.w + 0.1, WIN.h + 0.1, 0.12] });
+      S.winPlane = { group: plane, bodyMat: planeMat, strobe, portL, stbdL, trail, trailMat, next: 6 + Math.random() * 10, t0: -1 };
+      addPick('window', {
+        center: new THREE.Vector3(WIN.x, WIN.y, WIN.z + 0.06), size: [WIN.w + 0.1, WIN.h + 0.1, 0.12],
+        normal: new THREE.Vector3(0, 0, 1), dist: WIN.h / (0.62 * 2 * TAN),
+      });
     }
 
     // id -> { hit (raycast mesh), center, w, h, hl (eased 0..1), apply(hl) }
@@ -1737,6 +1961,240 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         muTubeMat.opacity = 0.38 + 0.22 * hl;
       },
     };
+
+    // ══════════════════════════════════════════════════
+    // THE SIDE WALLS: a club on each, and a Spider-Man corner
+    // ══════════════════════════════════════════════════
+    // Two posters face each other across the room at the devil's height:
+    // Ramos with the Undécima on the left wall, Ronaldo lining up a free kick
+    // at Old Trafford on the right (both CC BY 2.0, from Wikimedia Commons;
+    // the credit is in each tag). In the far left corner, the Into the
+    // Data-verse wall the DataHack team painted, a Stan Lee print under it,
+    // and a spider in its web where the walls meet. Each is a desk-style pick:
+    // a click flies in square to it and pins its tag.
+    {
+      const SIDE_X = 5.6 - 0.02;
+      const sheet = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+        return { c, g: c.getContext('2d'), t };
+      };
+      // A framed print on a side wall, facing into the room. `tone` dims the
+      // self-lit print so a white sheet does not out-glow the room.
+      const sidePrint = (id, side, z, y, w, h, map, tone = 0xd0d0d0) => {
+        const s = side === 'left' ? -1 : 1;
+        const grp = new THREE.Group();
+        grp.position.set(s * SIDE_X, y, z);
+        grp.rotation.y = -s * Math.PI / 2;
+        const fr = new THREE.Mesh(new RoundedBoxGeometry(w + 0.07, h + 0.07, 0.035, 2, 0.01), frameMat);
+        fr.position.z = -0.012;
+        grp.add(fr);
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, color: tone, toneMapped: false }));
+        pic.position.z = 0.0066;
+        grp.add(pic);
+        scene.add(grp);
+        addPick(id, {
+          center: new THREE.Vector3(s * (SIDE_X - 0.03), y, z), size: [0.1, h + 0.07, w + 0.07], node: grp,
+          normal: new THREE.Vector3(-s, 0, 0), dist: h / (0.68 * 2 * TAN),
+        });
+      };
+      const fit = (g, text, weight, px, maxW, stretch = 'normal') => {
+        if ('fontStretch' in g) g.fontStretch = stretch;
+        do g.font = `${weight} ${px}px ${fontStack()}`; while (g.measureText(text).width > maxW && (px -= 2) > 20);
+      };
+
+      // The two footballers: the photo inset on the club's colour, the name
+      // set wide under it and the shirt number in the corner.
+      const PW2 = 800, PH2 = 1240;
+      const player = (src, { name, sub, num, paper, ink, soft, accent }) => {
+        const { g, t } = sheet(PW2, PH2);
+        let img = null;
+        const draw = () => {
+          g.fillStyle = paper; g.fillRect(0, 0, PW2, PH2);
+          // The photo is cropped to fill its window (cover), so the band
+          // under it keeps room for the name and the line under that.
+          const X = 64, Y = 64, IW = PW2 - 2 * X, IH = PH2 - Y - 220;
+          g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(X, Y, IW, IH);
+          if (img) {
+            const k = Math.max(IW / img.width, IH / img.height);
+            const sw = IW / k, sh = IH / k;
+            g.drawImage(img, (img.width - sw) / 2, (img.height - sh) * 0.3, sw, sh, X, Y, IW, IH);
+          }
+          g.fillStyle = accent; g.fillRect(X, Y + IH + 30, 96, 9);
+          g.fillStyle = ink;
+          fit(g, name, 800, 108, IW - 150, 'expanded');
+          g.fillText(name, X - 4, Y + IH + 132);
+          g.font = `500 32px ${fontStack()}`;
+          if ('fontStretch' in g) g.fontStretch = 'normal';
+          g.fillStyle = soft;
+          g.fillText(sub, X, Y + IH + 182);
+          g.font = `800 150px ${fontStack()}`;
+          g.textAlign = 'right'; g.fillStyle = accent;
+          g.fillText(num, PW2 - X + 6, Y + IH + 176);
+          g.textAlign = 'left';
+          t.needsUpdate = true;
+          if (still) S.renderStill?.();
+        };
+        draw();
+        new THREE.ImageLoader().load(src, (im) => { img = im; draw(); });
+        whenFonts(draw);
+        return t;
+      };
+      // Ronaldo's bottom edge sits at 3.71, which clears the cabinet's top
+      // (3.54) from the overview and from the poster's own close-up. Ramos
+      // has no cabinet under him and hangs lower, clear of the nav.
+      const PH_W = 1.04, PH_H = PH_W * (PH2 / PW2), PH_Z = -1.95, PH_Y = 3.71 + PH_H / 2;
+      sidePrint('ramos', 'left', PH_Z, PH_Y - 0.24, PH_W, PH_H, player('/photos/wall/ramos.webp', {
+        name: 'RAMOS', sub: 'Real Madrid, the Undécima, 2016', num: '4',
+        paper: '#f3f1ea', ink: '#1a1d33', soft: 'rgba(26,29,51,0.7)', accent: '#c9a245',
+      }), 0xb4b4b4);
+      sidePrint('ronaldo', 'right', PH_Z, PH_Y, PH_W, PH_H, player('/photos/wall/ronaldo.webp', {
+        name: 'RONALDO', sub: 'Manchester United, 2008', num: '7',
+        paper: '#c8102e', ink: '#ffffff', soft: 'rgba(255,255,255,0.78)', accent: '#fbe122',
+      }));
+
+      // Into the Data-verse: the team's painted wall, as a print on a mount.
+      {
+        const { g, t } = sheet(960, 700);
+        g.fillStyle = '#ece6da'; g.fillRect(0, 0, 960, 700);
+        new THREE.ImageLoader().load('/photos/people/dataverse-wall.webp', (im) => {
+          const M = 34, w = 960 - 2 * M, h = w * (im.height / im.width);
+          g.drawImage(im, M, M, w, h);
+          t.needsUpdate = true;
+          if (still) S.renderStill?.();
+        });
+        sidePrint('dataverse', 'left', -3.72, 4.88, 1.4, 1.4 * (700 / 960), t);
+      }
+
+      // Stan Lee: the line from Amazing Fantasy #15 in a comic caption box,
+      // on newsprint with a halftone corner and a web, signed off with his
+      // "Excelsior!" in a starburst.
+      {
+        const SW = 800, SH = 1000;
+        const { g, t } = sheet(SW, SH);
+        const draw = () => {
+          g.fillStyle = '#efe6cf'; g.fillRect(0, 0, SW, SH);
+          // Halftone from the bottom left.
+          for (let y = 0; y < SH; y += 22) for (let x = 0; x < SW; x += 22) {
+            const d = Math.hypot(x, SH - y) / Math.hypot(SW, SH);
+            const r = Math.max(0, 9 * (1 - d * 1.5));
+            if (r < 0.6) continue;
+            g.fillStyle = 'rgba(210, 43, 43, 0.85)';
+            g.beginPath(); g.arc(x + ((y / 22) % 2) * 11, y, r, 0, Math.PI * 2); g.fill();
+          }
+          // A web from the top right corner.
+          g.strokeStyle = 'rgba(20, 20, 24, 0.85)'; g.lineWidth = 3;
+          const cx = SW + 10, cy = -10, R = 330;
+          const spokes = Array.from({ length: 8 }, (_, i) => Math.PI / 2 + (i / 7) * (Math.PI / 2));
+          g.beginPath();
+          for (const a of spokes) { g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
+          for (let k = 1; k <= 5; k++) {
+            const r = (k / 5) * R * 0.95;
+            for (let i = 0; i < spokes.length - 1; i++) {
+              const a0 = spokes[i], a1 = spokes[i + 1], am = (a0 + a1) / 2;
+              g.moveTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r);
+              g.quadraticCurveTo(cx + Math.cos(am) * r * 0.86, cy + Math.sin(am) * r * 0.86, cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
+            }
+          }
+          g.stroke();
+          // The caption box, tilted a little.
+          g.save();
+          g.translate(70, 300); g.rotate(-0.035);
+          const BW = 640, BH = 430;
+          g.fillStyle = '#ffe45c'; g.fillRect(0, 0, BW, BH);
+          g.lineWidth = 8; g.strokeStyle = '#141418'; g.strokeRect(0, 0, BW, BH);
+          g.fillStyle = '#141418';
+          if ('fontStretch' in g) g.fontStretch = 'condensed';
+          g.font = `800 64px ${fontStack()}`;
+          ['WITH GREAT POWER', 'THERE MUST ALSO', 'COME GREAT', 'RESPONSIBILITY.'].forEach((l, i) => g.fillText(l, 34, 92 + i * 92));
+          if ('fontStretch' in g) g.fontStretch = 'normal';
+          g.restore();
+          g.fillStyle = '#141418';
+          g.font = `700 36px ${fontStack()}`;
+          g.fillText('Stan Lee', 74, 802);
+          g.font = `500 26px ${fontStack()}`;
+          g.fillText('Amazing Fantasy #15, 1962', 74, 840);
+          // Excelsior!, in a starburst.
+          g.save();
+          g.translate(590, 860); g.rotate(-0.12);
+          g.beginPath();
+          for (let i = 0; i <= 28; i++) {
+            const a = (i / 28) * Math.PI * 2, r = i % 2 ? 92 : 142;
+            g.lineTo(Math.cos(a) * r * 1.25, Math.sin(a) * r * 0.78);
+          }
+          g.closePath();
+          g.fillStyle = '#d22b2b'; g.fill();
+          g.lineWidth = 6; g.strokeStyle = '#141418'; g.stroke();
+          g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          if ('fontStretch' in g) g.fontStretch = 'condensed';
+          g.font = `800 48px ${fontStack()}`;
+          g.fillText('EXCELSIOR!', 0, 4);
+          if ('fontStretch' in g) g.fontStretch = 'normal';
+          g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+          g.restore();
+          t.needsUpdate = true;
+        };
+        draw();
+        whenFonts(draw);
+        sidePrint('stanlee', 'left', -3.72, 3.6, 0.92, 1.15, t, 0xc4c4c4);
+      }
+
+      // A spider in its web, up where the back wall meets the left one. A
+      // click lets it down on its thread; it hangs a moment and climbs back.
+      {
+        const hub = new THREE.Vector3(-5.3, 6.2, -4.3);
+        const anchors = [
+          [-5.595, 6.95, -4.0], [-5.595, 6.55, -3.62], [-5.595, 5.95, -3.7], [-5.595, 5.45, -4.05],
+          [-5.2, 5.4, -4.595], [-4.75, 5.85, -4.595], [-4.62, 6.45, -4.595], [-4.95, 6.98, -4.595],
+          [-5.595, 7.05, -4.595],
+        ].map((p) => new THREE.Vector3(...p));
+        const pts = [];
+        for (const a of anchors) pts.push(hub, a);
+        for (let k = 1; k <= 6; k++) {
+          const f = 0.14 + k * 0.13;
+          for (let i = 0; i < anchors.length; i++) {
+            const a = hub.clone().lerp(anchors[i], f), b = hub.clone().lerp(anchors[(i + 1) % anchors.length], f);
+            pts.push(a, b);
+          }
+        }
+        const web = new THREE.LineSegments(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0.32, depthWrite: false }),
+        );
+        scene.add(web);
+        const black = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.45, metalness: 0.2 });
+        const spider = new THREE.Group();
+        const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), black);
+        abdomen.scale.set(1, 1.25, 0.9); abdomen.position.y = 0.05; spider.add(abdomen);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 14), black);
+        head.position.y = -0.02; spider.add(head);
+        const legs = [];
+        for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
+          const leg = new THREE.Group();
+          leg.position.set(sx * 0.02, -0.01 + i * 0.012, 0);
+          leg.rotation.z = sx * (0.5 + i * 0.32);
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.09, 6), black);
+          upper.position.y = 0.045; leg.add(upper);
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.005, 0.09, 6), black);
+          lower.position.set(sx * 0.03, 0.115, 0); lower.rotation.z = -sx * 0.9; leg.add(lower);
+          leg.rotation.y = sx * 0.2;
+          spider.add(leg);
+          legs.push({ leg, sx, i });
+        }
+        spider.position.copy(hub);
+        spider.rotation.y = Math.PI / 4; // its back to the room, facing the corner
+        scene.add(spider);
+        const thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 1, 4), new THREE.MeshBasicMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0.5 }));
+        thread.position.copy(hub);
+        thread.visible = false;
+        scene.add(thread);
+        S.spider = { node: spider, thread, legs, hub };
+        addPick('spider', { center: hub.clone(), size: [0.5, 0.6, 0.5] });
+      }
+    }
 
     // ══════════════════════════════════════════════════
     // THINGS THAT ARE ACTUALLY JAY'S
@@ -2107,35 +2565,60 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
     // Table tennis bat leaning back, red rubber to the room, and a ball.
     {
-      const BW = 0.40, BH = 0.42, T = 0.014, RT = 0.004, HL = 0.24;
-      const oval = new THREE.Shape();
-      oval.absellipse(0, 0, BW / 2, BH / 2, 0, Math.PI * 2, false, 0);
-      const wood = new THREE.MeshStandardMaterial({ color: 0xd2a066, roughness: 0.65, emissive: 0x3a2410, emissiveIntensity: 0.5 });
-      const bat = new THREE.Group();
-      const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(oval, { depth: T, bevelEnabled: false, curveSegments: 48 }), wood);
-      blade.position.z = -T / 2;
-      bat.add(blade);
-      const rubberGeo = new THREE.ExtrudeGeometry(oval, { depth: RT, bevelEnabled: false, curveSegments: 48 });
-      const red = new THREE.Mesh(rubberGeo, new THREE.MeshStandardMaterial({
-        color: 0xc8141c, roughness: 0.5, emissive: new THREE.Color(0xc8141c), emissiveIntensity: 0.22,
+      // A real blade is 150 x 157 mm: squarer than an ellipse across the top,
+      // narrowing into the neck, its edge rounded. Rubbers are trimmed to it,
+      // and a flared handle (turned, then flattened) clamps the neck.
+      const BW = 0.40, BH = 0.42, T = 0.018, RT = 0.005, HL = 0.25;
+      const outline = new THREE.Shape(Array.from({ length: 160 }, (_, i) => {
+        const th = (i / 160) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+        let x = (BW / 2) * Math.sign(c) * Math.abs(c) ** 0.8;
+        const y = (BH / 2) * Math.sign(s) * Math.abs(s) ** 0.8;
+        if (y < 0) x *= 1 - 0.24 * (-y / (BH / 2)) ** 1.7;
+        return new THREE.Vector2(x, y);
       }));
-      red.position.z = T / 2;
+      const wood = new THREE.MeshStandardMaterial({ color: 0xd8ad74, roughness: 0.6, emissive: 0x2a1a0a, emissiveIntensity: 0.2 });
+      // Rubber caps on a sponge whose edge shows, as on a real bat.
+      const sponge = new THREE.MeshStandardMaterial({ color: 0xd99a2b, roughness: 0.9 });
+      const bat = new THREE.Group();
+      const bb = 0.002;
+      const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: T - 2 * bb, bevelEnabled: true, bevelThickness: bb, bevelSize: 0.0016, bevelSegments: 3 }), wood);
+      blade.position.z = -T / 2 + bb;
+      bat.add(blade);
+      const rb = 0.0008;
+      const rubberGeo = new THREE.ExtrudeGeometry(outline, { depth: RT - 2 * rb, bevelEnabled: true, bevelThickness: rb, bevelSize: rb, bevelSegments: 2 });
+      const red = new THREE.Mesh(rubberGeo, [new THREE.MeshPhysicalMaterial({
+        color: 0x76050b, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35,
+      }), sponge]);
+      red.position.z = T / 2 + rb;
       bat.add(red);
-      const backRubber = new THREE.Mesh(rubberGeo, new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.55 }));
-      backRubber.position.z = -T / 2 - RT;
+      const backRubber = new THREE.Mesh(rubberGeo, [new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.45 }), sponge]);
+      backRubber.position.z = -T / 2 - RT + rb;
       bat.add(backRubber);
-      // Handle: light wooden shoulder into the blade, then a darker flared grip.
-      const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.026, 0.07, 20), wood);
-      shoulder.scale.z = 0.55;
-      shoulder.position.y = -BH / 2 - 0.012;
-      bat.add(shoulder);
-      const grip = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.026, 0.038, HL - 0.05, 20),
-        new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.8, emissive: 0x1a0c04, emissiveIntensity: 0.5 }),
+      // The handle's profile, butt to crown; its top 0.05 overlaps the neck.
+      const top = -BH / 2 + 0.05;
+      const prof = [[0, 0.3], [0.035, 0.297], [0.0395, 0.286], [0.038, 0.268], [0.031, 0.215], [0.025, 0.16],
+        [0.0228, 0.11], [0.0242, 0.06], [0.0285, 0.016], [0.022, 0.002], [0, 0]]
+        .map(([r, d]) => new THREE.Vector2(r, top - d));
+      // Light wood faces with dark inlays down each side (u 0.25 and 0.75
+      // are the handle's edges once it is flattened).
+      const hc = document.createElement("canvas");
+      hc.width = 128; hc.height = 4;
+      const hg = hc.getContext("2d");
+      hg.fillStyle = "#b07a44"; hg.fillRect(0, 0, 128, 4);
+      hg.fillStyle = "#3e2210"; hg.fillRect(22, 0, 20, 4); hg.fillRect(86, 0, 20, 4);
+      const handleTex = new THREE.CanvasTexture(hc);
+      handleTex.colorSpace = THREE.SRGBColorSpace;
+      const handle = new THREE.Mesh(
+        new THREE.LatheGeometry(prof, 64),
+        new THREE.MeshStandardMaterial({ map: handleTex, roughness: 0.5, emissive: 0x1e1006, emissiveIntensity: 0.2, side: THREE.DoubleSide }),
       );
-      grip.scale.z = 0.6;
-      grip.position.y = -BH / 2 - 0.047 - (HL - 0.05) / 2;
-      bat.add(grip);
+      handle.scale.z = 0.7;
+      bat.add(handle);
+      // The maker's lens on the handle's face.
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.011, 32), new THREE.MeshStandardMaterial({ color: 0xc9a245, roughness: 0.3, metalness: 0.7 }));
+      lens.scale.set(0.8, 1.25, 1);
+      lens.position.set(0, top - 0.055, 0.0242 * 0.7 + 0.0008);
+      bat.add(lens);
       bat.position.y = BH / 2 + HL;
 
       // Pivot at the butt of the handle on the desk, leaning back ~56 deg from horizontal.
@@ -2147,8 +2630,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const set = new THREE.Group();
       set.add(lean);
       const ball = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 20, 14),
-        new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.4, emissive: new THREE.Color(0xf4f1ea), emissiveIntensity: 0.18 }),
+        new THREE.SphereGeometry(0.055, 48, 32),
+        new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.32, emissive: new THREE.Color(0xf4f1ea), emissiveIntensity: 0.12 }),
       );
       ball.position.set(-0.3, 0.055, 0.12);
       set.add(ball);
@@ -2183,7 +2666,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       group.position.set(...cfg.pos);
       group.rotation.y = cfg.rotY;
 
-      const bezel = new THREE.Mesh(new THREE.BoxGeometry(BEZEL_W, BEZEL_H, 0.115), bezelMat);
+      const bezel = new THREE.Mesh(new RoundedBoxGeometry(BEZEL_W, BEZEL_H, 0.115, 3, 0.03), bezelMat);
       bezel.castShadow = true; group.add(bezel);
 
       const ib = new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.34, 0.058), innerBezelMat);
@@ -2231,9 +2714,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       // The base stays where it was on the desk; the neck reaches up to the shorter 16:9 bezel.
       const neckH = 1.23 - BEZEL_H / 2;
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.112, neckH, 0.112), standMat);
+      const neck = new THREE.Mesh(new RoundedBoxGeometry(0.112, neckH, 0.112, 3, 0.025), standMat);
       neck.position.set(0, -BEZEL_H / 2 - neckH / 2, 0); group.add(neck);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.052, 0.40), standMat);
+      const base = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.052, 0.40, 3, 0.022), standMat);
       base.position.set(0, -0.81 - 0.42 - 0.026, 0); group.add(base);
 
       // One sticky note per monitor, stuck over the top edge of the bezel, each
@@ -2241,23 +2724,50 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       {
         const NOTE = [['buoy', 'glacial lakes'], ['CubePalm', 'hand signs'], ['mech design', 'paper']][idx];
         const nc = document.createElement('canvas');
-        nc.width = 256; nc.height = 256;
+        nc.width = 512; nc.height = 512;
+        // The title in marker, then lines of scrawl under it: loops of a
+        // prolate cycloid, a few letters a word, some tall, so from across
+        // the room it reads as a note full of writing.
         const drawNote = () => {
           const c = nc.getContext('2d');
-          c.fillStyle = ['#e9c75a', '#9ad8d2', '#e9c75a'][idx]; c.fillRect(0, 0, 256, 256);
-          c.fillStyle = 'rgba(0,0,0,0.06)'; c.fillRect(0, 0, 256, 34);
-          c.fillStyle = '#2a2018';
-          // Shrink a line until it fits inside the note's margins.
-          const fit = (text, weight, px, y) => {
-            do c.font = `${weight} ${px--}px ${fontStack()}`; while (c.measureText(text).width > 208 && px > 20);
-            c.fillText(text, 24, y);
-          };
-          fit(NOTE[0], 650, 44, 118);
-          fit(NOTE[1], 500, 34, 170);
+          c.fillStyle = ['#e9c75a', '#9ad8d2', '#e9c75a'][idx]; c.fillRect(0, 0, 512, 512);
+          c.fillStyle = 'rgba(0,0,0,0.07)'; c.fillRect(0, 0, 512, 64);
+          c.fillStyle = c.strokeStyle = '#231a12';
+          c.lineCap = c.lineJoin = 'round';
+          let px = 104;
+          do c.font = `800 ${px--}px ${fontStack()}`; while (c.measureText(NOTE[0]).width > 430 && px > 40);
+          c.save(); c.translate(40, 172); c.rotate(-0.03); c.fillText(NOTE[0], 0, 0); c.restore();
+          c.lineWidth = 7;
+          c.beginPath(); c.moveTo(42, 200); c.quadraticCurveTo(200, 190, Math.min(470, 52 + c.measureText(NOTE[0]).width), 196); c.stroke();
+          let seed = 11 + idx * 37;
+          const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+          px = 52;
+          do c.font = `600 ${px--}px ${fontStack()}`; while (c.measureText(NOTE[1]).width > 430 && px > 24);
+          c.fillText(NOTE[1], 42, 268);
+          c.lineWidth = 6;
+          [[336, 420], [400, 440], [464, 260]].forEach(([y, w]) => {
+            c.beginPath();
+            let x = 42;
+            while (x < 42 + w - 30) {
+              const n = 2 + Math.floor(rnd() * 5);
+              let th = 0;
+              c.moveTo(x, y);
+              for (let l = 0; l < n; l++) {
+                const hh = rnd() < 0.22 ? 44 : 22 + rnd() * 6;
+                for (let k = 0; k < 14; k++) {
+                  th += Math.PI / 7;
+                  c.lineTo(x + th * 3.6 - 8 * Math.sin(th), y - (1 - Math.cos(th)) * hh / 2);
+                }
+              }
+              x += th * 3.6 + 22 + rnd() * 10;
+            }
+            c.stroke();
+          });
         };
         drawNote();
         const noteTex = new THREE.CanvasTexture(nc);
         noteTex.colorSpace = THREE.SRGBColorSpace;
+        noteTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
         whenFonts(() => { drawNote(); noteTex.needsUpdate = true; });
         const note = new THREE.Mesh(
           new THREE.PlaneGeometry(0.22, 0.22),
@@ -2278,7 +2788,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         });
       }
 
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.75, 5), cableMat);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.75, 12), cableMat);
       cable.position.set(0.3, -0.81 - 0.58, 0.04);
       cable.rotation.z = 0.12; group.add(cable);
 
@@ -2453,15 +2963,16 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const DRONE_FLY = 7.5;
     const ease = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
     // Things that only react, and the keyboard, which opens the console.
-    const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp', 'window']);
+    const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp', 'spider']);
+    const SPIDER_DROP = 7; // down, hang, back up, in seconds
     setDaylight(daylight(mumbaiHour()));
-    const dayTimer = setInterval(() => { setDaylight(daylight(mumbaiHour())); if (still) { S.drawWindow(); S.renderStill?.(); } }, 60000);
+    const dayTimer = setInterval(() => { setDaylight(daylight(mumbaiHour())); if (still) { S.drawWindow(); S.setClock?.(); S.renderStill?.(); } }, 60000);
     // The city's windows change every few seconds (only while it animates).
     const winTimer = still ? 0 : setInterval(() => { if (S.running) S.drawWindow(); }, 4000);
     const react = (id) => {
       const o = PICK[id];
-      const flying = id === 'drone' && o.react >= 0 && S.t - o.react < DRONE_FLY;
-      if (o && !flying) o.react = S.t;
+      const busy = o && o.react >= 0 && ((id === 'drone' && S.t - o.react < DRONE_FLY) || (id === 'spider' && S.t - o.react < SPIDER_DROP));
+      if (o && !busy) o.react = S.t;
       shadowsFor(id === 'drone' ? DRONE_FLY + 0.3 : 2.6); // the reactions below run for 2.5 s
       if (id === 'lamp') S.lampOn = S.lampOn ? 0 : 1;
       if (id === 'fuel') for (let i = 0; i < 8; i++) spawnSteamPuff();
@@ -2539,7 +3050,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           if (!S.muSign || S.disposed) return;
           S.muSign.mat.opacity = 0.98;
           if (S.muSign.glowMat) S.muSign.glowMat.opacity = 0.25;
-          muGlow.intensity = 1.9;
+          muGlow.intensity = 1.9 * MUK;
           muWallSpill.intensity = 0.58;
           await new Promise((r) => setTimeout(r, 40));
           if (!S.muSign || S.disposed) return;
@@ -2551,7 +3062,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           if (!S.muSign || S.disposed) return;
           S.muSign.mat.opacity = 0.98;
           if (S.muSign.glowMat) S.muSign.glowMat.opacity = 0.24 + Math.sin(t * 1.1) * 0.03;
-          muGlow.intensity = 1.9 + Math.sin(t) * 0.1;
+          muGlow.intensity = (1.9 + Math.sin(t) * 0.1) * MUK;
           muWallSpill.intensity = 0.56 + Math.sin(t * 0.8) * 0.04;
         };
         doFlicker();
@@ -2560,7 +3071,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         if (S.muSign.glowMat) {
           S.muSign.glowMat.opacity = 0.23 + Math.sin(t * 0.9) * 0.03;
         }
-        muGlow.intensity = 1.9 * (1.0 + Math.sin(t * 0.7) * 0.06);
+        muGlow.intensity = 1.9 * MUK * (1.0 + Math.sin(t * 0.7) * 0.06);
         muWallSpill.intensity = 0.54 + Math.sin(t * 0.6) * 0.04;
       }
 
@@ -2568,17 +3079,32 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       // descending, its strobe flashing.
       if (S.winRed) S.winRed.opacity = S.winNight && (t % 1.6) < 0.8 ? 0.95 : 0;
       if (S.winPlane) {
-        const P = S.winPlane, DUR = 16;
+        const P = S.winPlane, DUR = 14;
         if (P.t0 < 0 && t > P.next) P.t0 = t;
         if (P.t0 >= 0) {
           const k = (t - P.t0) / DUR;
-          if (k > 1) { P.t0 = -1; P.next = t + 18 + Math.random() * 30; P.mat.opacity = 0; }
+          if (k > 1) { P.t0 = -1; P.next = t + 18 + Math.random() * 30; P.group.visible = false; }
           else {
-            P.mesh.position.x = WIN.x + WIN.w / 2 - k * WIN.w;
-            P.mesh.position.y = WIN.y + WIN.h * (0.36 - k * 0.12);
-            // At night a strobe; by day a dark speck.
-            if (S.winNight) { P.mat.color.setHex(0xffffff); P.mat.opacity = (t % 1.1) < 0.08 ? 1 : 0.55; }
-            else { P.mat.color.setHex(0x3a4048); P.mat.opacity = 0.75; }
+            // Right to left across the upper sky, descending toward the airport.
+            const x0 = WIN.x + WIN.w / 2 - 0.05, x1 = WIN.x - WIN.w / 2 + 0.05;
+            const x = x0 + (x1 - x0) * k;
+            P.group.visible = true;
+            P.group.position.x = x;
+            P.group.position.y = WIN.y + WIN.h * (0.34 - k * 0.14);
+            P.group.rotation.z = Math.atan2(WIN.h * 0.14, WIN.w - 0.1); // nose down along the path
+            const edge = Math.min(1, k * 12, (1 - k) * 12); // in and out at the frame
+            if (S.winNight) {
+              P.bodyMat.opacity = 0.14 * edge;
+              P.strobe.opacity = ((t % 1.1) < 0.07 ? 1 : 0) * edge;
+              P.portL.opacity = P.stbdL.opacity = 0.9 * edge;
+              P.trailMat.opacity = 0;
+            } else {
+              P.bodyMat.opacity = 0.92 * edge;
+              P.strobe.opacity = P.portL.opacity = P.stbdL.opacity = 0;
+              // The contrail grows behind it, never past the frame.
+              P.trail.scale.x = Math.max(0.001, Math.min(x0 - x, 0.6, x0 + 0.05 - x - 0.035));
+              P.trailMat.opacity = 0.45 * edge;
+            }
           }
         }
       }
@@ -2662,6 +3188,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         }
       }
       if (S.scarf) S.scarf.visible = !(S.open && S.focus === 'united');
+      S.setClock?.();
       // Desk things: a small lift on hover, and their own reaction to a click.
       for (const id in PICK) {
         const o = PICK[id];
@@ -2693,6 +3220,17 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         for (const p of D.props) p.prop.rotation.y += p.dir * spin * 60 * dt;
         D.discMat.opacity = spin * 0.2;
         D.ledMat.color.setHex(a >= 0 && (t % 1) < 0.5 ? 0x3cff6a : 0x18301a);
+      }
+      // The spider lets itself down on its thread, hangs, and climbs back.
+      if (S.spider) {
+        const Sp = S.spider;
+        const a = PICK.spider.react >= 0 ? S.t - PICK.spider.react : 99;
+        const drop = a < SPIDER_DROP ? 1.05 * (a < 1.6 ? ease(a / 1.6) : a < 4 ? 1 : 1 - ease((a - 4) / 3)) : 0;
+        Sp.node.position.y = Sp.hub.y - drop + Math.sin(t * 1.3) * 0.004;
+        Sp.thread.visible = drop > 0.01;
+        if (Sp.thread.visible) { Sp.thread.scale.y = drop; Sp.thread.position.y = Sp.hub.y - drop / 2 + 0.04; }
+        const busy = drop > 0.01;
+        for (const L of Sp.legs) L.leg.rotation.x = Math.sin(t * (busy ? 9 : 1.2) + L.i * 1.3 + L.sx) * (busy ? 0.2 : 0.04);
       }
       if (S.scarf) {
         const age = PICK.scarf.react >= 0 ? S.t - PICK.scarf.react : 99;
@@ -2735,19 +3273,33 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       overheadLight.intensity = 8.0 + Math.sin(t * 0.42) * 0.2;
 
       if (t < shadowUntil) renderer.shadowMap.needsUpdate = true;
-      if (!still) adaptResolution(dt);
+      if (!still) {
+        // Moving frames may step the resolution down; a camera at rest (the
+        // mouse's small parallax aside) always renders at full resolution.
+        const gap = camera.position.distanceToSquared(S.targetPos);
+        if (gap > 0.09) settle = 0; else if (gap < 0.0025) settle += dt;
+        if (settle > 0.3) setPR(PR_MAX);
+        else { setPR(motionPR); adaptResolution(dt); }
+      }
       renderer.render(scene, camera);
       cssRenderer.render(cssScene, camera);
     };
 
-    // Dynamic resolution: average the frame time over one-second windows; two
-    // slow windows in a row (under ~45 fps) step the GL pixel ratio down. It
-    // only ever steps down: a docked monitor hides most of the room and renders
-    // fast, so stepping back up there would just make the next overview slow.
+    // Dynamic resolution, for moving frames only: average the frame time over
+    // one-second windows of camera movement; two slow windows in a row (under
+    // ~45 fps) step the moving ratio down, and it only ever steps down. Once
+    // the camera settles the room is drawn at full resolution again (a still
+    // picture can take a slower frame; a blurry one reads as unfinished).
     // The window after a change, and the first loading ones, are skipped.
     let prTime = 0, prFrames = 0, prSkip = 2, prSlow = 0;
+    let motionPR = PR_MAX, settle = 1;
+    const setPR = (pr) => {
+      if (pr === pixelRatio) return;
+      pixelRatio = pr;
+      renderer.setPixelRatio(pr);
+    };
     const adaptResolution = (dt) => {
-      if (pixelRatio <= PR_MIN) return;
+      if (motionPR <= PR_MIN) return;
       prTime += dt; prFrames += 1;
       if (prTime < 1) return;
       const avg = prTime / prFrames;
@@ -2755,8 +3307,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       if (prSkip > 0) { prSkip -= 1; return; }
       prSlow = avg > 1 / 45 ? prSlow + 1 : 0;
       if (prSlow < 2) return;
-      pixelRatio = Math.max(PR_MIN, pixelRatio - 0.25);
-      renderer.setPixelRatio(pixelRatio);
+      motionPR = Math.max(PR_MIN, motionPR - 0.25);
+      setPR(motionPR);
       prSkip = 1; prSlow = 0;
     };
 

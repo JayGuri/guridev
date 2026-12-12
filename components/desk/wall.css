@@ -273,6 +273,9 @@ body.desk-wall .desk-intro {
   border-radius: 8px;
 }
 .desk-tag__line { font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; color: var(--text-primary); }
+.desk-tag__credit { font-size: 0.8125rem; line-height: 1.4; color: var(--text-secondary); }
+.desk-tag__credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--rule); }
+.desk-tag__credit a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
 .desk-tag strong { font-weight: 650; color: var(--hue-ink); }
 
 .desk-tag__facts { list-style: none; display: grid; gap: 8px; }

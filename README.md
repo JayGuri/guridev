@@ -84,6 +84,12 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
 - 3D models on the desk from [Poly Haven](https://polyhaven.com) (CC0): Camera 01,
   Desk Lamp Arm 01, Potted Plant 04. Optimised with gltf-transform (WebP textures,
   meshopt) into `public/models/`.
+- Photographs on the room's side walls, from Wikimedia Commons under
+  [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), cropped and
+  re-encoded into `public/photos/wall/`:
+  [Cristiano Ronaldo](https://commons.wikimedia.org/wiki/File:C_Ronaldo.jpg) by Gordon Flood;
+  [Sergio Ramos with the Undécima](https://commons.wikimedia.org/wiki/File:Sergio_Ramos_desde_el_balc%C3%B3n_de_la_Presidencia_de_la_Comunidad_de_Madrid_con_la_%C3%9Andecima_Copa_de_Europa.jpg)
+  by Cristina Cifuentes. Each poster's tag in the room carries the same credit.
 - From [React Bits](https://reactbits.dev): StaggeredMenu, InfiniteMenu,
   SplitFlapText, and the hero name after TextPressure.
 - Typefaces: Mona Sans (GitHub) and Geist Mono (Vercel), both under the SIL Open

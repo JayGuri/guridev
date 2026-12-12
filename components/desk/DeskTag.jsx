@@ -195,6 +195,12 @@ export default function DeskTag({ id, onClose }) {
             </ul>
           )}
           {Widget && <Widget />}
+          {item.credit && (
+            <p className="desk-tag__credit">
+              Photo: <a href={item.credit.href} target="_blank" rel="noopener noreferrer">{item.credit.by}</a>,{' '}
+              <a href={item.credit.licenseHref} target="_blank" rel="noopener noreferrer">{item.credit.license}</a>
+            </p>
+          )}
           {a && (a.kind === 'link' ? (
             <a className="desk-tag__act" href={a.href} target="_blank" rel="noopener noreferrer">{a.label}</a>
           ) : (

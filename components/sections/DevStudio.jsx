@@ -143,7 +143,9 @@ const THINGS = [
   ['fuel', 'Coffee and a white Monster'], ['camera', 'Camera'], ['drone', 'Drone: fly it'],
   ['gavel', 'Gavel'], ['trophy', 'Trophies'],
   ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
-  ['window', 'Window: send a plane over'],
+  ['window', 'Window: Mumbai, right now'],
+  ['ramos', 'Ramos poster'], ['dataverse', 'Into the Data-verse'], ['stanlee', 'Stan Lee print'],
+  ['spider', 'Spider: let it down'], ['clock', 'Clock: Mumbai time'], ['ronaldo', 'Ronaldo poster'],
   ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
 ];
 function DeskKeys() {
