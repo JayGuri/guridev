@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fbm, ridged, clamp01, smooth, glowTexture } from './kit';
+import { fbm, ridged, clamp01, smooth, glowTexture, rng } from './kit';
 import { createWater } from './sea';
 
 export const BUOY = new THREE.Vector3(6, 0, -20);
@@ -243,14 +243,73 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   scene.add(ring);
   const probeGlow = probes.map((p) => {
     const s = glow('#5CC8C4');
-    s.position.copy(BUOY).add(p.position);
+    s.position.copy(p.position);
     s.scale.setScalar(0.25);
     s.material.opacity = 0;
     s.renderOrder = -2; // under the water: drawn first, seen through it
-
-    scene.add(s);
+    buoy.add(s); // on the probe, swaying with the buoy
     return s;
   });
+
+  // Under the surface, for the probes: shafts of sun and glacial flour hanging
+  // in the water round the line. Drawn before the lake, so it veils them.
+  const under = new THREE.Group();
+  under.position.copy(BUOY);
+  under.visible = false;
+  scene.add(under);
+  const underU = { uOn: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 } };
+  const shaftMat = new THREE.ShaderMaterial({
+    uniforms: underU,
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uOn, uTime; varying vec2 vUv;
+      void main() {
+        // Bright under the surface, dying away with depth, soft at the sides, and wavering.
+        float a = pow(vUv.y, 1.8) * pow(sin(3.14159 * vUv.x), 2.0) * (0.7 + 0.3 * sin(uTime * 0.8 + vUv.x * 5.0 + vUv.y * 3.0));
+        gl_FragColor = vec4(0.72, 0.95, 0.92, a * uOn * 0.5);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+  });
+  const shaftGeo = new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0);
+  const ur = rng(313);
+  const shafts = Array.from({ length: 7 }, () => {
+    const m = new THREE.Mesh(shaftGeo, shaftMat);
+    m.position.set((ur() - 0.5) * 4.4, -0.03, -0.4 - ur() * 2.6);
+    m.scale.set(0.18 + ur() * 0.4, 2.6 + ur() * 1.4, 1);
+    m.userData.lean = 0.12 + ur() * 0.12;
+    m.renderOrder = -2;
+    under.add(m);
+    return m;
+  });
+  const _sp = new THREE.Vector3();
+  const MOTES = 260, mp = new Float32Array(MOTES * 3);
+  for (let i = 0; i < MOTES; i++) mp.set([(ur() - 0.5) * 4.6, -0.06 - ur() * 3, (ur() - 0.5) * 4.6], i * 3);
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+  const motes = new THREE.Points(moteGeo, new THREE.ShaderMaterial({
+    uniforms: underU,
+    vertexShader: /* glsl */ `uniform float uTime, uPx;
+      void main() {
+        vec3 p = position;
+        p.x += sin(uTime * 0.21 + position.y * 3.1) * 0.08;
+        p.y += sin(uTime * 0.13 + position.x * 2.3) * 0.05;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(6.0 / -mv.z, 1.0, 4.0) * uPx;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `uniform float uOn;
+      void main() {
+        float a = smoothstep(1.0, 0.2, length(gl_PointCoord - 0.5) * 2.0) * uOn * 0.6;
+        gl_FragColor = vec4(0.86, 0.97, 0.95, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  }));
+  motes.renderOrder = -2;
+  motes.frustumCulled = false;
+  under.add(motes);
 
   // The arc a packet takes: up over the lake and down to the ridge.
   const arc = (k, out) => {
@@ -289,6 +348,17 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
     wu.uDeep.value.copy(LAKE).multiplyScalar(0.2 + 0.8 * (1 - pal.night * 0.9));
     wu.uFogColor.value.copy(pal.fog);
     wu.uFogDensity.value = fog;
+
+    // Under the surface: as clear as the story has made the water, and as
+    // bright as the day; the shafts turn to face the eye and lean to the sun.
+    const uw = wu.uClear.value * (0.3 + 0.7 * clamp01(lightI));
+    under.visible = uw > 0.01;
+    if (under.visible) {
+      underU.uOn.value = uw;
+      underU.uTime.value = time;
+      underU.uPx.value = env.px ?? 1;
+      shafts.forEach((m) => { m.lookAt(camera.position.x, m.getWorldPosition(_sp).y, camera.position.z); m.rotateZ(m.userData.lean); });
+    }
 
     // The buoy rides small waves.
     buoy.position.y = Math.sin(time * 1.3) * 0.012;

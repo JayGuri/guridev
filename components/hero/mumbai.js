@@ -86,8 +86,10 @@ function pylonGeometry(H) {
   const k = H / 12.8;
   const foot = 1.95 * k, join = 7.3 * k;
   const parts = [
-    prism(new THREE.Vector3(-foot, -0.6, 0), new THREE.Vector3(-0.26 * k, join, 0), 0.3 * k, 0.24 * k),
-    prism(new THREE.Vector3(foot, -0.6, 0), new THREE.Vector3(0.26 * k, join, 0), 0.3 * k, 0.24 * k),
+    // The legs run on up inside the mast, tapering to fit, so they merge into
+    // it as one inverted Y rather than ending in caps that stick out.
+    prism(new THREE.Vector3(-foot, -0.6, 0), new THREE.Vector3(-0.1 * k, join + 0.5 * k, 0), 0.3 * k, 0.2 * k),
+    prism(new THREE.Vector3(foot, -0.6, 0), new THREE.Vector3(0.1 * k, join + 0.5 * k, 0), 0.3 * k, 0.2 * k),
     prism(new THREE.Vector3(0, join - 0.4 * k, 0), new THREE.Vector3(0, H, 0), 0.34 * k, 0.22 * k),
     // The beam the deck rests on.
     new THREE.BoxGeometry(foot * 1.9, 0.32, 0.9 * k).translate(0, DECK_Y - 0.5, 0).toNonIndexed(),

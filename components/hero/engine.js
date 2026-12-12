@@ -117,7 +117,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   // ── Worlds ──
   const sky = createSky({ stars: tier === 'high' ? 1800 : 900 });
   const mumbai = await buildMumbai({ tier, width: W * dpr, height: H * dpr });
-  const mClouds = createClouds({ max: tier === 'high' ? 26 : 14 });
+  const mClouds = createClouds({ max: tier === 'high' ? 40 : 20 });
   mumbai.scene.add(mClouds.group, sky.group);
   const sizeWorlds = () => { mumbai.resize(W, H, dpr); lake?.resize(W * dpr, H * dpr); };
   let lake = null, lClouds = null, lakeLoading = null;

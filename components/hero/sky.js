@@ -21,7 +21,7 @@ const KEYS = [
 ].map(([alt, z, h, g, s, si, hi, w]) => ({ alt, zenith: C(z), horizon: C(h), glow: C(g), sun: C(s), sunI: si, hemiI: hi, water: C(w) }));
 
 const smooth = (t) => t * t * (3 - 2 * t);
-const _grey = new THREE.Color(), _deck = new THREE.Color();
+const _grey = new THREE.Color(), _deck = new THREE.Color(), _white = new THREE.Color('#f6f4ef');
 
 /** The palette for a sun altitude, greyed and darkened by cloud and rain (each 0 to 1). */
 export function palette(alt, cloud = 0, rain = 0) {
@@ -231,10 +231,9 @@ export function createSky({ stars: starCount = 1600, haze = 1 } = {}) {
 // gold rim with the sun behind, and orange undersides at night over the city,
 // as Mumbai's clouds are.
 function cloudTexture(seed) {
-  const W = 256, H = 128, c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  const img = g.createImageData(W, H);
+  // Raw bytes, not a canvas: a canvas premultiplies alpha, which scrambles the
+  // data in the colour channels where a cloud thins out and rims every edge.
+  const W = 256, H = 128, data = new Uint8Array(W * H * 4);
   let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const grids = [4, 8, 16, 32, 64].map((n) => ({ n, v: Array.from({ length: (n + 1) * (n / 2 + 1) }, rnd) }));
@@ -245,30 +244,47 @@ function cloudTexture(seed) {
     return (at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy;
   };
   const fAt = (u, v) => { let f = 0, amp = 0.5; for (const o of grids) { f += val(o, u, v) * amp; amp *= 0.5; } return f; };
+  // A few towers of different sizes on one flat base (in card widths; the
+  // card is half as tall as it is wide, and the base sits at 0.37 down).
+  const BASE = 0.37;
+  const heaps = [{ cx: 0.5, cy: BASE - 0.07, rx: 0.28 + rnd() * 0.08, ry: 0.12 }];
+  for (let k = 0, n = 2 + Math.floor(rnd() * 3); k < n; k++) {
+    const r = 0.08 + rnd() * 0.1;
+    heaps.push({ cx: 0.22 + rnd() * 0.56, cy: BASE - r * (0.35 + rnd() * 0.5), rx: r, ry: r });
+  }
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const u = x / W, v = y / H;
+      const u = x / W, v = y / H, Y = v * 0.5;
       const f = fAt(u, v);
-      // A heaped body on a flat base, with crisp cauliflower edges.
-      const dx = (u - 0.5) * 2, dy = (v - 0.64) * 2.6;
-      const body = 1 - Math.sqrt(dx * dx + (dy > 0 ? dy * dy * 6 : dy * dy));
-      const a = THREE.MathUtils.clamp((body + f * 1.05 - 0.68) * 4.2, 0, 1);
+      // Each heap is round above and flattened below the base, with crisp
+      // cauliflower edges from the noise; the base itself is ragged, not ruled.
+      // (Eased in over a band: a hard switch would itself draw a ruled line.)
+      const below = THREE.MathUtils.smoothstep(Y, BASE - 0.04, BASE + 0.03);
+      let body = -1;
+      for (const hp of heaps) {
+        const dx = (u - hp.cx) / hp.rx, dy = (Y - hp.cy) / hp.ry;
+        body = Math.max(body, 1 - Math.sqrt(dx * dx + dy * dy * (1 + 1.2 * below)));
+      }
+      const a = THREE.MathUtils.clamp((body + f * (1.05 + 0.55 * below) - (0.62 + 0.24 * below)) * 4.2, 0, 1);
       // Lit from above: a heap whose top faces up is bright, its underside dark.
       const lit = THREE.MathUtils.clamp(0.5 + (f - fAt(u, Math.max(0, v - 0.035))) * 5, 0, 1);
-      const i = (y * W + x) * 4;
-      // Green: how high in the cloud. Blue: the light on each heap.
-      img.data[i] = 255; img.data[i + 1] = Math.round((1 - v) * 255); img.data[i + 2] = Math.round(lit * 255); img.data[i + 3] = Math.round(a * 255);
+      const i = ((H - 1 - y) * W + x) * 4; // a data texture's first row is its bottom
+      // Green: how high above the base. Blue: the light on each heap.
+      data[i] = 255; data[i + 1] = Math.round(THREE.MathUtils.clamp((BASE - Y) / 0.3 + 0.1, 0, 1) * 255); data[i + 2] = Math.round(lit * 255); data[i + 3] = Math.round(a * 255);
     }
   }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
+  const t = new THREE.DataTexture(data, W, H);
   t.colorSpace = THREE.NoColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
   return t;
 }
 
-export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3200, -600], y: [150, 420] }, seed = 97 } = {}) {
+export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3600, -900], y: [140, 380] }, seed = 97 } = {}) {
   const group = new THREE.Group();
-  const textures = [11, 23, 37, 51].map(cloudTexture);
+  const textures = [11, 23, 37, 51, 67, 83].map(cloudTexture);
   const geo = new THREE.PlaneGeometry(1, 0.5);
   const shared = {
     uTop: { value: new THREE.Color() }, uBase: { value: new THREE.Color() }, uRim: { value: new THREE.Color() },
@@ -293,10 +309,12 @@ export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3200, -
           vec3 toC = normalize(vWorld - cameraPosition);
           float sunSide = pow(max(dot(toC, uSunDir), 0.0), 6.0);
           vec3 col = mix(uBase, uTop, smoothstep(0.2, 0.9, height * 0.55 + puff * 0.6));
-          col += uRim * sunSide * (1.0 - t.a) * 2.2; // thin edges glow with the sun behind
+          // Thin edges glow only with the sun right behind them; a soft wash otherwise.
+          col += uRim * pow(max(dot(toC, uSunDir), 0.0), 40.0) * (1.0 - t.a) * 2.0;
           col += uRim * sunSide * 0.3;
           col += uCity * uCityGlow * (1.0 - height) * 0.38; // lit from below by the city
-          col += vec3(0.8, 0.85, 1.0) * uFlash * 1.3;
+          // Lightning lights the cloud low over the sea most, as the sky does.
+          col += vec3(0.8, 0.85, 1.0) * uFlash * 1.3 * (0.3 + 0.7 * exp(-max(toC.y, 0.0) * 6.0));
           // Low, far clouds sink into the haze.
           float far = smoothstep(1200.0, 3600.0, length(vWorld.xz - cameraPosition.xz));
           col = mix(col, uFogColor, far * 0.55);
@@ -307,9 +325,10 @@ export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3200, -
       transparent: true, depthWrite: false,
     });
     const m = new THREE.Mesh(geo, mat);
-    const w = 500 + rnd() * 900;
-    m.scale.set(w, w, 1);
     m.position.set(THREE.MathUtils.lerp(area.x[0], area.x[1], rnd()), THREE.MathUtils.lerp(area.y[0], area.y[1], rnd()), THREE.MathUtils.lerp(area.z[0], area.z[1], rnd()));
+    // Far clouds are seen more edge-on, so flatter: the field recedes to the horizon.
+    const w = 420 + rnd() * 760, far = THREE.MathUtils.inverseLerp(area.z[1], area.z[0], m.position.z);
+    m.scale.set(w, w * THREE.MathUtils.lerp(1, 0.55, far), 1);
     m.renderOrder = -7;
     group.add(m);
     items.push({ m, mat, rank: rnd(), speed: 0.6 + rnd() * 0.8 });
@@ -321,6 +340,8 @@ export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3200, -
       // Tops take the sky's light, bases the horizon's, and a rim of sun.
       // Rain cloud is a heavy deck: no sun on its tops, slate grey underneath.
       shared.uTop.value.copy(pal.zenith).lerp(pal.sun, 0.35 * (1 - night) * (1 - rain)).multiplyScalar((1.3 - night * 0.6) * (1 - rain * 0.42)).lerp(pal.horizon, 0.3);
+      // In full day a heap's sunlit top is near white, not the sky's blue.
+      shared.uTop.value.lerp(_white, 0.45 * (1 - night) * (1 - pal.low) * (1 - rain));
       shared.uBase.value.copy(pal.horizon).multiplyScalar((0.64 - night * 0.22) * (1 - rain * 0.4));
       shared.uRim.value.copy(pal.glow).multiplyScalar(pal.glowAmount);
       shared.uSunDir.value.copy(sunDir);
