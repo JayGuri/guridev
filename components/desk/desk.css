@@ -26,16 +26,60 @@
 .desk-mount[data-ready] { opacity: 1; }
 
 /* The still of the same view, until the live scene has faded in over it
-   (scripts/desk-posters.mjs renders it). */
+   (scripts/desk-posters.mjs renders it). One of four: the stage's shape picks
+   pinned or compact, <html data-mumbai> (set in the head, lib/mumbai.js) picks
+   day or night. */
 .desk__poster {
+  --poster: url(/photos/desk/poster-compact-night.webp);
+  /* Where the devil hangs in that still, for the neon below. */
+  --neon: radial-gradient(ellipse 13% 17% at 50% 27%, #000 35%, transparent 100%);
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   transition: opacity 0.6s ease 0.9s;
 }
+:root[data-mumbai='day'] .desk__poster { --poster: url(/photos/desk/poster-compact-day.webp); }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  .desk__poster {
+    --poster: url(/photos/desk/poster-pinned-night.webp);
+    --neon: radial-gradient(ellipse 9% 19% at 50% 23%, #000 35%, transparent 100%);
+  }
+  :root[data-mumbai='day'] .desk__poster { --poster: url(/photos/desk/poster-pinned-day.webp); }
+  /* Wide, the camera keeps its height of view and shows more at the sides, so
+     the still (rendered at 2.2:1) fits the stage's height, as the room does. */
+  .desk--pinned .desk__poster,
+  .desk--boot .desk__poster { --poster-size: max(100%, 220svh) auto; }
+}
 .desk__poster[data-gone] { opacity: 0; }
+.desk__room,
+.desk__neon {
+  position: absolute;
+  inset: 0;
+  background: var(--poster) center / var(--poster-size, cover) no-repeat;
+}
+/* The room powers on with the page: dark, the neon devil stutters alight
+   and lights the wall round it, then the lamps come up. Once, on load. */
+.desk__room { animation: desk-power 1.8s both; }
+.desk__neon {
+  -webkit-mask-image: var(--neon);
+  mask-image: var(--neon);
+  opacity: 0;
+  animation: desk-neon 1.8s linear both;
+}
+@keyframes desk-power {
+  0%, 46% { filter: brightness(0.06) saturate(0.5); animation-timing-function: steps(1, end); }
+  54% { filter: brightness(0.42) saturate(0.8); animation-timing-function: steps(1, end); }
+  58% { filter: brightness(0.16) saturate(0.6); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  100% { filter: brightness(1) saturate(1); }
+}
+@keyframes desk-neon {
+  0%, 12% { opacity: 0; }
+  13.5% { opacity: 1; }
+  16% { opacity: 0.12; }
+  19% { opacity: 0.9; }
+  21% { opacity: 0.3; }
+  26%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 .desk-css { position: absolute; inset: 0; }
 .desk-gl  { position: absolute; inset: 0; display: block; pointer-events: none; }
@@ -52,35 +96,67 @@
     radial-gradient(ellipse 90% 75% at 50% 50%, transparent 55%, rgba(5, 8, 10, 0.55) 100%);
 }
 
-/* ─── Intro heading ─────────────────────────────────────────────────────── */
-.desk-intro { max-width: 44rem; }
-.desk-intro__title {
-  font-family: var(--font-display);
-  font-weight: 760;
-  font-stretch: 118%;
-  font-size: clamp(1.5rem, 2.3vw, 2.25rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.desk-intro__text {
-  margin-top: 8px;
-  font-size: clamp(15px, 1.1vw, 16px);
-  line-height: 1.55;
-  max-width: 38rem;
-}
-
-.desk__stage .desk-intro {
-  position: absolute;
-  left: var(--gutter);
-  bottom: 78px; /* clear of the monitor switcher below it */
-  pointer-events: none;
-  will-change: opacity, transform;
+/* ─── The first screen's words (DeskHero) ───────────────────────────────── */
+/* Narrow screens: under the strip of room, in flow. Wide: over the room's
+   dark floor (the media query at the end of this file). */
+.desk-hero {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 28px var(--gutter) 0;
   color: var(--text-primary);
-  text-shadow: 0 2px 24px rgba(5, 8, 10, 0.95);
 }
-.desk__stage .desk-intro__text { color: var(--text-secondary); }
-.desk-intro__time { margin-top: 6px; min-height: 1.5em; font-size: 0.875rem; color: var(--text-tertiary); }
+.desk-hero .hero-name { order: -1; }
+.desk-hero__role { font-size: 0.9375rem; line-height: 1.45; color: var(--text-secondary); max-width: 34rem; }
+.desk-hero__side { display: grid; gap: 14px; }
+.desk-hero__lede { font-size: 1.0625rem; line-height: 1.55; color: var(--text-secondary); max-width: 34rem; text-wrap: pretty; }
+.desk-hero__open { display: flex; align-items: start; gap: 10px; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; color: var(--text-primary); }
+/* On the first line's centre, however the line wraps. */
+.desk-hero__open::before { content: ''; flex: none; width: 7px; height: 7px; margin-top: calc(0.75em - 3.5px); border-radius: 50%; background: var(--accent); }
+.desk-hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.desk-hero__cue { display: grid; gap: 2px; font-size: 0.875rem; line-height: 1.5; color: var(--text-tertiary); }
+.desk-hero__cue .desk-hero__wide { display: none; }
+.desk-hero__time:empty { display: none; }
+
+/* The name: Mona Sans on its variable axes, swelling under the cursor
+   (HeroName.jsx). Each letter rises through its own mask once the lights are
+   up; the lines round it settle in after. */
+.hero-name {
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-weight: 640;
+  font-variation-settings: 'wght' 640, 'wdth' 96;
+  font-size: min(23vw, 7.5rem);
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: #F2F5F6;
+}
+.hero-letter-mask {
+  display: inline-block;
+  overflow: hidden;
+  /* Padding keeps the y's descender and glyph overhang inside the mask; the
+     negative margins take it back out and tighten the tracking by 0.045em. */
+  padding: 0.04em 0.06em 0.2em;
+  margin: 0 -0.0825em -0.2em;
+  vertical-align: top;
+}
+.hero-letter {
+  display: inline-block;
+  animation: hero-rise 1s var(--ease-out) both;
+  animation-delay: calc(1s + var(--i) * 0.05s);
+}
+.hero-late { animation: hero-settle 0.8s var(--ease-out) 1.45s both; }
+@keyframes hero-rise {
+  from { transform: translateY(130%); }
+  to { transform: none; }
+}
+@keyframes hero-settle {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
 
 
 /* ─── Monitor switcher ──────────────────────────────────────────────────── */
@@ -311,21 +387,22 @@ body.desk-docked .desk-switch {
   width: 100%;
   max-width: 880px;
   margin: 0 auto;
-  padding: 36px var(--gutter, 20px) 80px;
+  padding: 44px var(--gutter, 20px) 80px;
 }
-.desk__flow .desk-intro { color: var(--text-primary, #ECF1F3); }
-.desk__flow .desk-intro__text { color: var(--text-secondary, rgba(236, 241, 243, 0.74)); }
 .desk__block { min-width: 0; scroll-margin-top: 46svh; }
 
-.desk--flat .desk__flow { padding-top: var(--section-pad-y, 96px); }
-
-.desk--compact .desk__stage {
+/* Before hydration (boot) the stage takes the compact shape; the media
+   query at the end turns it pinned on a wide screen. */
+.desk--compact .desk__stage,
+.desk--boot .desk__stage {
   height: 42svh;
   min-height: 250px;
   z-index: 5;
 }
 .desk--compact .desk__fade,
-.desk--still .desk__fade {
+.desk--boot .desk__fade,
+.desk--still .desk__fade,
+.desk--flat .desk__fade {
   background:
     linear-gradient(to bottom, var(--bg-base, #0F1418) 0%, transparent 16%),
     linear-gradient(to top, var(--bg-base, #0F1418) 0%, transparent 26%);
@@ -333,11 +410,91 @@ body.desk-docked .desk-switch {
 .desk--compact .desk-switch { bottom: 8px; }
 .desk--compact .desk-switch__item { padding: 0 10px; font-size: 12px; }
 
-.desk--still .desk__stage {
+.desk--still .desk__stage,
+.desk--flat .desk__stage {
   position: relative;
   height: 56svh;
   min-height: 300px;
 }
+
+/* ─── Wide: the room is the first screen, the words on its floor ────────── */
+.desk--pinned { height: calc(var(--desk-screens) * 100svh); }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) and (prefers-reduced-motion: no-preference) {
+  .desk--boot { height: calc(var(--desk-screens) * 100svh); }
+  .desk--boot .desk__stage { height: 100svh; min-height: 0; z-index: auto; }
+  .desk--boot .desk__flow { display: none; }
+  .desk--boot .desk__fade { background: none; }
+
+  /* The name on the left; who I am, what I want and the two links on the
+     right, all within the strip of floor under the desk. */
+  .desk--pinned .desk-hero,
+  .desk--boot .desk-hero {
+    position: absolute;
+    z-index: 4;
+    inset: 0 0 auto;
+    height: 100svh;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 30rem);
+    grid-template-areas: 'name role' 'name side' 'cue cue';
+    align-content: end;
+    justify-content: space-between;
+    gap: 0 clamp(32px, 4vw, 72px);
+    padding: 0 var(--gutter) clamp(16px, 2.6svh, 28px);
+    /* The room stays clickable through the words; only the links are not. */
+    pointer-events: none;
+  }
+  .desk-hero a { pointer-events: auto; }
+  .desk-hero__role { grid-area: role; align-self: end; margin-bottom: 10px; font-size: 1rem; font-weight: 550; color: var(--text-primary); }
+  .desk-hero .hero-name { grid-area: name; align-self: end; justify-self: start; font-size: clamp(5rem, min(11.4vw, 19svh), 12rem); }
+  .desk-hero__side { grid-area: side; align-self: end; gap: 12px; padding-bottom: 0.1em; }
+  .desk-hero__lede { display: none; }
+  /* Short of floor for two lines of who I am: the name, the ask and the links. */
+  @media (max-width: 1179px) { .desk-hero__role { display: none; } }
+  .desk-hero__actions { margin-top: 0; }
+  .desk-hero__cue {
+    grid-area: cue;
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: clamp(14px, 2.4svh, 26px);
+    padding-top: 12px;
+    border-top: 1px solid rgba(236, 241, 243, 0.12);
+  }
+  .desk-hero__cue .desk-hero__wide { display: inline; }
+  .desk-hero__cue .desk-hero__narrow { display: none; }
+  /* The floor darkens under the words. */
+  .desk--pinned .desk__fade,
+  .desk--boot .desk__fade {
+    background:
+      linear-gradient(to bottom, var(--bg-base, #0F1418) 0%, transparent 16%),
+      linear-gradient(to top, rgba(10, 14, 17, 0.94) 0%, rgba(10, 14, 17, 0.55) 22%, transparent 38%),
+      radial-gradient(ellipse 90% 75% at 50% 50%, transparent 55%, rgba(5, 8, 10, 0.55) 100%);
+  }
+  /* Where scroll can drive an animation, the words hold still over the
+     room (sticky, like the stage) and dissolve in the first sixth of a
+     screen, before the camera moves; the monitor switcher rises in after.
+     Elsewhere they simply scroll away. */
+  @supports (animation-timeline: scroll()) {
+    .desk--pinned .desk-hero,
+    .desk--boot .desk-hero {
+      position: sticky;
+      top: 0;
+      margin-top: -100svh;
+      animation: desk-hero-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 16svh;
+    }
+    .desk--pinned .desk-switch {
+      animation: desk-switch-in linear both;
+      animation-timeline: scroll(root);
+      animation-range: 12svh 26svh;
+    }
+  }
+}
+@keyframes desk-hero-out { to { opacity: 0; visibility: hidden; translate: 0 -2svh; } }
+@keyframes desk-switch-in { from { translate: 0 calc(100% + 24px); } }
+/* A thing clicked in the room has the screen to itself. */
+body.desk-wall .desk-hero { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .reel * { animation-play-state: paused !important; }
@@ -345,4 +502,6 @@ body.desk-docked .desk-switch {
   .reel-slide, .reel-slide img, .reel-slide figcaption { animation: none !important; }
   .reel-slide:first-child, .reel-slide:first-child figcaption { opacity: 1; }
   .desk-mount, .desk__poster { transition: none; }
+  .desk__room, .desk__neon, .hero-letter, .hero-late { animation: none; }
+  .desk--boot .desk__stage { position: relative; height: 56svh; min-height: 300px; z-index: auto; }
 }

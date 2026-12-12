@@ -1,8 +1,8 @@
 'use client';
 
-// The name in the hero. Each letter swells in weight and width as the cursor
+// The name over the room, the page's first screen. Each letter swells in weight and width as the cursor
 // comes near, on Mona Sans's own variable axes (after React Bits' TextPressure).
-// The letters still rise in on load (CSS, .hero-letter in sections.css).
+// The letters still rise in on load (CSS, .hero-letter in components/desk/desk.css).
 
 import { useEffect, useRef } from 'react';
 

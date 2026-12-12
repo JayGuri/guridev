@@ -8,53 +8,97 @@
 import { useEffect, useRef, useState } from 'react';
 import { DESK, BUOY_PACKET } from '@/lib/content';
 import { scramble } from '@/lib/commands';
+import { PHOTOS, photoThumb } from '@/lib/photography';
 import { scrollToHash } from '@/lib/scroll';
 
 const rich = (text) => text.split('**').map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t));
 const still = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ── Camera: the exposure triangle on a real photograph ────────────────────────
+// ── Camera: the exposure triangle on my own photographs ───────────────────────
+// The dials are the a6400's kit lens and sensor; the photographs are mine,
+// five that each show one dial well. A photo starts as shot, metered at
+// f/5.6, 1/125 s and ISO 200. Opening the aperture blurs everything outside
+// the subject (`at` and `r`: an ellipse in the 3:2 viewfinder, in per cent;
+// `y`: where the photo sits in it), a slow shutter smears the frame, and a
+// high ISO brightens it with grain.
+const SHOTS = [
+  { id: 'p_9289157bcb', y: 45, at: [50, 52], r: [36, 70] }, // Cockatoo, a cage behind it
+  { id: 'p_565b96bbc9', y: 40, at: [56, 46], r: [28, 48] }, // Owl eyes, leaves behind it
+  { id: 'p_761ee9562a', y: 55, at: [50, 58], r: [44, 52] }, // Connected by water, at 1/4 s
+  { id: 'p_e789531cbf', y: 50, at: [50, 55], r: [50, 44] }, // Sixty thousand lights, at ISO 800
+  { id: 'p_9b0b1c59df', y: 60, at: [50, 86], r: [32, 40] }, // The canoe's bow, in daylight
+].map((s) => ({ ...s, photo: PHOTOS.find((p) => p.id === s.id) })).filter((s) => s.photo);
 const APERTURES = [3.5, 4, 5.6, 8, 11, 16, 22];
 const SHUTTERS = ['1/4000', '1/1000', '1/250', '1/125', '1/60', '1/15', '1/4'];
 const ISOS = [100, 200, 400, 800, 1600, 3200, 6400];
 const secs = (s) => { const [a, b] = s.split('/').map(Number); return a / b; };
+// What the dial just moved does, in a line.
+const SAYS = {
+  a: (n) => (n <= 4 ? `f/${n}: wide open. Only the subject stays sharp, and the extra light may want a faster shutter.`
+    : n <= 8 ? `f/${n}: the middle of the range. The background softens a little.`
+    : `f/${n}: a small opening. Everything is sharp from front to back, and the frame darkens.`),
+  t: (s) => (secs(s) <= 1 / 1000 ? `${s} s: fast enough to freeze a wingbeat, but little light gets in.`
+    : secs(s) >= 1 / 15 ? `${s} s: open long enough for movement, or a shaky hand, to smear.`
+    : `${s} s: quick enough to hold the camera by hand.`),
+  iso: (v) => (v <= 200 ? `ISO ${v}: the sensor at its cleanest, so it needs plenty of light.`
+    : v <= 800 ? `ISO ${v}: the signal amplified a little. Brighter, with a touch of grain.`
+    : `ISO ${v}: amplified hard. Bright enough for a concert, and grainy with it.`),
+};
 function Exposure() {
+  const [n, setN] = useState(0);
   const [a, setA] = useState(2); // f/5.6
   const [t, setT] = useState(3); // 1/125
   const [iso, setIso] = useState(1); // 200
-  const [f, setF] = useState(35);
+  const [last, setLast] = useState(null);
+  const shot = SHOTS[n % SHOTS.length];
+  const { photo } = shot;
   // Stops from the metered exposure (f/5.6, 1/125, ISO 200).
   const ev = Math.log2(ISOS[iso] / 200) + Math.log2(secs(SHUTTERS[t]) / (1 / 125)) - 2 * Math.log2(APERTURES[a] / 5.6);
   const bright = Math.min(2.6, Math.max(0.18, 2 ** (ev * 0.55)));
-  const blur = secs(SHUTTERS[t]) > 1 / 60 ? Math.log2(secs(SHUTTERS[t]) * 60) * 1.4 : 0;
+  const shake = secs(SHUTTERS[t]) > 1 / 60 ? Math.log2(secs(SHUTTERS[t]) * 60) * 1.4 : 0;
+  const bokeh = Math.max(0, 18 / APERTURES[a] - 0.8);
   const grain = Math.max(0, Math.log2(ISOS[iso] / 200) / 5);
-  const zoom = 1 + ((f - 18) / 117) * 1.7;
   const verdict = ev > 0.6 ? `+${ev.toFixed(1)} stops: bright` : ev < -0.6 ? `${ev.toFixed(1)} stops: dark` : 'Metered: about right';
-  const slider = (label, value, set, max, text) => (
+  const x = photo.exif || {};
+  const asShot = x.aperture ? ` Shot at f/${x.aperture}, ${String(x.shutter).replace(/s$/, ' s')}, ISO ${x.iso}.` : '';
+  const says = last === 'a' ? SAYS.a(APERTURES[a]) : last === 't' ? SAYS.t(SHUTTERS[t]) : last === 'iso' ? SAYS.iso(ISOS[iso])
+    : 'Turn a dial to see what it does, or try another photo.';
+  const src = photoThumb(photo);
+  const slider = (id, label, value, set, max, text) => (
     <label className="dt-dial">
       <span>{label}</span>
-      <input type="range" min="0" max={max} step="1" value={value} onChange={(e) => set(Number(e.target.value))} />
+      <input type="range" min="0" max={max} step="1" value={value} onChange={(e) => { set(Number(e.target.value)); setLast(id); }} />
       <b className="readout">{text}</b>
     </label>
   );
   return (
     <div className="dt-exposure">
       <div className="dt-vf">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/photos/p_9b0b1c59df.webp" alt="" style={{ transform: `scale(${zoom.toFixed(3)})`, filter: `brightness(${bright.toFixed(3)}) blur(${blur.toFixed(2)}px)` }} />
+        <div className="dt-vf__pic" key={photo.id} style={{ filter: `brightness(${bright.toFixed(3)}) blur(${shake.toFixed(2)}px)` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={photo.title} style={{ objectPosition: `50% ${shot.y}%` }} />
+          {/* The lens: what lies outside the subject goes soft as it opens. */}
+          <i
+            className="dt-vf__bokeh"
+            style={{
+              '--bokeh': `${bokeh.toFixed(2)}px`,
+              '--lens': `radial-gradient(ellipse ${shot.r[0]}% ${shot.r[1]}% at ${shot.at[0]}% ${shot.at[1]}%, transparent 55%, #000 100%)`,
+            }}
+          />
+        </div>
         <i className="dt-vf__grain" style={{ opacity: grain }} />
-        <span className="dt-vf__hud readout">f/{APERTURES[a]} · {SHUTTERS[t]} · ISO {ISOS[iso]} · {f} mm</span>
+        <span className="dt-vf__hud readout">f/{APERTURES[a]} · {SHUTTERS[t]} · ISO {ISOS[iso]}</span>
         <span className="dt-vf__ev" data-off={Math.abs(ev) > 0.6 || undefined}>{verdict}</span>
       </div>
+      <div className="dt-vf__row">
+        <p className="dt-small"><b>{photo.title}</b>, {photo.place}.{asShot}</p>
+        <button type="button" className="dt-ghost" onClick={() => setN((k) => k + 1)}>Another photo</button>
+      </div>
+      <p className="dt-says" aria-live="polite">{says}</p>
       <div className="dt-dials">
-        {slider('Aperture', a, setA, APERTURES.length - 1, `f/${APERTURES[a]}`)}
-        {slider('Shutter', t, setT, SHUTTERS.length - 1, SHUTTERS[t])}
-        {slider('ISO', iso, setIso, ISOS.length - 1, ISOS[iso])}
-        <label className="dt-dial">
-          <span>Zoom</span>
-          <input type="range" min="18" max="135" step="1" value={f} onChange={(e) => setF(Number(e.target.value))} />
-          <b className="readout">{f} mm</b>
-        </label>
+        {slider('a', 'Aperture', a, setA, APERTURES.length - 1, `f/${APERTURES[a]}`)}
+        {slider('t', 'Shutter', t, setT, SHUTTERS.length - 1, SHUTTERS[t])}
+        {slider('iso', 'ISO', iso, setIso, ISOS.length - 1, ISOS[iso])}
       </div>
     </div>
   );

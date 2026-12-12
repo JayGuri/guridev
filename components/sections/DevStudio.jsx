@@ -1,21 +1,24 @@
 'use client';
 
-// The desk section. Decides the layout, reads scroll, and puts the three
-// screens either on the 3D monitors (portals into RoomScene's DOM screens) or
-// in normal document flow.
+// The desk section, and the page's first screen: the room, with my name over
+// it. Decides the layout, reads scroll, and puts the three screens either on
+// the 3D monitors (portals into RoomScene's DOM screens) or in normal flow.
 //
+//   boot     the server render and hydration: CSS media queries lay it out
+//            as pinned or compact until the client knows which it is
 //   pinned   desktop: full-viewport sticky stage, scroll flies the camera
 //   compact  phones and portrait: short sticky stage on top, screens in flow
 //   still    reduced motion: one static frame of the desk, screens in flow
-//   flat     no WebGL (and the server render): screens in flow only
+//   flat     no WebGL: the still of the room, screens in flow
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { useInView } from 'framer-motion';
 import { track } from '@vercel/analytics';
-import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK } from '@/lib/content';
+import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK, PERSON } from '@/lib/content';
 import { useReducedMotion } from '@/lib/useReducedMotion';
+import HeroName from '@/components/sections/HeroName';
 import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
 import ExperienceScreen from '@/components/desk/screens/ExperienceScreen';
 import ProjectsScreen from '@/components/desk/screens/ProjectsScreen';
@@ -55,7 +58,12 @@ function getLayout() {
   const w = window.innerWidth, h = window.innerHeight;
   return w >= 900 && w / h >= 1.2 ? 'pinned' : 'compact';
 }
-const getServerLayout = () => 'flat';
+const getServerLayout = () => 'boot';
+
+// The room comes up with the page: dark, the devil's neon catches, then the
+// lights (desk.css, .desk__poster). The live scene waits until that has
+// played, so it never fades in over the middle of it.
+const POWER_ON_MS = 1900;
 
 function scrollPageTo(y, duration) {
   if (window.__lenis) window.__lenis.scrollTo(y, { duration });
@@ -78,18 +86,29 @@ function useMumbaiNote() {
   return note;
 }
 
-function Intro({ innerRef, pinned }) {
+// The first screen's words. On a wide screen they sit over the room's dark
+// floor and scroll away as the camera starts to move; on a narrow one they
+// come under the strip of room. The lines under the name enter after it.
+function DeskHero() {
   const note = useMumbaiNote();
   return (
-    <div className="desk-intro" ref={innerRef}>
-      <h2 className="desk-intro__title" id="desk-title">The desk</h2>
-      <p className="desk-intro__text">
-        {pinned
-          ? 'Three monitors: experience, projects and a bit about me. Scroll, or press the arrow keys, to sit down at each one. Everything on the desk and the wall can be clicked.'
-          : 'Experience, projects and a bit about me, one screen each.'}
+    <header className="desk-hero">
+      <p className="desk-hero__role hero-late">{PERSON.role}, {PERSON.location.split(',')[0]}</p>
+      <HeroName name={PERSON.name} />
+      <div className="desk-hero__side hero-late">
+        <p className="desk-hero__lede">{PERSON.intro}</p>
+        <p className="desk-hero__open">{PERSON.openTo}</p>
+        <div className="desk-hero__actions">
+          <a className="btn btn-primary" href={`mailto:${PERSON.email}`}>Email me</a>
+          <a className="btn btn-ghost" href={PERSON.resume} target="_blank" rel="noopener">Resume (PDF)</a>
+        </div>
+      </div>
+      <p className="desk-hero__cue hero-late">
+        <span className="desk-hero__wide">Scroll to sit down at the three monitors, or click anything in the room.</span>
+        <span className="desk-hero__narrow">Experience, projects and a bit about me, one screen each, below.</span>
+        <span className="desk-hero__time">{note}</span>
       </p>
-      {pinned && <p className="desk-intro__time">{note}</p>}
-    </div>
+    </header>
   );
 }
 
@@ -145,7 +164,7 @@ const THINGS = [
   ['pin', 'Lions Club pin'], ['lamp', 'Lamp: switch it'], ['books', 'The shelf'],
   ['window', 'Window: Mumbai, right now'],
   ['ramos', 'Ramos poster'], ['dataverse', 'Into the Data-verse'], ['stanlee', 'Stan Lee print'],
-  ['spider', 'Spider: let it down'], ['clock', 'Clock: Mumbai time'], ['ronaldo', 'Ronaldo poster'],
+  ['clock', 'Clock: Mumbai time'], ['ronaldo', 'Ronaldo poster'],
   ['united', 'Manchester United'], ['cube', 'Cube poster'], ['quote', 'The question'],
 ];
 function DeskKeys() {
@@ -173,10 +192,10 @@ export default function DevStudio() {
   const pinned = mode === 'pinned';
 
   const sectionRef = useRef(null);
-  // The monitors' photo reels load on the first scroll into the desk, not with the hero.
+  // The monitors' photo reels load once the desk is in view (straight away on
+  // the home page, which opens on it).
   const near = useInView(sectionRef, { once: true, margin: '0px 0px -12% 0px' });
   const stageRef   = useRef(null);
-  const introRef   = useRef(null);
   const fadeRef    = useRef(null);
   const blockRefs  = useRef([]);
   const frameRef   = useRef(null);
@@ -189,35 +208,39 @@ export default function DevStudio() {
   const onFail = useCallback(() => setFailed(true), []);
 
   // three.js and the scene build are one long main-thread task (seconds on a
-  // mid-range phone), so nobody pays for it until they are on their way to the
-  // desk: once its top is a tenth of a screen into view, or on a desktop at the
-  // first sign of a person (a mouse move, a scroll, a scrolling key). Until
-  // then, and while it builds, the stage shows a still of the same view.
-  // Shortcuts (Ctrl + K, ?) and anything done in the console or the menu are
-  // not on the way to the desk: building then would stall what the person just
-  // asked for (a write-up opened from the console waited seconds behind it).
+  // mid-range phone), so the page never pays for it on load: it builds at the
+  // first sign of a person while the desk is in view (a mouse move, a scroll,
+  // a touch, a scrolling key), and on a desktop also once the page has sat
+  // idle a moment. Never before the room has powered on. Until then, and
+  // while it builds, the stage shows a still of the same view. Shortcuts
+  // (Ctrl + K, ?) and anything done in the console or the menu do not count:
+  // building then would stall what the person just asked for.
   const [sceneReady, setSceneReady] = useState(false);
   useEffect(() => {
-    if (mode === 'flat' || sceneReady) return undefined;
+    if (mode === 'flat' || mode === 'boot' || sceneReady) return undefined;
+    let inView = false, wanted = false, timer = 0;
+    const build = () => {
+      if (!inView || !wanted || timer) return;
+      timer = setTimeout(() => setSceneReady(true), Math.max(0, POWER_ON_MS - performance.now()));
+    };
     const go = (e) => {
       if (e?.target?.closest?.('.con, .staggered-menu-wrapper')) return;
       if (e?.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || !SCROLL_KEYS.has(e.key))) return;
-      setSceneReady(true);
+      wanted = true;
+      build();
     };
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin: '0px 0px -10% 0px' });
+    const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; build(); });
     if (sectionRef.current) io.observe(sectionRef.current);
-    const intent = mode === 'pinned' ? ['pointermove', 'wheel', 'keydown', 'pointerdown', 'touchstart'] : [];
+    const intent = ['pointermove', 'wheel', 'scroll', 'keydown', 'pointerdown', 'touchstart'];
     intent.forEach((ev) => window.addEventListener(ev, go, { passive: true }));
-    return () => { io.disconnect(); intent.forEach((ev) => window.removeEventListener(ev, go)); };
+    const idle = mode === 'pinned' ? setTimeout(go, POWER_ON_MS + 1200) : 0;
+    return () => {
+      io.disconnect();
+      clearTimeout(idle);
+      clearTimeout(timer);
+      intent.forEach((ev) => window.removeEventListener(ev, go));
+    };
   }, [mode, sceneReady]);
-
-  // The still matches the lamp: day or night in Mumbai.
-  const [night, setNight] = useState(true);
-  useEffect(() => {
-    const check = () => setNight(daylight(mumbaiHour()) <= 0.5);
-    check();
-  }, []);
-  const poster = `/photos/desk/poster-${layout === 'pinned' ? 'pinned' : 'compact'}-${night ? 'night' : 'day'}.webp`;
 
   // The wall: hover names a thing, a click flies to it, a second click opens
   // its panel (RoomScene reports all three through onWall).
@@ -248,7 +271,7 @@ export default function DevStudio() {
     let ro = null;
     if (mode === 'pinned') {
       let lastKey = '';
-      let lastIntro = -1, lastFade = -1, lastDocked = false, lastFocus = -2;
+      let lastFade = -1, lastDocked = false, lastFocus = -2;
       // The section's page offset and height, measured only when something
       // resizes, so the per-frame read below never forces a layout.
       const geom = { top: 0, height: 0 };
@@ -274,11 +297,6 @@ export default function DevStudio() {
           lastKey = key;
           setActive(s.active);
           setScrollItems(s.items);
-        }
-        if (Math.abs(s.intro - lastIntro) > 0.004 && introRef.current) {
-          lastIntro = s.intro;
-          introRef.current.style.opacity = s.intro;
-          introRef.current.style.transform = `translate3d(0, ${(1 - s.intro) * -24}px, 0)`;
         }
         // The CSS 3D layer does not depth-sort reliably, so while one monitor
         // fills the view the other two DOM screens are hidden outright.
@@ -351,13 +369,11 @@ export default function DevStudio() {
     scrollPageTo(window.scrollY + el.getBoundingClientRect().top - stageH - 12, 1.1);
   }, []);
 
-  // Back to the overview: the hold before the camera first moves.
+  // Back to the overview: the top of the page, where the room is the hero.
   const exitPinned = useCallback(() => {
     const sec = sectionRef.current;
     if (!sec) return;
-    const r = sec.getBoundingClientRect();
-    const y = window.scrollY + r.top + ((TL.segs[0].end * 0.5) / TL.total) * (r.height - window.innerHeight);
-    scrollPageTo(y, 1.4);
+    scrollPageTo(window.scrollY + sec.getBoundingClientRect().top, 1.4);
   }, []);
 
   useEffect(() => {
@@ -406,7 +422,8 @@ export default function DevStudio() {
   }, [pinned, jumpPinned, jumpFlow]);
 
   // And the other way: the address follows the monitor you are at, so a
-  // copied link opens there. Replace, never push.
+  // copied link opens there; back in the overview it is the bare home page.
+  // Replace, never push.
   const wroteUrl = useRef(false);
   useEffect(() => {
     if (returnTo.current !== null) return;
@@ -417,7 +434,7 @@ export default function DevStudio() {
       q = id === 'projects' ? `?project=${PROJECTS[item]?.id ?? PROJECTS[0].id}` : `?screen=${id}`;
     } else if (!wroteUrl.current) return;
     wroteUrl.current = active >= 0;
-    const url = `${location.pathname}${q}#desk`;
+    const url = q ? `${location.pathname}${q}#desk` : location.pathname;
     if (url !== location.pathname + location.search + location.hash) {
       try { history.replaceState(history.state, '', url); } catch { /* Safari caps the rate; the next change writes it */ }
     }
@@ -466,20 +483,24 @@ export default function DevStudio() {
 
   const onJump = (i) => (pinned ? jumpPinned(i, active === i ? scrollItems[i] : 0) : jumpFlow(i));
 
-  const stage = mode !== 'flat' && (
+  const live = mode === 'pinned' || mode === 'compact';
+  const scene = mode !== 'boot' && mode !== 'flat';
+  const stage = (
     <div className="desk__stage" ref={stageRef}>
-      {mode !== 'still' && (
-        <Switcher active={active} items={scrollItems} showCount={pinned} onJump={onJump} />
-      )}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="desk__poster" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" data-gone={screenEls ? true : undefined} />
+      {live && <Switcher active={active} items={scrollItems} showCount={pinned} onJump={onJump} />}
+      {/* The still of this view, by day or by night in Mumbai: desk.css picks
+          it from <html data-mumbai>, which the head script sets before the
+          first paint, so the right one is the first one. */}
+      <div className="desk__poster" aria-hidden="true" data-gone={screenEls ? true : undefined}>
+        <i className="desk__room" />
+        <i className="desk__neon" />
+      </div>
       {sceneReady && <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
       <div className="desk__fade" ref={fadeRef} aria-hidden="true" />
-      {pinned && <Intro innerRef={introRef} pinned />}
-      <WallHint wall={wall} />
-      <WallPanel id={wall.open} onClose={closeWall} />
-      <DeskTag id={wall.focus} onClose={closeWall} />
-      {mode !== 'still' && <DeskKeys />}
+      {scene && <WallHint wall={wall} />}
+      {scene && <WallPanel id={wall.open} onClose={closeWall} />}
+      {scene && <DeskTag id={wall.focus} onClose={closeWall} />}
+      {live && <DeskKeys />}
     </div>
   );
 
@@ -489,14 +510,15 @@ export default function DevStudio() {
       ref={sectionRef}
       className={`desk desk--${mode}`}
       data-band="dark"
-      aria-labelledby="desk-title"
-      style={pinned ? { height: `calc(${(TL.total + 1).toFixed(2)} * 100svh)` } : undefined}
+      aria-label="The desk"
+      // Pinned, the section is this many screens tall (desk.css).
+      style={{ '--desk-screens': (TL.total + 1).toFixed(2) }}
     >
       {stage}
+      <DeskHero />
 
       {!pinned && (
         <div className="desk__flow">
-          <Intro />
           {SCREEN_ORDER.map((id, i) => {
             const Screen = SCREEN_COMPONENTS[id];
             return (

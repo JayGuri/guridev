@@ -43,6 +43,8 @@ const MONITORS = [
 ];
 
 const OVERVIEW_LOOK = [0, 1.98, 0];
+// The longest the still waits for the models before the live room shows.
+const READY_CAP = 4000;
 // The desk has three zones: hobbies on the left, work in the middle, personal
 // things on the right. The mug sits in the personal zone.
 const MUG_X = 2.64, MUG_Z = 1.06;
@@ -1243,10 +1245,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         arm.position.set(side * 0.095, 0.44, 0);
         plant.add(arm);
       });
-      plant.position.set(3.86, DESK_Y + 0.036, 1.0);
+      plant.position.set(4.08, DESK_Y + 0.036, 1.14);
       plant.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(plant);
-      addPick('plant', { center: new THREE.Vector3(3.86, DESK_Y + 0.3, 1.0), size: [0.32, 0.56, 0.32], node: plant });
+      addPick('plant', { center: new THREE.Vector3(4.08, DESK_Y + 0.3, 1.14), size: [0.32, 0.56, 0.32], node: plant });
     }
 
     // Lions Club pin on a little display stand: blue enamel, gold rim, the L.
@@ -1307,7 +1309,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('pin', { center: new THREE.Vector3(SHELF_X + 0.5, SHELF_HIGH + 0.1, SHELF_Z), size: [0.26, 0.26, 0.22], node: pin });
     }
 
-    // Desk lamp in the back right corner. A click switches it.
+    // Desk lamp at the right end, forward of the right monitor so the whole
+    // of it stands clear in the overview. A click switches it.
+    const LAMP = { x: 4.3, z: 0.08 };
     let lampLight, lampBulbMat;
     {
       const metal = new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.35, metalness: 0.7, emissive: 0x1a1612, emissiveIntensity: 0.6 });
@@ -1328,15 +1332,15 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       // A soft halo, so the bulb reads as lit from across the room.
       S.lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, color: 0xffc98a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
       S.lampHalo.scale.set(0.42, 0.42, 1); S.lampHalo.position.set(-0.45, 0.71, 0.57); lamp.add(S.lampHalo);
-      lamp.position.set(4.18, DESK_Y + 0.036, -0.42);
+      lamp.position.set(LAMP.x, DESK_Y + 0.036, LAMP.z);
       lamp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(lamp);
       S.lampGroup = lamp;
       lampLight = new THREE.SpotLight(0xffd9a0, 9, 3.2, 0.6, 0.6, 1.6);
-      lampLight.position.set(4.18 - 0.43, DESK_Y + 0.75, -0.42 + 0.55);
+      lampLight.position.set(LAMP.x - 0.43, DESK_Y + 0.75, LAMP.z + 0.55);
       lampLight.target.position.set(2.6, DESK_Y, 0.9);
       scene.add(lampLight, lampLight.target);
-      addPick('lamp', { center: new THREE.Vector3(4.0, DESK_Y + 0.5, -0.2), size: [0.6, 0.95, 0.7], node: lamp });
+      addPick('lamp', { center: new THREE.Vector3(LAMP.x - 0.18, DESK_Y + 0.5, LAMP.z + 0.22), size: [0.6, 0.95, 0.7], node: lamp });
     }
 
     // ══════════════════════════════════════════════════
@@ -1479,12 +1483,14 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('scarf', { center: new THREE.Vector3(4.15, 4.55 - SH / 2, -4.45), size: [SW + 0.04, SH, 0.08], node: null });
     }
 
-    // A wall clock between the scarf and the corner, on Mumbai time like the
-    // window, its second hand sweeping in United red.
+    // A wall clock centred over the window (WIN, below: x -4.5, top edge
+    // 4.96), so the view of Mumbai and its time hang together. Its second
+    // hand sweeps in United red.
+    const CLOCK = { x: -4.5, y: 5.47, z: -4.56 };
     {
       const CR = 0.3;
       const clock = new THREE.Group();
-      clock.position.set(5.0, 4.9, -4.56);
+      clock.position.set(CLOCK.x, CLOCK.y, CLOCK.z);
       const fc = document.createElement('canvas');
       fc.width = fc.height = 512;
       const faceTex = new THREE.CanvasTexture(fc);
@@ -1541,7 +1547,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       };
       S.setClock();
       addPick('clock', {
-        center: new THREE.Vector3(5.0, 4.9, -4.52), size: [0.7, 0.7, 0.1], node: clock,
+        center: new THREE.Vector3(CLOCK.x, CLOCK.y, CLOCK.z + 0.04), size: [0.7, 0.7, 0.1], node: clock,
         normal: new THREE.Vector3(0, 0, 1), dist: (2 * CR) / (0.36 * 2 * TAN),
       });
     }
@@ -1963,15 +1969,15 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     };
 
     // ══════════════════════════════════════════════════
-    // THE SIDE WALLS: a club on each, and a Spider-Man corner
+    // THE SIDE WALLS: a club on each, and the Data-verse and Stan Lee
     // ══════════════════════════════════════════════════
     // Two posters face each other across the room at the devil's height:
     // Ramos with the Undécima on the left wall, Ronaldo lining up a free kick
     // at Old Trafford on the right (both CC BY 2.0, from Wikimedia Commons;
     // the credit is in each tag). In the far left corner, the Into the
-    // Data-verse wall the DataHack team painted, a Stan Lee print under it,
-    // and a spider in its web where the walls meet. Each is a desk-style pick:
-    // a click flies in square to it and pins its tag.
+    // Data-verse wall the DataHack team painted, with a Stan Lee print under
+    // it. Each is a desk-style pick: a click flies in square to it and pins
+    // its tag.
     {
       const SIDE_X = 5.6 - 0.02;
       const sheet = (w, h) => {
@@ -2070,24 +2076,25 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       }
 
       // Stan Lee: the line from Amazing Fantasy #15 in a comic caption box,
-      // on newsprint with a halftone corner and a web, signed off with his
-      // "Excelsior!" in a starburst.
+      // on newsprint with a web in one corner and halftone along the foot,
+      // signed off with his "Excelsior!" in a starburst. Everything is centred
+      // on the sheet, and each line of the caption is measured: all four share
+      // the size at which the widest one fits inside the box.
       {
-        const SW = 800, SH = 1000;
+        const SW = 800, SH = 1000, INK = '#141418';
         const { g, t } = sheet(SW, SH);
         const draw = () => {
           g.fillStyle = '#efe6cf'; g.fillRect(0, 0, SW, SH);
-          // Halftone from the bottom left.
-          for (let y = 0; y < SH; y += 22) for (let x = 0; x < SW; x += 22) {
-            const d = Math.hypot(x, SH - y) / Math.hypot(SW, SH);
-            const r = Math.max(0, 9 * (1 - d * 1.5));
+          // Halftone rising from the foot of the sheet.
+          for (let y = SH * 0.66; y < SH + 22; y += 22) for (let x = 0; x < SW + 22; x += 22) {
+            const r = 9 * Math.min(1, (y - SH * 0.66) / (SH * 0.3));
             if (r < 0.6) continue;
             g.fillStyle = 'rgba(210, 43, 43, 0.85)';
-            g.beginPath(); g.arc(x + ((y / 22) % 2) * 11, y, r, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc(x + ((Math.round(y / 22)) % 2) * 11, y, r, 0, Math.PI * 2); g.fill();
           }
           // A web from the top right corner.
           g.strokeStyle = 'rgba(20, 20, 24, 0.85)'; g.lineWidth = 3;
-          const cx = SW + 10, cy = -10, R = 330;
+          const cx = SW + 10, cy = -10, R = 300;
           const spokes = Array.from({ length: 8 }, (_, i) => Math.PI / 2 + (i / 7) * (Math.PI / 2));
           g.beginPath();
           for (const a of spokes) { g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
@@ -2100,100 +2107,52 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
             }
           }
           g.stroke();
-          // The caption box, tilted a little.
+          // The caption box, centred and tilted a little.
+          const LINES = ['WITH GREAT POWER', 'THERE MUST ALSO', 'COME GREAT', 'RESPONSIBILITY.'];
+          const BW = 640, BH = 400, PAD = 44;
           g.save();
-          g.translate(70, 300); g.rotate(-0.035);
-          const BW = 640, BH = 430;
-          g.fillStyle = '#ffe45c'; g.fillRect(0, 0, BW, BH);
-          g.lineWidth = 8; g.strokeStyle = '#141418'; g.strokeRect(0, 0, BW, BH);
-          g.fillStyle = '#141418';
-          if ('fontStretch' in g) g.fontStretch = 'condensed';
-          g.font = `800 64px ${fontStack()}`;
-          ['WITH GREAT POWER', 'THERE MUST ALSO', 'COME GREAT', 'RESPONSIBILITY.'].forEach((l, i) => g.fillText(l, 34, 92 + i * 92));
-          if ('fontStretch' in g) g.fontStretch = 'normal';
+          g.translate(SW / 2, 370); g.rotate(-0.035);
+          g.fillStyle = '#ffe45c'; g.fillRect(-BW / 2, -BH / 2, BW, BH);
+          g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(-BW / 2, -BH / 2, BW, BH);
+          g.font = `800 100px ${fontStack()}`;
+          const widest = Math.max(...LINES.map((l) => g.measureText(l).width));
+          const px = Math.min(76, Math.floor((100 * (BW - 2 * PAD)) / widest));
+          g.font = `800 ${px}px ${fontStack()}`;
+          g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
+          LINES.forEach((l, i) => g.fillText(l, 0, (i - (LINES.length - 1) / 2) * px * 1.24));
           g.restore();
-          g.fillStyle = '#141418';
-          g.font = `700 36px ${fontStack()}`;
-          g.fillText('Stan Lee', 74, 802);
-          g.font = `500 26px ${fontStack()}`;
-          g.fillText('Amazing Fantasy #15, 1962', 74, 840);
-          // Excelsior!, in a starburst.
+          // The credit, centred under the box on clear paper.
+          g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = INK;
+          g.font = `700 44px ${fontStack()}`;
+          g.fillText('Stan Lee', SW / 2, 640);
+          g.font = `500 28px ${fontStack()}`;
+          g.fillText('Amazing Fantasy #15, 1962', SW / 2, 684);
+          // Excelsior!, in a starburst at the foot, inside the sheet.
           g.save();
-          g.translate(590, 860); g.rotate(-0.12);
+          g.translate(SW / 2, 858); g.rotate(-0.08);
           g.beginPath();
           for (let i = 0; i <= 28; i++) {
-            const a = (i / 28) * Math.PI * 2, r = i % 2 ? 92 : 142;
-            g.lineTo(Math.cos(a) * r * 1.25, Math.sin(a) * r * 0.78);
+            const a = (i / 28) * Math.PI * 2, r = i % 2 ? 92 : 136;
+            g.lineTo(Math.cos(a) * r * 1.3, Math.sin(a) * r * 0.74);
           }
           g.closePath();
           g.fillStyle = '#d22b2b'; g.fill();
-          g.lineWidth = 6; g.strokeStyle = '#141418'; g.stroke();
-          g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-          if ('fontStretch' in g) g.fontStretch = 'condensed';
-          g.font = `800 48px ${fontStack()}`;
-          g.fillText('EXCELSIOR!', 0, 4);
-          if ('fontStretch' in g) g.fontStretch = 'normal';
-          g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+          g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+          g.fillStyle = '#ffffff'; g.textBaseline = 'middle';
+          g.font = `800 100px ${fontStack()}`;
+          const ex = Math.min(48, Math.floor((100 * 200) / g.measureText('EXCELSIOR!').width));
+          g.font = `800 ${ex}px ${fontStack()}`;
+          g.fillText('EXCELSIOR!', 0, 3);
           g.restore();
+          g.textAlign = 'left'; g.textBaseline = 'alphabetic';
           t.needsUpdate = true;
+          if (still) S.renderStill?.();
         };
         draw();
         whenFonts(draw);
         sidePrint('stanlee', 'left', -3.72, 3.6, 0.92, 1.15, t, 0xc4c4c4);
       }
 
-      // A spider in its web, up where the back wall meets the left one. A
-      // click lets it down on its thread; it hangs a moment and climbs back.
-      {
-        const hub = new THREE.Vector3(-5.3, 6.2, -4.3);
-        const anchors = [
-          [-5.595, 6.95, -4.0], [-5.595, 6.55, -3.62], [-5.595, 5.95, -3.7], [-5.595, 5.45, -4.05],
-          [-5.2, 5.4, -4.595], [-4.75, 5.85, -4.595], [-4.62, 6.45, -4.595], [-4.95, 6.98, -4.595],
-          [-5.595, 7.05, -4.595],
-        ].map((p) => new THREE.Vector3(...p));
-        const pts = [];
-        for (const a of anchors) pts.push(hub, a);
-        for (let k = 1; k <= 6; k++) {
-          const f = 0.14 + k * 0.13;
-          for (let i = 0; i < anchors.length; i++) {
-            const a = hub.clone().lerp(anchors[i], f), b = hub.clone().lerp(anchors[(i + 1) % anchors.length], f);
-            pts.push(a, b);
-          }
-        }
-        const web = new THREE.LineSegments(
-          new THREE.BufferGeometry().setFromPoints(pts),
-          new THREE.LineBasicMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0.32, depthWrite: false }),
-        );
-        scene.add(web);
-        const black = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.45, metalness: 0.2 });
-        const spider = new THREE.Group();
-        const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), black);
-        abdomen.scale.set(1, 1.25, 0.9); abdomen.position.y = 0.05; spider.add(abdomen);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 14), black);
-        head.position.y = -0.02; spider.add(head);
-        const legs = [];
-        for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
-          const leg = new THREE.Group();
-          leg.position.set(sx * 0.02, -0.01 + i * 0.012, 0);
-          leg.rotation.z = sx * (0.5 + i * 0.32);
-          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.09, 6), black);
-          upper.position.y = 0.045; leg.add(upper);
-          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.005, 0.09, 6), black);
-          lower.position.set(sx * 0.03, 0.115, 0); lower.rotation.z = -sx * 0.9; leg.add(lower);
-          leg.rotation.y = sx * 0.2;
-          spider.add(leg);
-          legs.push({ leg, sx, i });
-        }
-        spider.position.copy(hub);
-        spider.rotation.y = Math.PI / 4; // its back to the room, facing the corner
-        scene.add(spider);
-        const thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 1, 4), new THREE.MeshBasicMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0.5 }));
-        thread.position.copy(hub);
-        thread.visible = false;
-        scene.add(thread);
-        S.spider = { node: spider, thread, legs, hub };
-        addPick('spider', { center: hub.clone(), size: [0.5, 0.6, 0.5] });
-      }
     }
 
     // ══════════════════════════════════════════════════
@@ -2848,7 +2807,13 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // The hand-built stand-ins render first; each real model replaces the
     // children of the same group, so picking and reactions keep working.
     // Files are in public/models, optimised to WebP textures and meshopt.
+    // The room is the first screen, so its still stays up until the models are
+    // in (or have failed), and at most READY_CAP: no stand-in is ever seen
+    // swapping for its model unless the network is slow.
     let modelEnv = null;
+    let pending = 3;
+    const reveal = () => { if (!S.disposed) mount.dataset.ready = 'true'; };
+    const landed = () => { if (--pending === 0) reveal(); };
     const loadModels = () => {
       if (S.disposed) return;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -2883,7 +2848,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           after?.(model);
           shadowsFor(0);
           if (still) S.renderStill?.();
-        }, undefined, () => {});
+          landed();
+        }, undefined, landed);
       };
       place('/models/plant.glb', plant, { size: 0.42 });
       // Monster Ultra White by prajwalk12 on Sketchfab (Standard licence), at 122.7 mm.
@@ -2922,8 +2888,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         }),
       });
     };
-    // After the first frames, so the room shows up before the models stream in.
-    const modelsTimer = setTimeout(loadModels, 900);
+    // After the first frame; the still covers the room meanwhile.
+    const modelsTimer = setTimeout(loadModels, 0);
+    const readyTimer = setTimeout(reveal, READY_CAP);
 
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
@@ -2963,15 +2930,14 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const DRONE_FLY = 7.5;
     const ease = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
     // Things that only react, and the keyboard, which opens the console.
-    const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp', 'spider']);
-    const SPIDER_DROP = 7; // down, hang, back up, in seconds
+    const REACT_ONLY = new Set(['plant', 'mouse', 'scarf', 'lamp']);
     setDaylight(daylight(mumbaiHour()));
     const dayTimer = setInterval(() => { setDaylight(daylight(mumbaiHour())); if (still) { S.drawWindow(); S.setClock?.(); S.renderStill?.(); } }, 60000);
     // The city's windows change every few seconds (only while it animates).
     const winTimer = still ? 0 : setInterval(() => { if (S.running) S.drawWindow(); }, 4000);
     const react = (id) => {
       const o = PICK[id];
-      const busy = o && o.react >= 0 && ((id === 'drone' && S.t - o.react < DRONE_FLY) || (id === 'spider' && S.t - o.react < SPIDER_DROP));
+      const busy = o && o.react >= 0 && id === 'drone' && S.t - o.react < DRONE_FLY;
       if (o && !busy) o.react = S.t;
       shadowsFor(id === 'drone' ? DRONE_FLY + 0.3 : 2.6); // the reactions below run for 2.5 s
       if (id === 'lamp') S.lampOn = S.lampOn ? 0 : 1;
@@ -3221,17 +3187,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         D.discMat.opacity = spin * 0.2;
         D.ledMat.color.setHex(a >= 0 && (t % 1) < 0.5 ? 0x3cff6a : 0x18301a);
       }
-      // The spider lets itself down on its thread, hangs, and climbs back.
-      if (S.spider) {
-        const Sp = S.spider;
-        const a = PICK.spider.react >= 0 ? S.t - PICK.spider.react : 99;
-        const drop = a < SPIDER_DROP ? 1.05 * (a < 1.6 ? ease(a / 1.6) : a < 4 ? 1 : 1 - ease((a - 4) / 3)) : 0;
-        Sp.node.position.y = Sp.hub.y - drop + Math.sin(t * 1.3) * 0.004;
-        Sp.thread.visible = drop > 0.01;
-        if (Sp.thread.visible) { Sp.thread.scale.y = drop; Sp.thread.position.y = Sp.hub.y - drop / 2 + 0.04; }
-        const busy = drop > 0.01;
-        for (const L of Sp.legs) L.leg.rotation.x = Math.sin(t * (busy ? 9 : 1.2) + L.i * 1.3 + L.sx) * (busy ? 0.2 : 0.04);
-      }
       if (S.scarf) {
         const age = PICK.scarf.react >= 0 ? S.t - PICK.scarf.react : 99;
         S.scarf.rotation.z = Math.sin(t * 0.7) * 0.012 + (age < 4 ? Math.sin(age * 5) * 0.09 * Math.exp(-age * 1.1) : 0);
@@ -3397,15 +3352,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const io = new IntersectionObserver(([entry]) => {
       S.inView = entry.isIntersecting;
       if (S.inView) start(); else stop();
-    // Not a pixel early: the hero is one screen tall, so the stage touches the
-    // viewport's bottom edge at scroll 0, and edge contact counts as in view.
-    }, { rootMargin: '-2px 0px' });
+    });
     io.observe(mount);
     const onVisibility = () => { if (document.hidden) stop(); else start(); };
     document.addEventListener('visibilitychange', onVisibility);
 
     if (still) renderStill(); else start();
-    mount.dataset.ready = 'true';
     onScreens?.(screenEls);
 
     return () => {
@@ -3426,6 +3378,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       delete mount.dataset.ready;
 
       clearTimeout(modelsTimer);
+      clearTimeout(readyTimer);
       clearInterval(dayTimer);
       clearInterval(winTimer);
       modelEnv?.dispose();

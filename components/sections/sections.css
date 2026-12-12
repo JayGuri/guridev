@@ -1,18 +1,10 @@
-/* Styles for the page sections outside the desk: hero, research, photography,
+/* Styles for the page sections outside the desk: research, photography,
    off the clock, contact and the footer. Tokens live in app/globals.css. */
 
-/* ─── Hero ───────────────────────────────────────────────────────────── */
-.hero {
-  position: relative;
-  min-height: 100svh;
-  display: flex;
-  padding: clamp(84px, 11vh, 112px) 0 clamp(36px, 7vh, 80px);
-  background: var(--bg-base);
-  overflow: hidden;
-}
-
-/* The texture fades to the base colour at the bottom so the hero runs straight
-   into the desk section without a seam. */
+/* ─── Contour field (the 404 and error pages) ─────────────────────────── */
+/* The home page opens on the desk (components/desk/desk.css). These three
+   are the contour map that StatusPage.jsx puts behind its big code. The
+   texture fades to the base colour at the bottom. */
 .hero-bg {
   position: absolute;
   inset: 0;
@@ -29,218 +21,13 @@
   color: var(--text-primary);
   fill: light-dark(#156460, #5CC8C4);
 }
-/* Warm light behind the name: lamp-lit, not neon. Plain gradients (no blur
-   filter), and the one moving light only moves by transform. */
+/* Warm light behind the code: lamp-lit, not neon. Plain gradients. */
 .hero-glow {
   position: absolute;
   inset: 0;
   background:
     radial-gradient(52% 58% at 80% 16%, rgba(92, 200, 196, 0.13), transparent 70%),
     radial-gradient(46% 50% at 4% 96%, rgba(120, 180, 220, 0.07), transparent 70%);
-}
-.hero-orb {
-  position: absolute;
-  left: 28%;
-  top: 8%;
-  width: 56vw;
-  height: 56vw;
-  max-width: 900px;
-  max-height: 900px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(92, 200, 196, 0.12), rgba(92, 200, 196, 0.04) 55%, transparent);
-  animation: hero-wander 26s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes hero-wander {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-9vw, 7vh) scale(1.12); }
-  100% { transform: translate(7vw, -3vh) scale(0.94); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-orb { animation: none; }
-}
-
-.hero-inner {
-  position: relative;
-  z-index: 1;
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 32px;
-  flex-wrap: wrap;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--rule);
-  font-size: 0.9375rem;
-  color: var(--text-secondary);
-}
-/* On the bench: three things, one at a time, rising through a mask. */
-.hero-bench { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.hero-bench__dot {
-  flex: none; width: 8px; height: 8px; border-radius: 50%; background: #9BE15D;
-  box-shadow: 0 0 0 0 rgba(155, 225, 93, 0.5);
-  animation: bench-ping 2s ease-out infinite;
-}
-@keyframes bench-ping { 70%, 100% { box-shadow: 0 0 0 8px rgba(155, 225, 93, 0); } }
-.hero-bench__label { color: var(--text-tertiary); white-space: nowrap; }
-.hero-bench__items { position: relative; display: grid; overflow: hidden; height: 1.5em; min-width: 0; }
-.hero-bench__items span {
-  grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  color: var(--text-primary); font-weight: 550;
-  animation: bench-cycle 12s var(--ease-out) infinite both;
-  animation-delay: calc(var(--n) * 4s);
-}
-@keyframes bench-cycle {
-  0% { opacity: 0; transform: translateY(100%); }
-  5%, 28% { opacity: 1; transform: none; }
-  33%, 100% { opacity: 0; transform: translateY(-100%); }
-}
-
-.hero-name {
-  /* Masthead rule above, the name under it, sized off the column but never so
-     tall that the question and the buttons leave the first screen. */
-  margin: auto 0 clamp(14px, 3vh, 36px) 0.0225em;
-  padding-top: 20px;
-  font-family: var(--font-display);
-  font-weight: 640;
-  font-variation-settings: 'wght' 640, 'wdth' 96;
-  font-size: min(calc(100cqi / 3.75), 29svh);
-  line-height: 0.86;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.hero-letter-mask {
-  display: inline-block;
-  overflow: hidden;
-  /* Padding keeps the y's descender and glyph overhang inside the mask; the
-     negative margins take it back out and tighten the tracking by 0.045em. */
-  padding: 0.04em 0.06em 0.2em;
-  margin: 0 -0.0825em -0.2em;
-  vertical-align: top;
-}
-.hero-letter {
-  display: inline-block;
-  animation: hero-rise 1s var(--ease-out) both;
-  animation-delay: calc(0.08s + var(--i) * 0.045s);
-}
-
-.hero-lower {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 28px clamp(32px, 6vw, 96px);
-  align-items: end;
-}
-.hero-main { display: grid; gap: 18px; }
-.hero-question {
-  font-family: var(--font-display);
-  font-weight: 560;
-  font-stretch: 104%;
-  font-size: clamp(1.9rem, min(4.1vw, 6.4svh), 4rem);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  max-width: 13em;
-  text-wrap: balance;
-  /* The page's one gradient: the question warms into the accent. */
-  background: linear-gradient(100deg, var(--text-primary) 35%, light-dark(#2A8F8A, #8FE0DC) 75%, light-dark(#156460, #5CC8C4) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.hero-main .lede { max-width: 46ch; }
-.hero-open { display: flex; align-items: start; gap: 10px; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; color: var(--text-secondary); }
-/* On the first line's centre, however the line wraps. */
-.hero-open::before { content: ''; flex: none; width: 7px; height: 7px; margin-top: calc(0.75em - 3.5px); border-radius: 50%; background: var(--accent); }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-.hero-resume { align-self: center; font-size: 0.9375rem; font-weight: 600; color: var(--text-secondary); }
-.hero-resume:hover { color: var(--text-primary); }
-
-/* How I check: three live readouts, each in its study's colour. */
-.hero-proofs {
-  list-style: none;
-  display: grid;
-  border-radius: var(--r-panel);
-  border: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--bg-base) 55%, transparent);
-  overflow: hidden;
-  animation: hero-settle 0.8s var(--ease-out) 0.45s both;
-}
-.hero-proofs li + li { border-top: 1px solid var(--rule); }
-.hero-proofs a {
-  position: relative;
-  display: grid;
-  grid-template-columns: 5.6rem minmax(0, 1fr) auto;
-  grid-template-areas: 'verb viz value' 'what what what';
-  align-items: center;
-  gap: 4px 14px;
-  padding: 14px 18px 13px;
-  color: var(--text-secondary);
-  text-decoration: none;
-  font-size: 0.875rem;
-  transition: background-color 0.25s ease, color 0.2s ease;
-}
-.hero-proofs a::before {
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-  background: var(--hue); transform: scaleY(0.35); opacity: 0.6;
-  transition: transform 0.35s var(--ease-out), opacity 0.2s ease;
-}
-.hero-proofs a:hover, .hero-proofs a:focus-visible { color: var(--text-primary); background: color-mix(in srgb, var(--hue) 8%, transparent); }
-.hero-proofs a:hover::before, .hero-proofs a:focus-visible::before { transform: none; opacity: 1; }
-.hero-proofs__verb { grid-area: verb; font-weight: 650; color: light-dark(color-mix(in oklab, var(--hue) 50%, black), var(--hue)); }
-.hero-proofs__value { grid-area: value; font-size: 1.375rem; font-weight: 650; color: var(--text-primary); white-space: nowrap; }
-.hero-proofs__what { grid-area: what; text-wrap: pretty; }
-
-.hp-viz { grid-area: viz; display: block; height: 28px; min-width: 0; }
-/* Measure: a trace that draws itself, holds, and draws again. */
-.hp-viz--trace { width: 100%; overflow: visible; }
-.hp-viz--trace path {
-  fill: none; stroke: var(--hue); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round;
-  stroke-dasharray: 1; stroke-dashoffset: 1;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--hue) 60%, transparent));
-  animation: hp-draw 3.6s ease-in-out infinite;
-}
-@keyframes hp-draw { 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
-/* Prove: 39 marks fill one by one, all of them certified. */
-.hp-viz--ticks { display: grid; grid-template-columns: repeat(39, 1fr); gap: 2px; align-items: center; }
-.hp-viz--ticks i { height: 16px; border-radius: 1px; background: color-mix(in srgb, var(--text-primary) 12%, transparent); animation: hp-tick 4.2s linear infinite; animation-delay: calc(var(--k) * 45ms); }
-@keyframes hp-tick { 0%, 4% { background: color-mix(in srgb, var(--text-primary) 12%, transparent); } 8%, 82% { background: var(--hue); } 92%, 100% { background: color-mix(in srgb, var(--text-primary) 12%, transparent); } }
-/* Break: a packet goes by, one byte is flipped, it is caught. */
-.hp-viz--bytes { display: grid; grid-template-columns: repeat(21, 1fr); gap: 2px; align-items: center; }
-.hp-viz--bytes i { height: 9px; border-radius: 1.5px; background: color-mix(in srgb, var(--hue) 45%, transparent); animation: hp-byte 3.2s ease infinite; animation-delay: calc(var(--k) * 30ms); }
-.hp-viz--bytes i[data-flip] { animation-name: hp-flip; }
-@keyframes hp-byte { 0%, 100% { opacity: 0.35; } 20%, 60% { opacity: 1; } }
-@keyframes hp-flip { 0%, 30% { background: color-mix(in srgb, var(--hue) 45%, transparent); } 40%, 70% { background: var(--danger); box-shadow: 0 0 8px var(--danger); } 85%, 100% { background: color-mix(in srgb, var(--hue) 45%, transparent); } }
-
-.hero-late {
-  animation: hero-settle 0.8s var(--ease-out) 0.2s both;
-}
-
-@keyframes hero-rise {
-  from { transform: translateY(110%); }
-  to { transform: none; }
-}
-@keyframes hero-settle {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-@media (max-width: 960px) {
-  .hero-lower { grid-template-columns: 1fr; align-items: start; }
-  .hero-proofs { max-width: 560px; }
-}
-@media (max-width: 640px) {
-  .hero-bench__label { display: none; }
-  .hero-proofs a { grid-template-columns: 5rem minmax(0, 1fr) auto; padding: 12px 14px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-bench__dot, .hp-viz--trace path, .hp-viz--ticks i, .hp-viz--bytes i { animation: none; }
-  .hp-viz--trace path { stroke-dashoffset: 0; }
-  .hp-viz--ticks i { background: var(--hue); }
-  .hero-bench__items span { animation: none; opacity: 0; }
-  .hero-bench__items span:first-child { opacity: 1; }
 }
 
 /* ─── Photography ────────────────────────────────────────────────────── */

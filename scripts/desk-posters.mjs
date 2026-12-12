@@ -13,12 +13,13 @@ import sharp from 'sharp';
 const BASE = process.argv[2] ?? 'http://localhost:3100';
 const OUT = 'public/photos/desk';
 const SHAPES = {
-  pinned: { viewport: { width: 1600, height: 1000 }, scale: 1 },
+  // Wider than most screens: the stage fits it by height (desk.css).
+  pinned: { viewport: { width: 2200, height: 1000 }, scale: 1 },
   compact: { viewport: { width: 390, height: 844 }, scale: 2 },
 };
 // 14:00 and 22:00 in Mumbai.
 const TIMES = { day: '2026-12-07T08:30:00Z', night: '2026-12-07T16:30:00Z' };
-const HIDE = '.desk__fade, .desk-intro, .desk-switch, .desk-wallhint, .desk-keys, .desk__poster, .staggered-menu-wrapper, .staggered-menu-header, .con, .con-open, .skip-link { visibility: hidden !important; }';
+const HIDE = '.desk__fade, .desk-hero, .desk-switch, .desk-wallhint, .desk-keys, .desk__poster, .staggered-menu-wrapper, .staggered-menu-header, .con, .con-open, .skip-link { visibility: hidden !important; }';
 
 const browser = await chromium.launch();
 for (const [shape, { viewport, scale }] of Object.entries(SHAPES)) {
@@ -35,7 +36,9 @@ for (const [shape, { viewport, scale }] of Object.entries(SHAPES)) {
     }, Date.parse(iso));
     await page.goto(BASE);
     await page.addStyleTag({ content: HIDE });
-    // The top of the desk: the overview, before the camera moves.
+    // The top of the desk: the overview, before the camera moves. Scroll once
+    // the page listens: the scroll is the sign of a person that builds the room.
+    await page.waitForSelector('.desk--pinned, .desk--compact', { state: 'attached' });
     await page.evaluate(() => window.scrollTo(0, document.getElementById('desk').offsetTop + 2));
     await page.waitForSelector('.desk-mount[data-ready]', { timeout: 60_000 });
     await page.waitForLoadState('networkidle');
