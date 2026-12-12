@@ -6,6 +6,8 @@
 .hero {
   --sky-z: #04060d; --sky-h: #0b1222; --sea: #03050a; --horizon: 44%;
   color-scheme: dark;
+  /* Read again in here: inherited, the text keeps the page's light-theme ink, dark on the sea. */
+  color: var(--text-primary);
   background:
     linear-gradient(to bottom, var(--sky-z) 0%, var(--sky-h) calc(var(--horizon) - 0.5%), color-mix(in srgb, var(--sky-h) 55%, var(--sea)) var(--horizon), var(--sea) 100%);
 }
