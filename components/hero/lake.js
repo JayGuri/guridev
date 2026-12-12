@@ -186,6 +186,9 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   const water = createWater({ size: 200, resolution: low ? 0.35 : 0.5, samples: low ? 0 : 2, width, height });
   water.mesh.material.transparent = true;
   water.mesh.position.set(0, 0, -35);
+  // Drawn before the other see-through things, so the link and the lights
+  // above it are tested against it rather than painted over by it.
+  water.mesh.renderOrder = -1;
   const wu = water.uniforms;
   wu.uRough.value = 0.32; wu.uDistort.value = 0.012; wu.uScale.value = 2.2; wu.uSpeed.value = 0.45; wu.uBlur.value = 0.0025;
   scene.add(water.mesh);
@@ -241,6 +244,8 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
     s.position.copy(BUOY).add(p.position);
     s.scale.setScalar(0.25);
     s.material.opacity = 0;
+    s.renderOrder = -2; // under the water: drawn first, seen through it
+
     scene.add(s);
     return s;
   });
@@ -335,8 +340,9 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
       valley: { pos: new THREE.Vector3(-24, 30, 125), target: new THREE.Vector3(0, 14, -300), fov: 48 },
       buoy: { pos: BUOY.clone().add(new THREE.Vector3(0.62, 0.36, 1.45)), target: BUOY.clone().add(new THREE.Vector3(0, 0.24, 0)), fov: 38 },
       probes: { pos: BUOY.clone().add(new THREE.Vector3(2.1, 0.55, 2.3)), target: BUOY.clone().add(new THREE.Vector3(0, -1.35, 0)), fov: 46 },
-      // Low on the water behind the buoy, looking at the dam: the arc rises against the sky.
-      link: { pos: new THREE.Vector3(24, 4, -44), target: new THREE.Vector3(-20, 9, 50), fov: 44 },
+      // Low on the water just behind the buoy, looking at the dam: the arc
+      // rises from it against the sky and comes down on the receiver.
+      link: { pos: new THREE.Vector3(10.5, 1.1, -26), target: new THREE.Vector3(-8, 7, 22), fov: 44, narrow: { target: new THREE.Vector3(-15, 6, 20) } },
       // Behind the receiver on the dam, looking up the lake: packets arc in from the buoy.
       tamper: { pos: new THREE.Vector3(-38, 13, 70), target: new THREE.Vector3(0, 5, 20), fov: 44 },
       end: { pos: new THREE.Vector3(16, 46, 175), target: new THREE.Vector3(0, 18, -320), fov: 46 },

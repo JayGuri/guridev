@@ -152,9 +152,11 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   };
   const resolveTarget = (t) => (t === 'satellite' ? mumbai.satellite() : t);
   const shotView = (w, id, shot) => {
-    const s = (w === 'lake' ? lake.shots : mumbai.shots)[id]?.[shot];
-    if (!s) return null;
+    const s0 = (w === 'lake' ? lake.shots : mumbai.shots)[id]?.[shot];
+    if (!s0) return null;
     const narrow = W / H < 1.12;
+    // A shot may aim elsewhere on a narrow screen, where less fits side by side.
+    const s = narrow && s0.narrow ? { ...s0, ...s0.narrow } : s0;
     // Leave the story panel its corner: the subject sits right of centre on wide screens, high on narrow ones.
     return { pos: s.pos.clone(), target: s.target, fov: narrow ? Math.min(70, s.fov * 1.45) : s.fov, sx: narrow ? 0 : 0.2, sy: narrow ? 0.3 : 0.06 };
   };
@@ -334,7 +336,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
       if (dir.id === 'lake') lake.story.update('lake', dir.shot, dir.t, dt);
     } else {
       mumbai.update(env);
-      mClouds.update({ pal, sunDir: a.sunDir, cloud, wind: weather.wind, camera, flash, dt });
+      mClouds.update({ pal, sunDir: a.sunDir, cloud, rain, wind: weather.wind, camera, flash, dt });
       if (dir.id && dir.id !== 'lake') mumbai.story.update(dir.id, dir.shot, dir.t, { camera, dt });
     }
     dir.t += dt;

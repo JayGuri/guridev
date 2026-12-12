@@ -21,7 +21,7 @@ const KEYS = [
 ].map(([alt, z, h, g, s, si, hi, w]) => ({ alt, zenith: C(z), horizon: C(h), glow: C(g), sun: C(s), sunI: si, hemiI: hi, water: C(w) }));
 
 const smooth = (t) => t * t * (3 - 2 * t);
-const _grey = new THREE.Color();
+const _grey = new THREE.Color(), _deck = new THREE.Color();
 
 /** The palette for a sun altitude, greyed and darkened by cloud and rain (each 0 to 1). */
 export function palette(alt, cloud = 0, rain = 0) {
@@ -43,9 +43,11 @@ export function palette(alt, cloud = 0, rain = 0) {
   // An overcast night over a city is never black: the cloud deck takes the
   // streetlight from below and glows a dull warm grey.
   const deck = THREE.MathUtils.clamp((2 - alt) / 10, 0, 1) * THREE.MathUtils.clamp((cloud - 0.45) / 0.5, 0, 1);
+  // Raining, the deck is lower and thicker and takes more of it: the gaps
+  // between clouds glow as much as the clouds.
   if (deck > 0) {
-    p.zenith.lerp(_grey.set('#17141a'), deck * 0.8);
-    p.horizon.lerp(_grey.set('#2c2427'), deck * 0.85);
+    p.zenith.lerp(_grey.set('#17141a').lerp(_deck.set('#241d21'), rain), deck * 0.8);
+    p.horizon.lerp(_grey.set('#2c2427').lerp(_deck.set('#3d3130'), rain), deck * 0.85);
   }
   p.glowAmount = 1 - grey * 0.8;
   p.sunI *= 1 - Math.min(0.85, cloud * 0.55 + rain * 0.5);
@@ -217,7 +219,7 @@ export function createSky({ stars: starCount = 1600, haze = 1 } = {}) {
       moon.quaternion.setFromRotationMatrix(_m.makeBasis(_right, _up, _to));
       moonU.uLight.value.set(sunDir.dot(_right), sunDir.dot(_up), sunDir.dot(_to));
       // A pale ghost by day, bright at night, dimmed by cloud.
-      moonU.uOpacity.value = THREE.MathUtils.lerp(0.3, 1, pal.night) * (1 - cloud * 0.75) * THREE.MathUtils.clamp((moonDir.y + 0.03) * 20, 0, 1);
+      moonU.uOpacity.value = THREE.MathUtils.lerp(0.3, 1, pal.night) * Math.max(0, 1 - cloud * 1.05) * THREE.MathUtils.clamp((moonDir.y + 0.03) * 20, 0, 1);
     },
   };
 }
@@ -312,14 +314,15 @@ export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3200, -
   }
   return {
     group,
-    update({ pal, sunDir, cloud, wind = 10, camera, flash = 0, dt = 0 }) {
+    update({ pal, sunDir, cloud, rain = 0, wind = 10, camera, flash = 0, dt = 0 }) {
       const night = pal.night;
       // Tops take the sky's light, bases the horizon's, and a rim of sun.
-      shared.uTop.value.copy(pal.zenith).lerp(pal.sun, 0.35 * (1 - night)).multiplyScalar(1.3 - night * 0.6).lerp(pal.horizon, 0.3);
-      shared.uBase.value.copy(pal.horizon).multiplyScalar(0.64 - night * 0.22);
+      // Rain cloud is a heavy deck: no sun on its tops, slate grey underneath.
+      shared.uTop.value.copy(pal.zenith).lerp(pal.sun, 0.35 * (1 - night) * (1 - rain)).multiplyScalar((1.3 - night * 0.6) * (1 - rain * 0.42)).lerp(pal.horizon, 0.3);
+      shared.uBase.value.copy(pal.horizon).multiplyScalar((0.64 - night * 0.22) * (1 - rain * 0.4));
       shared.uRim.value.copy(pal.glow).multiplyScalar(pal.glowAmount);
       shared.uSunDir.value.copy(sunDir);
-      shared.uCityGlow.value = night * 0.5;
+      shared.uCityGlow.value = night * 0.5 * (1 - rain * 0.45);
       shared.uFlash.value = flash;
       shared.uFogColor.value.copy(pal.horizon);
       const span = area.x[1] - area.x[0];

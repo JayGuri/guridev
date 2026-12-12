@@ -130,16 +130,17 @@ function cityMaterial(uniforms) {
           vec2 cell = vec2(along / 0.9, vWP.y / 0.36);
           vec2 id = floor(cell), f = fract(cell);
           float win = smoothstep(0.12, 0.22, f.x) * smoothstep(0.88, 0.78, f.x) * smoothstep(0.2, 0.3, f.y) * smoothstep(0.85, 0.75, f.y);
-          float lit = step(0.6 - vSeed * 0.25, h21(id + vSeed * 91.0));
+          float lit = step(0.74 - vSeed * 0.2, h21(id + vSeed * 91.0));
           // From across the bay a window is smaller than a pixel: light whole
-          // flats instead (three windows by two floors), a few at a time.
-          vec2 cc = vec2(along / 2.7, vWP.y / 0.72);
-          float flatLit = step(0.66 - vSeed * 0.22, h21(floor(cc) + vSeed * 53.0));
-          vec3 wc = mix(vec3(1.0, 0.72, 0.42), vec3(0.8, 0.9, 1.0), step(0.74, h21(floor(cc) * 1.7 + 3.0)));
+          // flats instead (two windows on one floor), a few at a time, each
+          // as bright as its lamps.
+          vec2 cc = vec2(along / 1.8, vWP.y / 0.36), cid = floor(cc);
+          float flatLit = step(0.76 - vSeed * 0.18, h21(cid + vSeed * 53.0)) * (0.3 + 0.7 * h21(cid * 2.3 + 7.0));
+          vec3 wc = mix(vec3(1.0, 0.6, 0.28), vec3(0.72, 0.85, 1.0), step(0.84, h21(cid * 1.7 + 3.0)));
           float fw = max(fwidth(cell.x), fwidth(cell.y)), fc = max(fwidth(cc.x), fwidth(cc.y));
-          float v = mix(win * lit, flatLit * 0.5, smoothstep(0.35, 1.0, fw));
-          v = mix(v, 0.16, smoothstep(0.7, 1.6, fc));
-          totalEmissiveRadiance += wc * v * uNight * 1.7;
+          float v = mix(win * lit, flatLit * 0.6, smoothstep(0.35, 1.0, fw));
+          v = mix(v, 0.08, smoothstep(0.7, 1.6, fc));
+          totalEmissiveRadiance += wc * v * uNight * 1.9;
         }`);
   };
   return m;
@@ -511,7 +512,11 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
 
   // ── Boats ──
   const boatSpots = [[-7, 46, '#2f6fb5', '#f4c430'], [1, 31, '#c0392b', '#f5f1e6'], [7, 40, '#1f8a70', '#f4c430'], [14, 27, '#f2a33a', '#2f6fb5'], [21, 50, '#6b3fa0', '#f5f1e6']];
-  const boatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+  // After dark their work lamps light the paint, so a boat is still a boat.
+  const boatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, emissive: '#ffe2b8', emissiveIntensity: 0 });
+  boatMat.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;');
+  };
   const boats = boatSpots.slice(0, low ? 4 : 5).map(([rel, d, paint, stripe], i) => {
     const m = new THREE.Mesh(boatGeometry(paint, stripe), boatMat);
     const p = polar(rel, d);
@@ -632,6 +637,9 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
   // Cameras for each beat: where it stands, what it looks at, its lens.
   const nearTop = new THREE.Vector3(pylons[0].p.x, pylons[0].H, pylons[0].p.z);
   const nearMid = new THREE.Vector3(pylons[0].p.x, 7, pylons[0].p.z);
+  const above = (x, y, z) => fleetCentre.clone().add(new THREE.Vector3(x, y, z));
+  const liarBoat = boats[1].base;
+  const liarDir = orbPos.clone().sub(liarBoat).setY(0).normalize();
   const quarter = (dist, y, turn = 0.63) => new THREE.Vector3(-nearMid.x, 0, -nearMid.z).normalize().applyAxisAngle(UP, turn).multiplyScalar(dist).add(nearMid).setY(y);
   const shots = {
     // Three-quarters on to the pylon, so the legs of its Y stand apart and
@@ -643,11 +651,14 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
       gate: { pos: quarter(42, 4.6, 0.42), target: nearMid.clone().setY(6.0), fov: 44 },
       end: { pos: quarter(24, 1.6, 0.75), target: nearMid.clone().setY(7.4), fov: 50 },
     },
+    // From above, as a drone sees the fleet: the model and its threads stand
+    // against dark water, clear of the bridge's cables.
     boats: {
-      fleet: { pos: polar(-3, 15, 3.6), target: fleetCentre.clone().setY(2.4), fov: 44 },
-      slow: { pos: polar(-1, 17, 3.4), target: fleetCentre.clone().setY(2.4), fov: 44 },
-      liar: { pos: polar(2, 21, 3.2), target: orbPos.clone().setY(3.8), fov: 36 },
-      end: { pos: polar(1, 12, 2.2), target: fleetCentre.clone().setY(2), fov: 46 },
+      fleet: { pos: above(-3, 17, 29), target: fleetCentre.clone().setY(2), fov: 44 },
+      slow: { pos: above(1, 16, 28), target: above(-3, 2, 0), fov: 44 },
+      // Behind the dishonest boat, looking up its thread to the ring.
+      liar: { pos: liarBoat.clone().addScaledVector(liarDir, -14).setY(10), target: liarBoat.clone().lerp(orbPos, 0.5).setY(2.6), fov: 40 },
+      end: { pos: above(0, 22, 36), target: fleetCentre.clone().setY(2), fov: 46 },
     },
     satellite: {
       sat: { pos: new THREE.Vector3(0, 1.2, 0), target: 'satellite', fov: 5.6 },
@@ -660,13 +671,16 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
 
   // ── Per frame ──
   const state = { satF: 0.25, satHold: false, satPos: new THREE.Vector3(), satT: 0.25 * SAT_PASS };
-  const _p = new THREE.Vector3(), _c = new THREE.Color(), _z = new THREE.Color(), _n = new THREE.Color('#f3ecdc').multiplyScalar(1.15);
+  const _p = new THREE.Vector3(), _c = new THREE.Color(), _z = new THREE.Color(), _far = new THREE.Color(), _n = new THREE.Color('#f3ecdc').multiplyScalar(1.15);
   const tintCables = (lightsOn, pal) => {
     // Lit by the sun by day (bright against the sky), by their own lamps at night.
     _c.copy(pal.sun).multiplyScalar(0.55 * Math.min(1, pal.sunI)).add(_z.copy(pal.zenith).multiplyScalar(0.6));
     _c.lerp(_n, lightsOn);
+    // The Worli tower's fan is two kilometres off and seen edge on: its cables
+    // are a haze of lines there, not a lit sail.
+    _far.copy(_c).lerp(pal.horizon, 0.5 + 0.42 * lightsOn);
     cableList.forEach((cb, i) => {
-      const c = cableTint[i] ?? _c;
+      const c = cableTint[i] ?? (cb.tower ? _far : _c);
       cableColors.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6);
     });
     const attr = cableGeo.attributes.instanceColorStart;
@@ -701,6 +715,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
     concrete.flood.value = lightsOn * 1.1;
     concreteFar.flood.value = lightsOn * 0.5;
     cityU.night.value = lightsOn;
+    boatMat.emissiveIntensity = lightsOn * 0.3;
     lights.uniforms.uOn.value = lightsOn;
     lights.uniforms.uTime.value = time;
     lights.uniforms.uPx.value = px;
@@ -805,7 +820,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
         }
       } else if (id === 'boats') {
         orb.uniforms.uOn.value = Math.min(1, t * 1.5 + 0.2);
-        orb.set(0, orbPos, _k.copy(BLUE).multiplyScalar(1.4), 12 + Math.sin(t * 2.4) * 2.5);
+        orb.set(0, orbPos, _k.copy(BLUE).multiplyScalar(1.4), 16 + Math.sin(t * 2.4) * 3);
         orb.commit();
         pulses.points.visible = true;
         threads.material.opacity = Math.min(0.85, t * 0.8);

@@ -92,9 +92,11 @@ const WaterShader = {
       float F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
       // The mirror, broken by the waves and smeared up and down: each light
       // becomes a column, as on a real sea.
-      vec2 suv = vUv.xy / vUv.w + vec2(N.x * 0.3, N.z) * uDistort;
-      float sp = uBlur * (0.35 + detail);
-      vec3 refl = texture2D(tDiffuse, suv).rgb * 0.34
+      // A little sideways too, so thin bright lines (cables) break into
+      // shimmer rather than a chequer.
+      vec2 suv = vUv.xy / vUv.w + vec2(N.x * 0.18, N.z) * uDistort;
+      float sp = uBlur * (0.35 + detail), sx = sp * 0.35;
+      vec3 refl = (texture2D(tDiffuse, suv + vec2(sx, 0.0)).rgb + texture2D(tDiffuse, suv - vec2(sx, 0.0)).rgb) * 0.17
         + (texture2D(tDiffuse, suv + vec2(0.0, sp)).rgb + texture2D(tDiffuse, suv - vec2(0.0, sp)).rgb) * 0.22
         + (texture2D(tDiffuse, suv + vec2(0.0, sp * 2.3)).rgb + texture2D(tDiffuse, suv - vec2(0.0, sp * 2.3)).rgb) * 0.11;
       vec3 body = uDeep * (0.55 + 0.45 * ndv);
@@ -103,7 +105,7 @@ const WaterShader = {
       float hs = max(dot(N, normalize(uSunDir + V)), 0.0);
       col += uSunColor * (pow(hs, 1400.0) * 90.0 + pow(hs, 120.0) * 0.7);
       float hm = max(dot(N, normalize(uMoonDir + V)), 0.0);
-      col += uMoonColor * (pow(hm, 1600.0) * 70.0 + pow(hm, 140.0) * 0.4);
+      col += uMoonColor * (pow(hm, 1600.0) * 26.0 + pow(hm, 220.0) * 0.5);
       // The satellite's radar pass: a moving front that leaves a mapped grid.
       if (uScan > 0.0) {
         float front = smoothstep(4.0, 0.0, abs(vWorld.x - uScanPos));
