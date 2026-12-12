@@ -70,6 +70,12 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
 
 - `lib/content.js`: every fact on the site. Nothing is written into components.
 - `components/effects/RoomScene.jsx`: the desk, its objects and the camera.
+- `components/hero/`: the hero's live Mumbai. `engine.js` runs it; `mumbai.js`
+  is the Sea Link, the city, the boats and the satellite; `lake.js` is the
+  glacial lake the mountain opens; `sky.js` and `sea.js` are shared by both.
+  The weather and tide come from `app/api/mumbai/route.js`, fetched at most
+  every 15 minutes. For screenshots: `?at=21:30&date=2026-06-01&weather=storm`
+  (clear, cloudy, rain, storm, fog), `&tier=low`, and `&story=lake&beat=2`.
 - `components/sections/`: the hero, the desk section, research, societies,
   photography and contact.
 - `components/desk/screens/`: the three monitor screens. On phones and with
@@ -90,6 +96,9 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
   [Cristiano Ronaldo](https://commons.wikimedia.org/wiki/File:C_Ronaldo.jpg) by Gordon Flood;
   [Sergio Ramos with the Undécima](https://commons.wikimedia.org/wiki/File:Sergio_Ramos_desde_el_balc%C3%B3n_de_la_Presidencia_de_la_Comunidad_de_Madrid_con_la_%C3%9Andecima_Copa_de_Europa.jpg)
   by Cristina Cifuentes. Each poster's tag in the room carries the same credit.
+- Weather and tide by [Open-Meteo.com](https://open-meteo.com/) (data under
+  CC BY 4.0, credited in the footer). The sun and moon from
+  [SunCalc](https://github.com/mourner/suncalc) (BSD 2-Clause).
 - From [React Bits](https://reactbits.dev): StaggeredMenu, InfiniteMenu,
   SplitFlapText, and the hero name after TextPressure.
 - Typefaces: Mona Sans (GitHub) and Geist Mono (Vercel), both under the SIL Open

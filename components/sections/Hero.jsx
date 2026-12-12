@@ -1,22 +1,18 @@
-import HeroField from '@/components/effects/HeroField';
 import HeroName from '@/components/sections/HeroName';
+import MumbaiHero from '@/components/hero/MumbaiHero';
+import LiveLine from '@/components/hero/LiveLine';
 import { PERSON } from '@/lib/content';
 import './sections.css';
 
 // The first screen says three things: who, the question the site hangs on,
-// and the ways in. The rest of the page carries the detail.
-// The load animation is one CSS sequence (see .hero-* in sections.css): the
-// name rises letter by letter, then everything else settles in together. The
-// text is complete in the server-rendered HTML; only the dotted contour field
-// and the name's response to the cursor need JS.
+// and the ways in. Behind it is Mumbai as it is right now, from the Bandra
+// rocks (components/hero): the real sun or moon, the weather and the tide.
+// Four things out there open a story about a project.
+// The text is complete in the server-rendered HTML; the scene loads after it.
 export default function Hero() {
   return (
-    <section id="hero" className="hero">
-      <div className="hero-bg" aria-hidden="true">
-        <div className="hero-glow" />
-        <div className="hero-orb" />
-        <HeroField className="hero-field" />
-      </div>
+    <section id="hero" className="hero" data-band="dark">
+      <MumbaiHero />
 
       <div className="wrap hero-inner">
         <div className="hero-meta hero-late">
@@ -34,6 +30,8 @@ export default function Hero() {
             <a className="text-link hero-resume" href={PERSON.resume} target="_blank" rel="noopener">Resume (PDF)</a>
           </div>
         </div>
+
+        <LiveLine />
       </div>
     </section>
   );

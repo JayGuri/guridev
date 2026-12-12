@@ -7,12 +7,11 @@
   min-height: 100svh;
   display: flex;
   padding: clamp(84px, 11vh, 112px) 0 clamp(36px, 7vh, 80px);
-  background: var(--bg-base);
-  overflow: hidden;
+  overflow: hidden; /* its sky and the live scene: components/hero/hero.css */
 }
 
-/* The texture fades to the base colour at the bottom so the hero runs straight
-   into the desk section without a seam. */
+/* The 404 and error pages' background (StatusPage.jsx): the dotted contour
+   field and a glow, fading to the base colour at the bottom. */
 .hero-bg {
   position: absolute;
   inset: 0;
@@ -37,27 +36,6 @@
   background:
     radial-gradient(52% 58% at 80% 16%, rgba(92, 200, 196, 0.13), transparent 70%),
     radial-gradient(46% 50% at 4% 96%, rgba(120, 180, 220, 0.07), transparent 70%);
-}
-.hero-orb {
-  position: absolute;
-  left: 28%;
-  top: 8%;
-  width: 56vw;
-  height: 56vw;
-  max-width: 900px;
-  max-height: 900px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(92, 200, 196, 0.12), rgba(92, 200, 196, 0.04) 55%, transparent);
-  animation: hero-wander 26s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes hero-wander {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-9vw, 7vh) scale(1.12); }
-  100% { transform: translate(7vw, -3vh) scale(0.94); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-orb { animation: none; }
 }
 
 .hero-inner {
@@ -130,6 +108,10 @@
   color: transparent;
 }
 .hero-open { display: flex; align-items: start; gap: 10px; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; color: var(--text-secondary); }
+/* A short phone keeps one line above the scene: what the visitor can offer. */
+@media (max-aspect-ratio: 112 / 100) and (max-height: 720px) {
+  .hero-meta > p:not(.hero-open) { display: none; }
+}
 /* On the first line's centre, however the line wraps. */
 .hero-open::before { content: ''; flex: none; width: 7px; height: 7px; margin-top: calc(0.75em - 3.5px); border-radius: 50%; background: var(--accent); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 0.35em; }

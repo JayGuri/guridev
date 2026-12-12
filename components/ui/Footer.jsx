@@ -15,6 +15,9 @@ export default function Footer() {
         <div className="ft-who">
           <p className="ft-name">{PERSON.fullName}</p>
           <p className="ft-line">© {new Date().getFullYear()}, {PERSON.location}</p>
+          <p className="ft-line ft-credit">
+            Weather and tide by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>
+          </p>
         </div>
 
         <nav aria-label="Footer">

@@ -19,6 +19,9 @@
   letter-spacing: -0.015em;
 }
 .ft-line { margin-top: 8px; font-size: 0.875rem; color: var(--text-tertiary); }
+.ft-credit { margin-top: 4px; }
+.ft-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--rule); }
+.ft-credit a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
 
 .ft-list { list-style: none; display: grid; gap: 8px; }
 nav .ft-list { grid-template-columns: repeat(2, max-content); column-gap: 40px; }

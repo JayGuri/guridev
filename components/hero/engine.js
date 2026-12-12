@@ -1,0 +1,422 @@
+// The hero's engine: Mumbai right now, from the real sun, moon, weather and
+// tide, with four things in it that open a story. It owns the renderer, the
+// camera, the light (one owner: sun by day, moon by night), the clock, and
+// the trip to the glacial lake and back.
+
+import * as THREE from 'three';
+import { getPosition, getMoonPosition, getMoonIllumination } from 'suncalc';
+import { palette, createSky, createClouds } from './sky';
+import { buildMumbai } from './mumbai';
+import { bearingDir, FACING, clamp01, easeInOut } from './kit';
+
+const D2R = Math.PI / 180;
+const MUMBAI = { lat: 19.04, lng: 72.82, facing: FACING };
+// The lake stands where South Lhonak is, in north Sikkim, and its sun is the
+// real sun there on a clear morning (08:40 today), whatever the hour in
+// Mumbai: the story needs the light. The valley looks north-north-west, up
+// toward its glacier.
+const HIMALAYA = { lat: 27.9, lng: 88.2, facing: 345 };
+
+/** What the weather means for the picture. data: the /api/mumbai reply. */
+export function weatherFrom(data, override) {
+  let cloud = (data?.cloud ?? 12) / 100, rain = 0, storm = false, mist = 0;
+  const code = data?.code ?? 0;
+  if (code >= 51 && code <= 57) rain = 0.3;
+  if (code >= 61 && code <= 67) rain = code >= 65 ? 0.95 : code >= 63 ? 0.7 : 0.45;
+  if (code >= 80 && code <= 82) rain = 0.55 + (code - 80) * 0.2;
+  if (code >= 95) { rain = 0.9; storm = true; }
+  if (code === 45 || code === 48) mist = 1;
+  if (data?.rain > 0) rain = Math.max(rain, Math.min(1, 0.3 + data.rain / 6));
+  if (override === 'clear') { cloud = 0.04; rain = 0; storm = false; mist = 0; }
+  if (override === 'cloudy') { cloud = 0.8; rain = 0; storm = false; }
+  if (override === 'rain') { rain = 0.75; storm = false; }
+  if (override === 'storm') { rain = 0.9; storm = true; }
+  if (override === 'fog') { mist = 1; rain = 0; }
+  if (rain > 0) cloud = Math.max(cloud, 0.88);
+  const vis = Math.max(300, data?.vis ?? 9000) / 10; // units
+  const fog = THREE.MathUtils.clamp(1.8 / vis, 0.0013, 0.008) * (1 + rain * 1.6 + mist * 2.2);
+  return { cloud: clamp01(cloud), rain, storm, fog, wind: data?.wind ?? 12, tide: (data?.tide ?? 0) / 10, waves: data?.waves ?? 0.6 };
+}
+
+/** Now, or a Mumbai time and date from the address (?at=18:30&date=2026-06-21), for checking the look. */
+function startDate(o) {
+  const now = new Date();
+  if (!o.at && !o.date) return now;
+  const ist = new Date(now.getTime() + 5.5 * 3600e3);
+  let y = ist.getUTCFullYear(), m = ist.getUTCMonth(), d = ist.getUTCDate(), hh = ist.getUTCHours(), mm = ist.getUTCMinutes();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(o.date ?? '')) { [y, m, d] = o.date.split('-').map(Number); m -= 1; }
+  if (/^\d{1,2}:\d{2}$/.test(o.at ?? '')) [hh, mm] = o.at.split(':').map(Number);
+  return new Date(Date.UTC(y, m, d, hh, mm) - 5.5 * 3600e3);
+}
+
+function astro(date, place) {
+  const s = getPosition(date, place.lat, place.lng);
+  const m = getMoonPosition(date, place.lat, place.lng);
+  return {
+    sunAlt: s.altitude,
+    sunDir: bearingDir(s.azimuth, s.altitude, new THREE.Vector3(), place.facing),
+    moonDir: bearingDir(m.azimuth, m.altitude, new THREE.Vector3(), place.facing),
+    moonFrac: getMoonIllumination(date).fraction,
+  };
+}
+
+/** The home framing: level, the horizon a little above the middle, the lens shifted (no tilt) so the pylon stays upright. */
+function homeView(aspect) {
+  if (aspect >= 1.12) {
+    const fov = THREE.MathUtils.clamp((2 * Math.atan(Math.tan(29.5 * D2R) / aspect)) / D2R, 24, 42);
+    return { pos: new THREE.Vector3(0, 1, 0), yaw: 0, fov, sx: 0, sy: 0.12 };
+  }
+  // Narrow screens see a slice: the pylon, the mountain and the boats, with
+  // the horizon low enough that the pylon's top clears the lines above it,
+  // and on shorter phones a little higher so the boats clear the name.
+  const sy = THREE.MathUtils.clamp(0.15 + (aspect - 0.46) * 0.45, 0.15, 0.2);
+  return { pos: new THREE.Vector3(0, 1.1, 0), yaw: 3.5, fov: THREE.MathUtils.clamp(44 / Math.max(aspect, 0.45) ** 0.35, 44, 58), sx: 0, sy };
+}
+
+export async function createEngine({ canvas, veil, tier = 'high', reduced = false, overrides = {}, onReady, onPick, onHover, onRejected, onError }) {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', powerPreference: 'high-performance', alpha: false, stencil: false });
+  } catch (e) {
+    onError?.(e);
+    return null;
+  }
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+  let dpr = Math.min(window.devicePixelRatio || 1, tier === 'high' ? 1.5 : 1);
+  renderer.setPixelRatio(dpr);
+
+  const host = canvas.parentElement;
+  let W = Math.max(1, host.clientWidth), H = Math.max(1, host.clientHeight);
+  renderer.setSize(W, H, false);
+
+  const camera = new THREE.PerspectiveCamera(36, W / H, 0.05, 12000);
+  camera.layers.enable(1);
+  const lookTarget = new THREE.Vector3();
+  const view = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 36, sx: 0, sy: 0 };
+  const homeOf = () => {
+    const h = homeView(W / H);
+    return { pos: h.pos.clone(), target: h.pos.clone().add(new THREE.Vector3(Math.sin(h.yaw * D2R), 0, -Math.cos(h.yaw * D2R)).multiplyScalar(100)), fov: h.fov, sx: h.sx, sy: h.sy };
+  };
+  const applyView = (v) => {
+    camera.position.copy(v.pos);
+    lookTarget.copy(v.target);
+    camera.lookAt(lookTarget);
+    camera.fov = v.fov;
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+    // Shift the lens rather than tilt the camera, so verticals stay vertical.
+    camera.projectionMatrix.elements[8] = -v.sx;
+    camera.projectionMatrix.elements[9] = -v.sy;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  };
+  Object.assign(view, homeOf());
+  applyView(view);
+
+  // ── Worlds ──
+  const sky = createSky({ stars: tier === 'high' ? 1800 : 900 });
+  const mumbai = await buildMumbai({ tier, width: W * dpr, height: H * dpr });
+  const mClouds = createClouds({ max: tier === 'high' ? 26 : 14 });
+  mumbai.scene.add(mClouds.group, sky.group);
+  const sizeWorlds = () => { mumbai.resize(W, H, dpr); lake?.resize(W * dpr, H * dpr); };
+  let lake = null, lClouds = null, lakeLoading = null;
+  sizeWorlds();
+  const loadLake = () => (lakeLoading ??= import('./lake').then(({ buildLake }) => {
+    lake = buildLake({ tier, width: W * dpr, height: H * dpr, onRejected });
+    lClouds = createClouds({ max: tier === 'high' ? 18 : 10, area: { x: [-1600, 1600], z: [-2400, -500], y: [220, 520] }, seed: 41 });
+    lake.scene.add(lClouds.group);
+    lake.resize(W * dpr, H * dpr);
+    return lake;
+  }));
+  let world = 'mumbai';
+  const scene = () => (world === 'lake' ? lake.scene : mumbai.scene);
+
+  // ── Weather and the clock ──
+  let weather = weatherFrom(null, overrides.weather);
+  const t0 = performance.now(), d0 = startDate(overrides);
+  const dateNow = () => new Date(d0.getTime() + (performance.now() - t0));
+  const lakeDate = () => {
+    const ist = new Date(dateNow().getTime() + 5.5 * 3600e3);
+    return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), 8, 40) - 5.5 * 3600e3);
+  };
+  let sky0 = astro(dateNow(), MUMBAI), skyL = astro(lakeDate(), HIMALAYA), lastAstro = 0;
+  let flash = 0, nextFlash = 4, time = 0;
+
+  // ── Camera moves ──
+  let move = null; // { from, to, t, dur }
+  const goTo = (to, dur = 1.9) => {
+    if (!to) return;
+    const from = { pos: camera.position.clone(), target: lookTarget.clone(), fov: view.fov, sx: view.sx, sy: view.sy };
+    move = { from, to, t: 0, dur: reduced ? 0 : dur };
+  };
+  const resolveTarget = (t) => (t === 'satellite' ? mumbai.satellite() : t);
+  const shotView = (w, id, shot) => {
+    const s = (w === 'lake' ? lake.shots : mumbai.shots)[id]?.[shot];
+    if (!s) return null;
+    const narrow = W / H < 1.12;
+    // Leave the story panel its corner: the subject sits right of centre on wide screens, high on narrow ones.
+    return { pos: s.pos.clone(), target: s.target, fov: narrow ? Math.min(70, s.fov * 1.45) : s.fov, sx: narrow ? 0 : 0.2, sy: narrow ? 0.3 : 0.06 };
+  };
+
+  // ── Story director ──
+  const dir = { id: null, shot: null, t: 0, busy: false };
+  let veilA = 0, veilTo = 0, veilRate = 2;
+  const setVeil = (to, secs) => { veilTo = to; veilRate = reduced ? 20 : 1 / Math.max(0.05, secs); };
+  const wait = (s) => new Promise((r) => setTimeout(r, reduced ? 60 : s * 1000));
+
+  async function toLake(shot) {
+    dir.busy = true;
+    // Fly at the mountain: the lens narrows on the summit and the cloud closes in.
+    goTo({ pos: camera.position.clone(), target: mumbai.summit.clone(), fov: 5, sx: 0, sy: 0 }, 1.4);
+    setVeil(1, 1.2);
+    await wait(1.3);
+    await loadLake();
+    await new Promise((r) => requestAnimationFrame(r));
+    world = 'lake';
+    lake.scene.add(sky.group);
+    lake.story.reset();
+    const a = lake.ARRIVE;
+    move = null;
+    Object.assign(view, { pos: a.pos.clone(), target: a.target.clone(), fov: a.fov, sx: 0, sy: 0 });
+    applyView(view);
+    setVeil(0, 1.1);
+    goTo(shotView('lake', 'lake', shot), 2.8);
+    dir.busy = false;
+  }
+  async function toMumbai() {
+    dir.busy = true;
+    setVeil(1, 0.6);
+    goTo({ pos: camera.position.clone().add(new THREE.Vector3(0, 30, 40)), target: lookTarget.clone(), fov: view.fov + 6, sx: 0, sy: 0 }, 0.7);
+    await wait(0.65);
+    world = 'mumbai';
+    mumbai.scene.add(sky.group);
+    move = null;
+    Object.assign(view, { pos: new THREE.Vector3(0, 1, 0), target: mumbai.summit.clone(), fov: 6, sx: 0, sy: 0 });
+    applyView(view);
+    setVeil(0, 0.9);
+    goTo(homeOf(), 2);
+    dir.busy = false;
+  }
+
+  /** Show a story's beat (id and shot from lib/content.js), or go home with id null. */
+  async function story(id, shot) {
+    while (dir.busy) await wait(0.05);
+    const was = dir.id;
+    if (was && was !== id) (was === 'lake' ? lake?.story : mumbai.story)?.reset();
+    dir.id = id; dir.shot = shot; dir.t = 0;
+    wake();
+    if (!id) {
+      if (world === 'lake') await toMumbai();
+      else goTo(homeOf(), 1.8);
+      mumbai.story.reset();
+    } else if (id === 'lake') {
+      if (world !== 'lake') await toLake(shot);
+      else goTo(shotView('lake', id, shot));
+    } else {
+      if (world === 'lake') await toMumbai();
+      goTo(shotView('mumbai', id, shot));
+    }
+    wake();
+  }
+
+  // ── Markers ──
+  let markers = new Map();
+  const _v = new THREE.Vector3();
+  const placeMarkers = () => {
+    for (const [id, el] of markers) {
+      const p = world === 'mumbai' && !dir.id ? mumbai.anchors[id]?.() : null;
+      let on = false;
+      if (p) {
+        _v.copy(p).project(camera);
+        on = _v.z < 1 && Math.abs(_v.x) < 0.96 && _v.y < 0.94 && _v.y > -0.9;
+        if (on) {
+          const x = Math.round(((_v.x + 1) / 2) * W), y = Math.round(((1 - _v.y) / 2) * H);
+          if (el._x !== x || el._y !== y) {
+            el.style.transform = `translate3d(${x}px, ${y}px, 0)`; el._x = x; el._y = y;
+            el.toggleAttribute('data-flip', x > W * 0.66);
+          }
+        }
+      }
+      if (el._on !== on) { el.toggleAttribute('data-off', !on); el._on = on; }
+    }
+  };
+
+  // ── Picking with the pointer ──
+  const ray = new THREE.Raycaster();
+  ray.layers.set(mumbai.PICK);
+  const ndc = new THREE.Vector2();
+  const pick = (clientX, clientY) => {
+    if (world !== 'mumbai' || dir.id) return null;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(mumbai.pickers, false).filter((h) => h.object.userData.id !== 'satellite' || mumbai.anchors.satellite());
+    return hits[0]?.object.userData.id ?? null;
+  };
+  let hovered = null;
+  const hero = canvas.closest('.hero') ?? host;
+  const interactive = (t) => t.closest?.('a, button, input, textarea, .hs-story');
+  const onMove = (e) => {
+    if (e.pointerType === 'touch') return;
+    const id = interactive(e.target) ? null : pick(e.clientX, e.clientY);
+    if (id !== hovered) { hovered = id; hero.style.cursor = id ? 'pointer' : ''; onHover?.(id); }
+  };
+  const onClick = (e) => {
+    if (interactive(e.target)) return;
+    const id = pick(e.clientX, e.clientY);
+    if (id) onPick?.(id);
+  };
+  const onLeave = () => { if (hovered) { hovered = null; hero.style.cursor = ''; onHover?.(null); } };
+  hero.addEventListener('pointermove', onMove, { passive: true });
+  hero.addEventListener('click', onClick);
+  hero.addEventListener('pointerleave', onLeave);
+
+  // ── A frame ──
+  const _sunC = new THREE.Color(), _moonC = new THREE.Color('#9fb3d6'), THIN_AIR = new THREE.Color(0.72, 0.84, 1.08);
+  const lakePal = (alt) => {
+    // Thinner air at 5,000 m: a deeper sky and a cleaner horizon.
+    const p = palette(alt, 0.18, 0);
+    p.zenith.multiply(THIN_AIR);
+    p.horizon.lerp(p.zenith, 0.12);
+    p.fog = p.horizon.clone();
+    return p;
+  };
+  function tick(dt) {
+    time += dt;
+    // The sky moves slowly: recompute every few seconds.
+    if (lastAstro === 0 || time - lastAstro > 5) { sky0 = astro(dateNow(), MUMBAI); skyL = astro(lakeDate(), HIMALAYA); lastAstro = time || 1e-3; }
+    // Lightning, in a thunderstorm: a flicker every few seconds.
+    if (weather.storm && !reduced) {
+      nextFlash -= dt;
+      if (nextFlash < 0) { flash = 1; nextFlash = 5 + Math.random() * 12; }
+      flash = Math.max(0, flash - dt * (flash > 0.5 ? 5 : 2.2));
+    } else flash = 0;
+
+    const inLake = world === 'lake';
+    const a = inLake ? skyL : sky0;
+    const cloud = inLake ? 0.22 : weather.cloud, rain = inLake ? 0 : weather.rain;
+    const pal = inLake ? lakePal(a.sunAlt) : palette(a.sunAlt, cloud, rain);
+    const moonUp = clamp01(a.moonDir.y * 10);
+    const moonLight = a.moonFrac * moonUp * (1 - cloud * 0.85) * pal.night;
+    // One owner of the light: the sun until it has set, then the moon fading in.
+    const useSun = a.sunAlt > -3;
+    const lightDir = useSun ? a.sunDir : a.moonDir;
+    const lightColor = useSun ? _sunC.copy(pal.sun) : _moonC;
+    const lightI = useSun ? Math.max(0, pal.sunI) : moonLight * 0.22 * clamp01((-3 - a.sunAlt) / 5);
+    const lightsOn = clamp01((4 - a.sunAlt) / 6);
+    const env = {
+      pal, sunDir: a.sunDir, moonDir: a.moonDir, moonLight, lightDir, lightColor, lightI, lightsOn,
+      time, dt, cloud, rain, flash, camera, px: dpr, wind: weather.wind, waves: weather.waves,
+      fog: inLake ? 0.0011 : weather.fog, tide: inLake ? 0 : weather.tide,
+    };
+
+    if (move) {
+      move.t += dt;
+      const k = move.dur ? easeInOut(clamp01(move.t / move.dur)) : 1;
+      const { from, to } = move;
+      view.pos.lerpVectors(from.pos, to.pos, k);
+      view.target.lerpVectors(resolveTarget(from.target), resolveTarget(to.target), k);
+      view.fov = THREE.MathUtils.lerp(from.fov, to.fov, k);
+      view.sx = THREE.MathUtils.lerp(from.sx, to.sx, k);
+      view.sy = THREE.MathUtils.lerp(from.sy, to.sy, k);
+      if (k >= 1) move = null;
+    } else if (dir.id === 'satellite' && !inLake) {
+      const s = shotView('mumbai', 'satellite', dir.shot);
+      if (s?.target === 'satellite') view.target.copy(mumbai.satellite());
+    }
+    applyView(view);
+
+    sky.update({ sunDir: a.sunDir, moonDir: a.moonDir, pal, cloud, time, camera, flash, starScale: dpr * (inLake ? 1.25 : 1), moonFrac: a.moonFrac });
+    if (inLake) {
+      lake.update(env);
+      lClouds.update({ pal, sunDir: a.sunDir, cloud, wind: 6, camera, dt });
+      if (dir.id === 'lake') lake.story.update('lake', dir.shot, dir.t, dt);
+    } else {
+      mumbai.update(env);
+      mClouds.update({ pal, sunDir: a.sunDir, cloud, wind: weather.wind, camera, flash, dt });
+      if (dir.id && dir.id !== 'lake') mumbai.story.update(dir.id, dir.shot, dir.t, { camera, dt });
+    }
+    dir.t += dt;
+
+    if (veilA !== veilTo) {
+      veilA = veilA < veilTo ? Math.min(veilTo, veilA + dt * veilRate) : Math.max(veilTo, veilA - dt * veilRate);
+      if (veil) veil.style.opacity = veilA.toFixed(3);
+    }
+  }
+
+  // ── The loop: paused off screen and in hidden tabs; a still frame under reduced motion ──
+  let raf = 0, running = false, last = 0, onScreen = true, frames = 0, slow = 0, readyFired = false;
+  const minGap = tier === 'high' ? 0 : 1000 / 31;
+  const render = () => {
+    renderer.render(scene(), camera);
+    placeMarkers();
+    if (!readyFired) { readyFired = true; onReady?.(); }
+  };
+  const frame = (now) => {
+    raf = 0;
+    if (!running) return;
+    raf = requestAnimationFrame(frame);
+    const gap = now - last;
+    if (last && gap < minGap) return;
+    const dt = last ? Math.min(0.05, gap / 1000) : 1 / 60;
+    last = now;
+    tick(dt);
+    render();
+    // Too slow at this pixel density: step it down.
+    if (++frames > 20) {
+      slow = slow * 0.95 + (gap > 26 ? 0.05 : 0);
+      if (slow > 0.5 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); resize(); slow = 0; frames = 0; }
+    }
+    if (!shouldRun()) wake();
+  };
+  // Under reduced motion the view holds still, except while a story plays.
+  const shouldRun = () => onScreen && !document.hidden && (!reduced || !!dir.id || !!move || veilA !== veilTo || world === 'lake');
+  function wake() {
+    if (shouldRun()) {
+      if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); }
+    } else {
+      running = false; cancelAnimationFrame(raf); raf = 0;
+      if (onScreen) { tick(0); render(); }
+    }
+  }
+  const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake(); }, { threshold: 0 });
+  io.observe(canvas);
+  const onVis = () => wake();
+  document.addEventListener('visibilitychange', onVis);
+
+  function resize() {
+    W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight);
+    renderer.setSize(W, H, false);
+    sizeWorlds();
+    if (!dir.id && !move && world === 'mumbai') Object.assign(view, homeOf());
+    applyView(view);
+    if (!running) { tick(0); render(); }
+  }
+  const ro = new ResizeObserver(() => resize());
+  ro.observe(host);
+
+  // Compile every shader before the first frame, off the main thread where the browser can.
+  try { await renderer.compileAsync(mumbai.scene, camera); } catch { /* compiles on first use instead */ }
+  tick(1 / 60);
+  render();
+  wake();
+
+  return {
+    setWeather(data) { weather = weatherFrom(data, overrides.weather); if (!running) { tick(0); render(); } },
+    setMarkers(map) { markers = map; placeMarkers(); },
+    story,
+    tamper() { lake?.story.tamper(); },
+    destroy() {
+      running = false; cancelAnimationFrame(raf);
+      io.disconnect(); ro.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+      hero.removeEventListener('pointermove', onMove);
+      hero.removeEventListener('click', onClick);
+      hero.removeEventListener('pointerleave', onLeave);
+      hero.style.cursor = '';
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}

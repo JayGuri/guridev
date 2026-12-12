@@ -8,6 +8,7 @@ import './globals.css';
 import { PERSON, ABOUT, PUBLICATION } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 import { THEME_SCRIPT } from '@/lib/theme';
+import { SKY_SCRIPT } from '@/lib/mumbai';
 
 // Mona Sans is GitHub's variable typeface. The width axis is loaded too, because
 // the display type runs wide and the hero name stretches under the cursor.
@@ -93,6 +94,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${mona.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SKY_SCRIPT }} />
       </head>
       <body className={mona.className}>
         <script
