@@ -205,10 +205,11 @@ export default function DevStudio() {
       if (e?.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || !SCROLL_KEYS.has(e.key))) return;
       // A pointer on the live hero may be on its way to one of its stories, and
       // a build under the flight stalls it: wait for the pointer to rest, with
-      // no story open and no thing in the scene under it.
+      // no story open and no thing in the scene under it, long enough for the
+      // camera to come home from a story just closed (under 3 s, from the lake).
       if (/^(pointer|touch)/.test(e?.type) && e.target?.closest?.('.hero')) {
         clearTimeout(quiet);
-        quiet = setTimeout(() => { if (!document.querySelector('.hero[data-story], .hs-marker:hover')) setSceneReady(true); }, 1500);
+        quiet = setTimeout(() => { if (!document.querySelector('.hero[data-story], .hs-marker:hover')) setSceneReady(true); }, 3000);
         return;
       }
       setSceneReady(true);
