@@ -2888,8 +2888,21 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         }),
       });
     };
-    // After the first frame; the still covers the room meanwhile.
-    const modelsTimer = setTimeout(loadModels, 0);
+    // After mount; the still covers the room meanwhile. The env map goes on
+    // first, since it changes the metals' shaders, then every shader links off
+    // the main thread before the first frame: a first render links them all at
+    // once, seconds on some GPUs, and the hero above froze mid-flight behind it
+    // (the room builds on the first pointer move).
+    S.compiling = true;
+    const modelsTimer = setTimeout(() => {
+      loadModels();
+      if (S.disposed) return;
+      renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+        S.compiling = false;
+        if (S.disposed) return;
+        if (still) renderStill(); else start();
+      });
+    }, 0);
     const readyTimer = setTimeout(reveal, READY_CAP);
 
     const raycaster = new THREE.Raycaster();
@@ -3268,7 +3281,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     };
 
     const start = () => {
-      if (still || S.running || S.disposed || !S.inView || document.hidden) return;
+      if (still || S.running || S.disposed || S.compiling || !S.inView || document.hidden) return;
       S.running = true;
       S.last = performance.now();
       S.raf = requestAnimationFrame(tick);
@@ -3359,7 +3372,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const onVisibility = () => { if (document.hidden) stop(); else start(); };
     document.addEventListener('visibilitychange', onVisibility);
 
-    if (still) renderStill(); else start();
     onScreens?.(screenEls);
 
     return () => {

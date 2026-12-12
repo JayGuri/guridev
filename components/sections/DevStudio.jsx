@@ -199,16 +199,25 @@ export default function DevStudio() {
   const [sceneReady, setSceneReady] = useState(false);
   useEffect(() => {
     if (mode === 'flat' || sceneReady) return undefined;
+    let quiet = 0;
     const go = (e) => {
       if (e?.target?.closest?.('.con, .staggered-menu-wrapper')) return;
       if (e?.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || !SCROLL_KEYS.has(e.key))) return;
+      // A pointer on the live hero may be on its way to one of its stories, and
+      // a build under the flight stalls it: wait for the pointer to rest, with
+      // no story open and no thing in the scene under it.
+      if (/^(pointer|touch)/.test(e?.type) && e.target?.closest?.('.hero')) {
+        clearTimeout(quiet);
+        quiet = setTimeout(() => { if (!document.querySelector('.hero[data-story], .hs-marker:hover')) setSceneReady(true); }, 1500);
+        return;
+      }
       setSceneReady(true);
     };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin: '0px 0px -10% 0px' });
     if (sectionRef.current) io.observe(sectionRef.current);
     const intent = mode === 'pinned' ? ['pointermove', 'wheel', 'keydown', 'pointerdown', 'touchstart'] : [];
     intent.forEach((ev) => window.addEventListener(ev, go, { passive: true }));
-    return () => { io.disconnect(); intent.forEach((ev) => window.removeEventListener(ev, go)); };
+    return () => { clearTimeout(quiet); io.disconnect(); intent.forEach((ev) => window.removeEventListener(ev, go)); };
   }, [mode, sceneReady]);
 
   // The still matches the lamp: day or night in Mumbai.

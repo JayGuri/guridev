@@ -171,12 +171,25 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     dir.busy = true;
     // Fly at the mountain: the lens narrows on the summit and the cloud closes in.
     goTo({ pos: camera.position.clone(), target: mumbai.summit.clone(), fov: 5, sx: 0, sy: 0 }, 1.4);
-    setVeil(1, 1.2);
-    await wait(1.3);
+    // The peak swells first; then the cloud closes over it.
+    await wait(0.55);
+    setVeil(1, 0.8);
+    await wait(0.75);
+    // The cut must not show through: a busy main thread slows the cloud, so wait for it to close.
+    for (let i = 0; veilA < 1 && i < 40; i++) await wait(0.05);
     await loadLake();
-    await new Promise((r) => requestAnimationFrame(r));
-    world = 'lake';
+    // Behind the cloud: the sky moves over and every lake shader links off the main thread,
+    // so the cloud clears on a moving picture instead of a stalled one.
     lake.scene.add(sky.group);
+    try {
+      // Twice: for the screen, and for the water's mirror, whose target changes the variant.
+      const rt = renderer.getRenderTarget();
+      renderer.setRenderTarget(lake.water.mesh.getRenderTarget());
+      const mirror = renderer.compileAsync(lake.scene, camera);
+      renderer.setRenderTarget(rt);
+      await Promise.all([mirror, renderer.compileAsync(lake.scene, camera)]);
+    } catch { /* compiles on first use instead */ }
+    world = 'lake';
     lake.story.reset();
     const a = lake.ARRIVE;
     move = null;
