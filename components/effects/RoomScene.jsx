@@ -79,7 +79,8 @@ function drawMURedDevilToCanvas(ctx, targetCanvas, image, glowCtx, tubeCtx) {
   const sample = document.createElement('canvas');
   sample.width = fullW;
   sample.height = fullH;
-  const sampleCtx = sample.getContext('2d');
+  // Read back on the CPU: a GPU canvas stalls the page on getImageData.
+  const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
   sampleCtx.drawImage(image, 0, 0, fullW, fullH);
 
   const src = sampleCtx.getImageData(0, 0, fullW, fullH);
@@ -641,7 +642,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const muCanvas = document.createElement('canvas');
     muCanvas.width = 900;
     muCanvas.height = 1280;
-    const muCtx = muCanvas.getContext('2d');
+    const muCtx = muCanvas.getContext('2d', { willReadFrequently: true }); // keyed by reading its pixels
 
     const muGlowCanvas = document.createElement('canvas');
     muGlowCanvas.width = muCanvas.width;
