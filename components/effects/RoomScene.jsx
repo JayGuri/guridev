@@ -2843,12 +2843,17 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
             o.receiveShadow = true;
             if (o.material) { o.material.envMap = modelEnv; o.material.envMapIntensity = env; }
           });
-          group.children.forEach((ch) => { ch.visible = false; });
-          group.add(model);
-          after?.(model);
-          shadowsFor(0);
-          if (still) S.renderStill?.();
-          landed();
+          // Its shaders link off the main thread, lit as the room is, before it
+          // shows: linked on its first frame instead, the scroll stalled.
+          renderer.compileAsync(model, camera, scene).catch(() => {}).then(() => {
+            if (S.disposed) return;
+            group.children.forEach((ch) => { ch.visible = false; });
+            group.add(model);
+            after?.(model);
+            shadowsFor(0);
+            if (still) S.renderStill?.();
+            landed();
+          });
         }, undefined, landed);
       };
       place('/models/plant.glb', plant, { size: 0.42 });
