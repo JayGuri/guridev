@@ -2854,7 +2854,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       place('/models/plant.glb', plant, { size: 0.42 });
       // Monster Ultra White by prajwalk12 on Sketchfab (Standard licence), at 122.7 mm.
       // The great wall of Monster, in miniature: one can out front, five empties
-      // stacked behind it, three and two, as in the photo in Off the clock. The
+      // stacked behind it, three and two, as in the photo on its card. The
       // clones share the loaded geometry and textures.
       place('/models/monster.glb', S.canGroup, {
         size: 0.252,

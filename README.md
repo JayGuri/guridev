@@ -70,8 +70,8 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
 
 - `lib/content.js`: every fact on the site. Nothing is written into components.
 - `components/effects/RoomScene.jsx`: the desk, its objects and the camera.
-- `components/sections/`: the hero, the desk section, research, photography,
-  off the clock and contact.
+- `components/sections/`: the hero, the desk section, research, societies,
+  photography and contact.
 - `components/desk/screens/`: the three monitor screens. On phones and with
   reduced motion they render as a normal page instead of in 3D.
 - `app/work/[id]/`: the write-up pages and their share images (fonts for those

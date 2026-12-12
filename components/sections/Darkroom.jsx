@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useInView } from 'framer-motion';
 import Lightbox from '@/components/ui/Lightbox';
 import { PHOTOS, FEATURED, photoThumb } from '@/lib/photography';
-import { OFFCLOCK } from '@/lib/content';
+import { PHOTOGRAPHY } from '@/lib/content';
 import './sections.css';
 
 const InfiniteMenu = dynamic(() => import('@/components/ui/InfiniteMenu'), { ssr: false });
@@ -81,14 +81,12 @@ export default function Darkroom() {
   const onFront = useCallback((_, index) => setFront(index), []);
   const shown = PHOTOS[front] ?? PHOTOS[0];
 
-  const about = OFFCLOCK.items.find((i) => i.id === 'photo');
-
   return (
     <section id="photography" className="section photo" ref={sectionRef}>
       <div className="wrap">
         <header className="rs-head photo-head">
           <h2 className="h-section">Photography</h2>
-          <p className="lede">{about?.text}</p>
+          <p className="lede">{PHOTOGRAPHY.line}</p>
         </header>
       </div>
 

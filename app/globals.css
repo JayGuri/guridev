@@ -11,7 +11,7 @@
    part with its own color-scheme (the desk and the console stay dark, the
    header follows the band under it) is listed here to get the tokens again. */
 :root,
-.desk, .con, .keys, .oc-photo figcaption, .staggered-menu-header {
+.desk, .con, .keys, .staggered-menu-header {
   --bg-base: light-dark(#E6ECEE, #0F1418);
   --bg-surface: light-dark(#D9E1E4, #141A1F);
   --bg-elevated: light-dark(#CDD7DB, #1C242A);
