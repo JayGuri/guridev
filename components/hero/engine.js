@@ -187,7 +187,8 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
       renderer.setRenderTarget(lake.water.mesh.getRenderTarget());
       const mirror = renderer.compileAsync(lake.scene, camera);
       renderer.setRenderTarget(rt);
-      await Promise.all([mirror, renderer.compileAsync(lake.scene, camera)]);
+      // At most 4 s: a lost context never reports its programs ready, and the cloud must lift.
+      await Promise.race([Promise.all([mirror, renderer.compileAsync(lake.scene, camera)]), wait(4)]);
     } catch { /* compiles on first use instead */ }
     world = 'lake';
     lake.story.reset();

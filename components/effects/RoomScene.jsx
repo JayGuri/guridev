@@ -2846,7 +2846,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
           });
           // Its shaders link off the main thread, lit as the room is, before it
           // shows: linked on its first frame instead, the scroll stalled.
-          renderer.compileAsync(model, camera, scene).catch(() => {}).then(() => {
+          linked(renderer.compileAsync(model, camera, scene)).then(() => {
             if (S.disposed) return;
             group.children.forEach((ch) => { ch.visible = false; });
             group.add(model);
@@ -2900,10 +2900,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // once, seconds on some GPUs, and the hero above froze mid-flight behind it
     // (the room builds on the first pointer move).
     S.compiling = true;
+    // At most 4 s: a lost context never reports its programs ready.
+    const linked = (p) => Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
     const modelsTimer = setTimeout(() => {
       loadModels();
       if (S.disposed) return;
-      renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+      linked(renderer.compileAsync(scene, camera)).then(() => {
         S.compiling = false;
         if (S.disposed) return;
         if (still) renderStill(); else start();
