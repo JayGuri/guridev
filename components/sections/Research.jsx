@@ -133,12 +133,13 @@ function SignalFigure({ stat }) {
   );
 }
 
-// Figure 2: 39 literature problems as tally marks, with repair and without.
-function TallyFigure({ total = 39, without = 31, extra = [] }) {
+// Figure 2: 39 attempts at literature problems as tally marks: repair, a blind retry, one shot.
+const TALLY = [['With repair from the counterexample', 39], ['Retried without it', 36], ['One shot', 31]];
+function TallyFigure({ total = 39, extra = [] }) {
   return (
     <figure className="rs-fig">
-      <div className="rs-tally" role="img" aria-label={`${total} of ${total} certified with solver-guided repair, ${without} of ${total} without`}>
-        {[['With solver-guided repair', total, 0], ['Without', without, 1]].map(([name, n, r]) => (
+      <div className="rs-tally" role="img" aria-label={TALLY.map(([name, n]) => `${name}: ${n} of ${total} certified`).join('; ')}>
+        {TALLY.map(([name, n], r) => (
           <div key={name} className="rs-tally__row" data-row={r}>
             <span className="rs-tally__name">{name}</span>
             <span className="rs-tally__marks">
@@ -158,7 +159,7 @@ function TallyFigure({ total = 39, without = 31, extra = [] }) {
           ))}
         </dl>
       )}
-      <figcaption><b>Fig. 2</b> Literature problems certified incentive compatible and individually rational.</figcaption>
+      <figcaption><b>Fig. 2</b> Attempts at 13 literature problems, three each, certified incentive compatible and individually rational. Most of the gain from repair comes from trying again.</figcaption>
     </figure>
   );
 }
