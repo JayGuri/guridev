@@ -9,6 +9,8 @@ for (const scheme of ['dark', 'light']) {
     test.use({ colorScheme: scheme });
     for (const path of [...ROUTES, MISSING]) {
       test(`${path} has no axe violations`, async ({ page }) => {
+        // The home page draws its 3D hero on the CPU in headless runs, and axe alone takes ~8 s there.
+        if (path === '/') test.slow();
         await page.goto(path);
         await page.waitForLoadState('networkidle');
         // Judge the settled page, not a frame of an entrance: the hero's lower

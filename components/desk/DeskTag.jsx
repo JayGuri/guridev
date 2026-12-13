@@ -120,7 +120,7 @@ function Packets() {
   }, []);
   const tamper = () => {
     const bytes = hexRow();
-    const k = 12 + Math.floor(Math.random() * 35);
+    const k = Math.floor(Math.random() * 63); // header, reading or tag: the tag covers all of it
     setN((x) => x + 1);
     setRows((r) => [{ id: Date.now(), bytes, ok: false, flipped: k }, ...r].slice(0, 3));
   };
@@ -140,7 +140,7 @@ function Packets() {
         <span className="readout">#{String(n).padStart(4, '0')}</span>
         <button type="button" className="dt-ghost" onClick={tamper}>Flip a bit</button>
       </div>
-      <p className="dt-small">Random bytes in the packet’s shape: nonce, sealed readings, tag.</p>
+      <p className="dt-small">Random bytes in the packet’s shape: header, sealed reading, tag.</p>
     </div>
   );
 }
