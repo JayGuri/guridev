@@ -44,16 +44,19 @@ export default function WorkIndex() {
       <main id="main">
         <section className="cs-head wrap">
           <h1 className="cs-title display">Write-ups</h1>
-          <p className="cs-lede lede">Each project told at length: what I built, how it works and where it stands.</p>
+          <p className="cs-lede lede">Seven projects. For each, one number I stand by and what it has not shown yet.</p>
         </section>
 
         <ul className="cs-index wrap" role="list">
           {PROJECTS.map((p) => (
             <li key={p.id}>
-              <Link href={`/work/${p.id}`} className="cs-pager__link" style={{ '--c': p.hue }}>
-                <span>{p.kind}</span>
-                <ProjectTitle id={p.id}><b>{p.name}</b></ProjectTitle>
-                <span className="cs-index__line">{p.tagline}</span>
+              <Link href={`/work/${p.id}`} className="cs-verdict" style={{ '--c': p.hue }}>
+                <span className="cs-verdict__what">
+                  <ProjectTitle id={p.id}><b>{p.short ?? p.name}</b></ProjectTitle>
+                  <span>{p.tagline}</span>
+                </span>
+                <span className="cs-verdict__number"><b>{p.stats[0].value}</b> <span>{p.stats[0].label}</span></span>
+                <span className="cs-verdict__open"><b>Not shown yet</b> <span>{p.open}</span></span>
               </Link>
             </li>
           ))}

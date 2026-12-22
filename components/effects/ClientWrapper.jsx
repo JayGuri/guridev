@@ -5,7 +5,7 @@ import { track } from '@vercel/analytics';
 import SmoothScroll from '@/components/effects/SmoothScroll';
 import StaggeredMenu from '@/components/ui/StaggeredMenu';
 import { ConsoleButton } from '@/components/ui/Console';
-import Mark from '@/components/ui/Mark';
+import Cube from '@/components/ui/Cube';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import { NAV, SOCIALS, PERSON } from '@/lib/content';
 
@@ -67,9 +67,9 @@ export default function ClientWrapper({ children }) {
         items={MENU_ITEMS}
         socialItems={SOCIALS}
         email={PERSON.email}
-        colors={['var(--bg-elevated)', '#5CC8C4']}
+        colors={['var(--bg-elevated)', 'var(--accent)']}
         accentColor="var(--accent-text)"
-        wordmark={<><Mark /><SectionName /></>}
+        wordmark={<><Cube className="sm-cube" /><SectionName /></>}
         wordmarkLabel={`${PERSON.name}, back to the top`}
         headerExtra={<ConsoleButton />}
         panelExtra={<ThemeToggle className="sm-theme" />}

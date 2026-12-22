@@ -1,11 +1,26 @@
-// The site's mark: two contour lines around a summit, the same survey-map
-// drawing as the hero field and the buoy figure. app/icon.svg is this, on a tile.
-export default function Mark({ size = 22 }) {
+// The site's mark: the cube, solved, standing on a corner. app/icon.svg is the same drawing
+// (scripts/brand.mjs writes it, with the PNG icons and the share image).
+const S = 4.9, C = [16, 16.2];
+const at = (a, b, c) => `${(C[0] + (a - b) * 0.866 * S).toFixed(2)},${(C[1] + ((a + b) * 0.5 - c) * S).toFixed(2)}`;
+// Each face as (i, j) to a point: the top, the left and the right.
+const FACES = [
+  ['#F4F6F2', (i, j) => at(i - 3, j - 3, 0)],
+  ['#4FBF78', (i, j) => at(i - 3, 0, -j)],
+  ['#E8463A', (i, j) => at(0, i - 3, -j)],
+];
+const G = 0.09;
+export const MARK = [
+  { fill: '#0B0F12', points: [at(-3, -3, 0), at(0, -3, 0), at(0, -3, -3), at(0, 0, -3), at(-3, 0, -3), at(-3, 0, 0)].join(' ') },
+  ...FACES.flatMap(([fill, f]) => Array.from({ length: 9 }, (_, k) => {
+    const i = k % 3, j = Math.floor(k / 3);
+    return { fill, points: [f(i + G, j + G), f(i + 1 - G, j + G), f(i + 1 - G, j + 1 - G), f(i + G, j + 1 - G)].join(' ') };
+  })),
+];
+
+export default function Mark({ size = 28 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path d="M4.6 17.4C4.2 11 9.6 5.6 16.6 5.9 23.4 6.2 27.8 10.4 27.2 16.4 26.6 22.6 21.4 26.4 15.4 26 9.2 25.6 5 22.8 4.6 17.4Z" stroke="currentColor" strokeOpacity=".5" strokeWidth="2" />
-      <path d="M10.2 17C10 13.4 12.9 11 16.5 11.2 20.1 11.4 22.3 13.7 21.9 16.9 21.5 20 19.1 21.6 16 21.4 12.8 21.2 10.4 19.9 10.2 17Z" stroke="currentColor" strokeWidth="2" />
-      <circle cx="16.1" cy="16.3" r="2.3" fill="var(--accent, #5CC8C4)" />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      {MARK.map((p) => <polygon key={p.points} {...p} stroke={p.fill} strokeWidth={p.fill === '#0B0F12' ? 1 : 0} strokeLinejoin="round" />)}
     </svg>
   );
 }

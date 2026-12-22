@@ -1,8 +1,6 @@
 /* Contact: the address is the point, the form sits beside it in a small
    message window, and the links are a plain ruled list with their full text. */
 
-/* The desk lamp's turquoise, behind the message window. */
-.ct { --room-light: radial-gradient(42% 52% at 78% 42%, rgba(92, 200, 196, 0.065), transparent 72%); }
 .ct-grid {
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
@@ -18,17 +16,21 @@
   color: var(--text-secondary);
 }
 
-.ct-title {
-  margin-top: 20px;
-  font-family: var(--font-display);
-  font-weight: 780;
-  font-stretch: 120%;
-  font-size: clamp(2.6rem, 5.6vw, 5.25rem);
-  letter-spacing: -0.03em;
-  line-height: 0.98;
-  text-wrap: balance;
+.ct-status-line { margin-top: 24px; }
+
+/* The page's last word: the name of the thing, and the cube, solved. */
+.ct-top {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 32px clamp(32px, 5vw, 80px);
+  align-items: center;
+  margin-bottom: clamp(48px, 7vw, 104px);
 }
-.ct-intro .lede { margin-top: 22px; }
+.ct-title { font: 800 var(--step-4) / 0.82 var(--font-display); font-stretch: 78%; letter-spacing: -0.018em; }
+.ct-point { margin-top: 32px; max-width: 30ch; font: 700 clamp(1.5rem, 2.4vw, 2.25rem) / 1.12 var(--font-display); font-stretch: 90%; text-wrap: pretty; }
+.ct-cube { display: grid; justify-items: center; gap: 4px; }
+.ct-cube canvas { width: min(100%, 520px); aspect-ratio: 1; cursor: grab; touch-action: pan-y; }
+.ct-cube canvas:active { cursor: grabbing; }
 
 .ct-mail {
   display: flex;
@@ -43,7 +45,7 @@
 .ct-mail__address {
   font-family: var(--font-display);
   font-weight: 650;
-  font-stretch: 108%;
+  font-stretch: 84%;
   font-size: clamp(1.25rem, 2.3vw, 2rem);
   letter-spacing: -0.01em;
   color: var(--text-primary);
@@ -85,9 +87,7 @@
 .ct-window {
   padding: clamp(24px, 3vw, 40px);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--r-panel);
   background: var(--bg-surface);
-  box-shadow: var(--shadow);
 }
 
 .ct-form { display: grid; gap: 6px; }
@@ -153,6 +153,8 @@
 
 @media (max-width: 960px) {
   .ct-grid { grid-template-columns: 1fr; }
+  .ct-top { grid-template-columns: 1fr; }
+  .ct-cube canvas { width: min(84vw, 420px); }
 }
 @media (max-width: 560px) {
   .ct-field { grid-template-columns: 1fr; }
@@ -177,7 +179,7 @@
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s var(--ease-out);
 }
 .ct-chip:hover span { border-color: var(--text-primary); color: var(--text-primary); }
-.ct-chip input:checked + span { background: var(--accent); border-color: var(--accent); color: #062220; }
+.ct-chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .ct-chip input:focus-visible + span { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 .ct-chip:active span { transform: scale(0.97); }
 .ct-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

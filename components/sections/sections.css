@@ -26,7 +26,7 @@
   height: 100%;
   /* Read by HeroField.jsx as its two inks: the dots and the one turquoise level. */
   color: var(--text-primary);
-  fill: light-dark(#156460, #5CC8C4);
+  fill: light-dark(#6B4E00, #F6C744);
 }
 /* Warm light behind the name: lamp-lit, not neon. Plain gradients (no blur
    filter), and the one moving light only moves by transform. */
@@ -34,7 +34,7 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(52% 58% at 80% 16%, rgba(92, 200, 196, 0.13), transparent 70%),
+    radial-gradient(52% 58% at 80% 16%, rgba(246, 199, 68, 0.12), transparent 70%),
     radial-gradient(46% 50% at 4% 96%, rgba(120, 180, 220, 0.07), transparent 70%);
 }
 
@@ -61,23 +61,23 @@
 .hero-name {
   /* Masthead rule above, the name under it, sized off the column but never so
      tall that the question and the buttons leave the first screen. */
-  margin: auto 0 clamp(14px, 3vh, 36px) 0.0225em;
+  margin: auto 0 0.17em -0.02em;
   padding-top: 20px;
   font-family: var(--font-display);
-  font-weight: 640;
-  font-variation-settings: 'wght' 640, 'wdth' 96;
-  font-size: min(calc(100cqi / 3.75), 29svh);
-  line-height: 0.86;
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  font-variation-settings: 'wght' 800, 'wdth' 78;
+  font-size: min(calc(100cqi / 3.1), 35svh);
+  line-height: 0.8;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 .hero-letter-mask {
   display: inline-block;
   overflow: hidden;
   /* Padding keeps the y's descender and glyph overhang inside the mask; the
-     negative margins take it back out and tighten the tracking by 0.045em. */
+     negative margins take it back out. */
   padding: 0.04em 0.06em 0.2em;
-  margin: 0 -0.0825em -0.2em;
+  margin: 0 -0.062em -0.2em;
   vertical-align: top;
 }
 .hero-letter {
@@ -94,18 +94,13 @@
 }
 .hero-question {
   font-family: var(--font-display);
-  font-weight: 560;
-  font-stretch: 104%;
+  font-weight: 700;
+  font-stretch: 86%;
   font-size: clamp(1.9rem, min(4.1vw, 6.4svh), 4rem);
   line-height: 1.04;
   letter-spacing: -0.025em;
   max-width: 13em;
   text-wrap: balance;
-  /* The page's one gradient: the question warms into the accent. */
-  background: linear-gradient(100deg, var(--text-primary) 35%, light-dark(#2A8F8A, #8FE0DC) 75%, light-dark(#156460, #5CC8C4) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 .hero-open { display: flex; align-items: start; gap: 10px; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; color: var(--text-secondary); }
 /* A short phone keeps one line above the scene: what the visitor can offer. */
@@ -131,143 +126,10 @@
   to { opacity: 1; transform: none; }
 }
 @media (max-width: 960px) {
+  .hero-name { font-size: min(calc(100cqi / 2.62), 35svh); }
   .hero-lower { grid-template-columns: 1fr; align-items: start; gap: 24px; }
   .hero-actions { padding-bottom: 0; }
 }
-/* ─── Photography ────────────────────────────────────────────────────── */
-.photo {
-  padding-bottom: clamp(48px, 6vw, 88px);
-  overflow: hidden;
-  /* A darkroom's safelight, low behind the prints. */
-  --room-light: radial-gradient(56% 44% at 50% 92%, rgba(210, 52, 36, 0.085), transparent 72%);
-}
-/* Not the split header of the other sections: one column, the lede under the
-   title, then straight into the viewfinder. */
-.photo-head {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-  margin-bottom: clamp(8px, 2vw, 24px);
-}
-.photo-head .lede { max-width: 52ch; }
-.photo-stage {
-  position: relative;
-  height: clamp(480px, 74vh, 720px);
-  background: none;
-}
-/* The sphere's own captions sat beside the front tile, where the neighbouring
-   tiles pass. The caption lives under the stage instead (.photo-label). */
-.photo-stage .infinite-menu__title,
-.photo-stage .infinite-menu__description { display: none; }
-/* Viewfinder corner marks, inset to the content edges of the page. */
-.photo-vf {
-  position: absolute;
-  inset: 10px max(var(--gutter), calc((100% - var(--measure)) / 2));
-  pointer-events: none;
-  z-index: 1;
-}
-.photo-vf i {
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  border: 0 solid color-mix(in srgb, var(--text-primary) 55%, transparent);
-}
-.photo-vf i:nth-child(1) { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
-.photo-vf i:nth-child(2) { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
-.photo-vf i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
-.photo-vf i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
-
-.photo-label {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px 24px;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule);
-}
-.photo-label__exif {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px 22px;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
-}
-.photo-label__exif .photo-label__count { color: var(--accent-text); }
-@media (max-width: 640px) {
-  .photo-label { grid-template-columns: 1fr; }
-  .photo-label__exif { justify-content: flex-start; }
-}
-.photo-label__title {
-  font-family: var(--font-display);
-  font-weight: 760;
-  font-stretch: 115%;
-  font-size: var(--step-2);
-  letter-spacing: -0.015em;
-  line-height: 1.1;
-}
-.photo-label__meta { margin-top: 4px; font-size: 0.875rem; color: var(--text-secondary); }
-.photo-hint {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 32px;
-  margin-top: 12px;
-  font-size: 0.9375rem;
-  color: var(--text-tertiary);
-}
-
-.photo-strip {
-  display: flex;
-  gap: 14px;
-  margin-top: 20px;
-  padding: 4px var(--gutter) 14px;
-  list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--gutter);
-  scrollbar-width: none;
-}
-.photo-strip::-webkit-scrollbar { display: none; }
-.photo-strip li {
-  flex: 0 0 auto;
-  scroll-snap-align: start;
-}
-.photo-card {
-  display: block;
-  text-align: left;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.photo-card img {
-  display: block;
-  height: clamp(260px, 46vh, 420px);
-  width: auto;
-  max-width: 82vw;
-  object-fit: cover;
-  border-radius: 6px;
-  background-color: var(--bg-elevated);
-  background-size: cover;
-}
-.photo-card-title {
-  display: block;
-  margin-top: 10px;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1.0625rem;
-}
-.photo-card-place {
-  display: block;
-  font-size: 0.875rem;
-  color: var(--text-tertiary);
-}
-.photo-card:hover .photo-card-title { color: var(--accent-text); }
-
 /* Lightbox */
 .lb {
   position: fixed;

@@ -1,5 +1,5 @@
 /* A project page. One project's colour (--hue) carries the accents; the rest
-   is the site's dark ground and Mona Sans. The title is the one loud thing. */
+   is the site's dark ground. The title is the one loud thing. */
 
 .cs {
   --cs-hue: var(--hue, var(--accent));
@@ -114,7 +114,7 @@
 .cs-h {
   font-family: var(--font-display);
   font-weight: 700;
-  font-stretch: 110%;
+  font-stretch: 84%;
   font-size: var(--step-1);
   letter-spacing: -0.01em;
 }
@@ -218,35 +218,34 @@
 .cs-pager__link b { justify-self: start; }
 .cs-pager__link--next b { justify-self: end; }
 .cs-pager__link span { font-size: 0.875rem; color: var(--text-tertiary); }
-.cs-pager__link b { font-family: var(--font-display); font-weight: 720; font-stretch: 112%; font-size: var(--step-2); }
+.cs-pager__link b { font-family: var(--font-display); font-weight: 720; font-stretch: 84%; font-size: var(--step-2); }
 .cs-pager__link:hover { border-color: var(--c, var(--border-hover)); transform: translateY(-2px); }
 .cs-pager__link:active { transform: scale(0.99); }
 
-/* /work: the same cards, one per write-up. */
-.cs-index {
+/* /work: an index of verdicts. One row a project: what it is, the number
+   measured, and what that number leaves open. */
+.cs-index { list-style: none; padding-bottom: clamp(48px, 8vw, 120px); }
+.cs-verdict {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: 16px;
-  list-style: none;
-  padding-bottom: clamp(48px, 8vw, 120px);
+  grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 4fr);
+  gap: 20px clamp(24px, 4vw, 64px);
+  align-items: start;
+  /* The hover colour runs out to the gutters; the text stays on the measure. */
+  margin-inline: calc(var(--gutter, 24px) * -0.5);
+  padding: clamp(22px, 2.6vw, 38px) calc(var(--gutter, 24px) * 0.5);
+  border-top: 2px solid var(--text-primary);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-/* A count of 3n + 1 leaves one card alone in three columns: there the first two and the last
-   two run wide and the rest go three to a row (7: 2, 3, 2). */
-@media (min-width: 1200px) {
-  .cs-index:has(> li:last-child:nth-child(3n + 1)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .cs-index:has(> li:last-child:nth-child(3n + 1)) > li { grid-column: span 2; }
-  .cs-index:has(> li:last-child:nth-child(3n + 1)) > li:is(:nth-child(-n + 2), :nth-last-child(-n + 2)) { grid-column: span 3; }
-}
-.cs-index .cs-pager__link {
-  height: 100%;
-  align-content: start;
-  /* The project's colour at rest too: a rule along the top and a faint wash. */
-  background:
-    linear-gradient(var(--c), var(--c)) top / 100% 2px no-repeat,
-    color-mix(in srgb, var(--c) 5%, transparent);
-}
-.cs-index .cs-pager__link span:first-child { color: light-dark(color-mix(in oklab, var(--c) 50%, black), var(--c)); font-weight: 600; }
-.cs-pager__link .cs-index__line { font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
+.cs-verdict > span { display: grid; gap: 8px; }
+.cs-verdict span span { font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; transition: color 0.2s ease; }
+.cs-verdict__what b { font: 800 clamp(2.25rem, 4.6vw, 4.5rem) / 0.9 var(--font-display); font-stretch: 80%; letter-spacing: -0.01em; text-wrap: balance; }
+.cs-verdict__what > span { max-width: 42ch; }
+.cs-verdict__number b { font: 800 clamp(1.75rem, 2.7vw, 2.75rem) / 1 var(--font-display); font-stretch: 80%; }
+.cs-verdict__open b { font: 700 1.25rem / 1.2 var(--font-display); }
+.cs-verdict:is(:hover, :focus-visible) { background: var(--c); color: #16130A; }
+.cs-verdict:is(:hover, :focus-visible) span span { color: #16130A; }
 
 .cs-foot {
   display: flex;
@@ -273,6 +272,7 @@
   .cs-row { grid-template-columns: 1fr; }
   .cs-media { grid-template-columns: 1fr; }
   .cs-pager { grid-template-columns: 1fr; }
+  .cs-verdict { grid-template-columns: 1fr; }
   .cs-pager__link--next { text-align: left; }
   .cs-pager__link--next b { justify-self: start; }
 }
@@ -303,5 +303,4 @@
   .cs-title { animation: none; font-size: 3rem; }
   .cs-head { padding-block: 16px 24px; }
   .cs-row, .cs-shot, .cs-index li { break-inside: avoid; }
-  .cs-index .cs-pager__link span:first-child { color: var(--text-primary); }
 }

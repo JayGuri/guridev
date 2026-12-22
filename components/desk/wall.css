@@ -60,7 +60,7 @@ body.desk-wall .desk-intro {
 .wall-panel__head h3 {
   font-family: var(--font-display);
   font-weight: 760;
-  font-stretch: 115%;
+  font-stretch: 84%;
   font-size: 1.625rem;
   line-height: 1.1;
   letter-spacing: -0.015em;
@@ -131,7 +131,7 @@ body.desk-wall .desk-intro {
   cursor: pointer;
   transition: filter 0.2s ease, transform 0.2s ease;
 }
-.wall-panel[data-id='cube'] .wall-panel__nav button { color: #062220; }
+.wall-panel[data-id='cube'] .wall-panel__nav button { color: var(--on-accent); }
 .wall-panel__nav button:hover { filter: brightness(1.1); }
 .wall-panel__nav button:active { transform: scale(0.97); }
 .wall-panel__count { color: var(--text-tertiary); font-size: 0.875rem; }
@@ -142,7 +142,7 @@ body.desk-wall .desk-intro {
   padding-top: 20px;
   border-top: 1px solid var(--rule);
 }
-.wall-panel__project h4 { font-family: var(--font-display); font-weight: 760; font-stretch: 115%; font-size: 1.25rem; }
+.wall-panel__project h4 { font-family: var(--font-display); font-weight: 760; font-stretch: 84%; font-size: 1.25rem; }
 .wall-panel__project > p { color: var(--text-secondary); line-height: 1.5; }
 .wall-panel__project ul { list-style: none; display: grid; gap: 8px; }
 .wall-panel__project li {
@@ -174,7 +174,7 @@ body.desk-wall .desk-intro {
   border-radius: var(--r-ctl);
   border: 0;
   background: var(--accent);
-  color: #062220;
+  color: var(--on-accent);
   font: 600 0.9375rem var(--font-body);
   text-decoration: none;
   cursor: pointer;
@@ -244,7 +244,7 @@ body.desk-wall .desk-intro {
   font-family: var(--font-display);
   font-size: 1.625rem;
   font-weight: 750;
-  font-stretch: 110%;
+  font-stretch: 84%;
   letter-spacing: -0.02em;
   line-height: 1.05;
   color: var(--text-primary);

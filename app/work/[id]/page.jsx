@@ -165,12 +165,13 @@ export default async function WorkPage({ params }) {
             </ul>
           </div>
 
-          {p.note && (
-            <div className="cs-row">
-              <h2 className="cs-h">Where it stands</h2>
-              <p className="cs-note">{p.note}</p>
+          <div className="cs-row">
+            <h2 className="cs-h">Where it stands</h2>
+            <div>
+              {p.note && <p className="cs-note">{p.note}</p>}
+              <p className="not-shown"><b>Not shown yet</b> {p.open}</p>
             </div>
-          )}
+          </div>
 
           {PUBLICATION.project === p.id && (
             <div className="cs-row">

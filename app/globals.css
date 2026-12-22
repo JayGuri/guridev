@@ -2,42 +2,50 @@
 @config "../tailwind.config.mjs";
 
 /* ─── Tokens ─────────────────────────────────────────────────────────── */
-/* Slate ink, cool white, and one glacial-lake turquoise (the buoy's lakes).
-   Turquoise means "you can act on this" or "this is the measured number". United red
-   is content, used only on United things. Mona Sans and Geist Mono come from
-   next/font in app/layout.js. */
+/* The page is an unfolded cube: every room is one face, one flat colour with
+   hard cuts between them, and yellow (the city's taxis, and the cube's own) for
+   what you can act on or what was measured. Anek, Mona Sans and Geist Mono come
+   from next/font in app/layout.js. */
 /* Every colour is a light-dark() pair, so the light theme is one color-scheme
-   switch (html[data-theme], below). Light is a cool paper palette. Browsers settle light-dark() where the token is declared, so a
-   part with its own color-scheme (the desk and the console stay dark, the
-   header follows the band under it) is listed here to get the tokens again. */
+   switch (html[data-theme], below). Browsers settle light-dark() where the
+   token is declared, so a part with its own color-scheme (the desk and the
+   console stay dark, Contact is always light, the header follows the band
+   under it) is listed here to get the tokens again. */
 :root,
-.hero, .desk, .con, .keys, .staggered-menu-header {
-  --bg-base: light-dark(#E6ECEE, #0F1418);
-  --bg-surface: light-dark(#D9E1E4, #141A1F);
-  --bg-elevated: light-dark(#CDD7DB, #1C242A);
+.hero, .desk, .con, .keys, .contact, .staggered-menu-header {
+  --bg-base: light-dark(#ECEEEA, #101214);
+  --bg-surface: light-dark(#DFE2DD, #181B1E);
+  --bg-elevated: light-dark(#D2D6D0, #22262A);
 
-  --text-primary: light-dark(#0F1418, #E6ECEE);
-  --text-secondary: light-dark(rgba(15, 20, 24, 0.76), rgba(230, 236, 238, 0.74));
-  --text-tertiary: light-dark(rgba(15, 20, 24, 0.64), rgba(230, 236, 238, 0.56));
+  --text-primary: light-dark(#101214, #F1F3EF);
+  --text-secondary: light-dark(rgba(16, 18, 20, 0.8), rgba(241, 243, 239, 0.8));
+  --text-tertiary: light-dark(rgba(16, 18, 20, 0.7), rgba(241, 243, 239, 0.66));
 
-  --accent: #5CC8C4;                 /* fills, with dark text on them */
-  --accent-text: light-dark(#156460, #6FD3CF); /* small turquoise text on the base */
-  --accent-soft: rgba(92, 200, 196, 0.14);
+  --accent: #F6C744;                 /* fills, with --on-accent on them */
+  --on-accent: #1A1503;
+  --accent-text: light-dark(#6B4E00, #F6C744);
+  --accent-soft: rgba(246, 199, 68, 0.16);
   --united: #DA291C;
-  --danger: light-dark(#B3261E, #FF8A7A);
+  --danger: light-dark(#B3261E, #FF9A8C);
 
-  --border-subtle: light-dark(rgba(15, 20, 24, 0.1), rgba(230, 236, 238, 0.08));
-  --border-hover: light-dark(rgba(15, 20, 24, 0.24), rgba(230, 236, 238, 0.2));
-  --rule: light-dark(rgba(15, 20, 24, 0.14), rgba(230, 236, 238, 0.12));
-  --shadow: 0 24px 60px light-dark(rgba(15, 20, 24, 0.16), rgba(0, 0, 0, 0.45));
-  --focus-color: light-dark(#156460, #5CC8C4);
+  --border-subtle: light-dark(rgba(16, 18, 20, 0.12), rgba(241, 243, 239, 0.1));
+  --border-hover: light-dark(rgba(16, 18, 20, 0.36), rgba(241, 243, 239, 0.32));
+  --rule: light-dark(rgba(16, 18, 20, 0.2), rgba(241, 243, 239, 0.2));
+  --shadow: 0 24px 60px light-dark(rgba(16, 18, 20, 0.16), rgba(0, 0, 0, 0.45));
+  --focus-color: light-dark(#101214, #F6C744);
 }
+
+/* The faces. */
+.research { --bg-base: light-dark(#C9DCF7, #12306B); --bg-surface: light-dark(#B6CEF0, #0D2554); --bg-elevated: light-dark(#A3C0E8, #1B4088); }
+.people { --bg-base: light-dark(#F7CFC7, #7E1A16); --bg-surface: light-dark(#F0BBB1, #651210); --bg-elevated: light-dark(#E8A79B, #97261F); }
+.photo { --bg-base: light-dark(#C7E6D3, #0E4632); --bg-surface: light-dark(#B3DAC3, #0A3626); --bg-elevated: light-dark(#9ECDB2, #165A42); }
+.contact { color-scheme: light; color: var(--text-primary); --bg-base: #F6C744; --bg-surface: #FFD968; --bg-elevated: #E9B72F; --accent: #16130A; --on-accent: #FFDB6E; --accent-text: #16130A; }
 
 :root {
   --r-ctl: 6px;
   --r-panel: 12px;
 
-  --font-display: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
+  --font-display: var(--font-anek), 'Anek Latin', 'Arial Narrow', system-ui, sans-serif;
   --font-body: var(--font-mona), 'Mona Sans', system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), 'Geist Mono', ui-monospace, monospace;
 
@@ -46,8 +54,8 @@
   --step-0: 1rem;
   --step-1: clamp(1.0625rem, 0.4vw + 0.98rem, 1.25rem);
   --step-2: clamp(1.375rem, 1.1vw + 1.1rem, 1.875rem);
-  --step-3: clamp(1.875rem, 2.6vw + 1.2rem, 3.25rem);
-  --step-4: clamp(2.75rem, 5.2vw + 1.4rem, 6rem);
+  --step-3: clamp(2.375rem, 3.4vw + 1.4rem, 4.5rem);
+  --step-4: clamp(4rem, 10vw + 1rem, 11rem);
 
   /* Rhythm */
   --section-pad-y: clamp(72px, 9vw, 128px);
@@ -100,7 +108,7 @@ body::after {
 }
 
 ::selection {
-  background: rgba(92, 200, 196, 0.32);
+  background: rgba(246, 199, 68, 0.4);
   color: var(--text-primary);
 }
 
@@ -145,18 +153,6 @@ html.scroll-locked {
   padding: var(--section-pad-y) 0;
   background: var(--bg-base);
 }
-/* Each room has its own light, so the page is not one flat slab: a section
-   sets --room-light (plain gradients, nothing moving) and it sits under the
-   content. */
-.section::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--room-light, none);
-}
-
 .wrap {
   width: 100%;
   max-width: calc(var(--measure) + 2 * var(--gutter));
@@ -164,23 +160,23 @@ html.scroll-locked {
   padding: 0 var(--gutter);
 }
 
-/* Display type runs wide and heavy. It is for headings only: never sentences. */
+/* Display type runs heavy and narrow, like a painted sign. Headings only: never sentences. */
 .display {
   font-family: var(--font-display);
-  font-weight: 760;
-  font-stretch: 118%;
-  letter-spacing: -0.025em;
-  line-height: 0.98;
+  font-weight: 800;
+  font-stretch: 84%;
+  letter-spacing: -0.012em;
+  line-height: 0.92;
   text-wrap: balance;
 }
 
 .h-section {
   font-family: var(--font-display);
-  font-weight: 780;
-  font-stretch: 120%;
+  font-weight: 800;
+  font-stretch: 78%;
   font-size: var(--step-4);
-  letter-spacing: -0.03em;
-  line-height: 0.95;
+  letter-spacing: -0.018em;
+  line-height: 0.82;
 }
 
 .lede {
@@ -196,8 +192,9 @@ html.scroll-locked {
 .readout {
   font-family: var(--font-display);
   font-variant-numeric: lining-nums;
-  font-stretch: 105%;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-stretch: 92%;
+  letter-spacing: -0.005em;
 }
 
 .text-link {
@@ -232,9 +229,9 @@ html.scroll-locked {
 .btn:active { transform: scale(0.98); }
 .btn-primary {
   background: var(--accent);
-  color: #062220;
+  color: var(--on-accent);
 }
-.btn-primary:hover { background: #7DD8D4; }
+.btn-primary:hover { background: color-mix(in srgb, var(--accent) 84%, white); }
 .btn-ghost {
   border-color: var(--border-hover);
   color: var(--text-primary);
@@ -308,3 +305,16 @@ html.scroll-locked {
     animation-delay: 0s !important;
   }
 }
+
+/* What a claim does not cover, set beside it like a painted sign. */
+.not-shown {
+  max-width: 60ch;
+  margin-top: 24px;
+  padding: 14px 18px 16px;
+  background: #F6C744;
+  color: #16130A;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.not-shown b { display: block; margin-bottom: 2px; font: 800 1.5rem / 1.1 var(--font-display); font-stretch: 84%; }
