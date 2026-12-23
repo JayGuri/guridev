@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HERO_SCENE } from '@/lib/content';
+import { hasWebGL2 } from '@/lib/webgl';
 import { mumbaiNow } from './live';
 import HeroStill from './HeroStill';
 import './hero.css';
@@ -79,11 +80,11 @@ export default function MumbaiHero() {
     const data = mumbaiNow();
 
     const go = async () => {
-      const [{ createEngine }] = await Promise.all([import('./engine'), new Promise((r) => { idle(r); })]);
+      const [code] = hasWebGL2() ? await Promise.all([import('./engine'), new Promise((r) => { idle(r); })]) : [];
       if (cancelled) return;
       setReduced(mq.matches);
       setCanSpeak('speechSynthesis' in window);
-      engine = await createEngine({
+      engine = await code?.createEngine({
         canvas: canvasRef.current, veil: veilRef.current, tier, reduced: mq.matches, overrides,
         // The last cable goes up before the water starts to move.
         onReady: async () => {

@@ -2,23 +2,13 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PHOTOGRAPHY } from '@/lib/content';
+import { hasWebGL2 } from '@/lib/webgl';
 import './sections.css';
 
 const NO_SPHERE = '(max-width: 640px), (prefers-reduced-motion: reduce)';
 
 // 'sphere' needs WebGL2, a screen wider than a small phone and no reduced-motion
 // preference; everyone else gets the strip. 'pending' is the server render.
-let webgl2;
-function hasWebGL2() {
-  if (webgl2 === undefined) {
-    try {
-      webgl2 = Boolean(document.createElement('canvas').getContext('webgl2'));
-    } catch {
-      webgl2 = false;
-    }
-  }
-  return webgl2;
-}
 function subscribeMode(cb) {
   const mq = window.matchMedia(NO_SPHERE);
   mq.addEventListener('change', cb);
