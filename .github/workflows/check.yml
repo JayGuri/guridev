@@ -35,6 +35,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -48,6 +50,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -70,6 +74,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -88,10 +94,10 @@ jobs:
   looks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: write # to commit main's new screenshots
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -104,12 +110,14 @@ jobs:
         run: npx playwright test --project=visual
       - name: Take the new look as the reference
         if: github.ref == 'refs/heads/main'
-        run: |
-          npx playwright test --project=visual --update-snapshots=changed
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tests/__screenshots__/*-linux.png
-          git diff --cached --quiet || { git commit -m "Screenshots for the visual check, made in CI [skip ci]" && git pull --rebase && git push; }
+        run: npx playwright test --project=visual --update-snapshots=changed
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: screenshots
+          path: tests/__screenshots__/*-linux.png
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -118,3 +126,24 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 14
+
+  # The only job that may write to the repository, so it runs none of the
+  # project's code: no install, no build, only the pictures made above.
+  save-looks:
+    needs: looks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: screenshots
+          path: tests/__screenshots__
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/__screenshots__/*-linux.png
+          git diff --cached --quiet || { git commit -m "Screenshots for the visual check, made in CI [skip ci]" && git pull --rebase && git push; }
