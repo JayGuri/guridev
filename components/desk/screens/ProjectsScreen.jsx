@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { PROJECTS } from '@/lib/content';
 import { Frame, Rail, Panel, Figure, Stack, Rich, Gallery, clamp } from './shared';
 
-// Centre monitor: an editor. Explorer sidebar of the six projects, each with
+// Centre monitor: an editor. Explorer sidebar of the projects, each with
 // its own colour; the story and what I built on the left; photos (real ones
 // only, never a drawing standing in), the numbers and the stack on the right.
 export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, onSelect }) {
@@ -42,18 +42,19 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
             <p className="pj-tagline">{p.tagline}</p>
           </header>
           <p className="pj-body"><Rich text={p.body} /></p>
-          {p.points && (
-            <ul className="pj-points">
-              {p.points.map((x) => <li key={x}><Rich text={x} /></li>)}
-            </ul>
-          )}
-          {p.note && <p className="pj-note">{p.note}</p>}
+          {/* Up here, not last: a monitor doesn't scroll, and a long story would push them off it. */}
           <p className="pj-links">
             {p.links.map((l) => (
               <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
             ))}
             <Link href={`/work/${p.id}`}>Full write-up</Link>
           </p>
+          {p.points && (
+            <ul className="pj-points">
+              {p.points.map((x) => <li key={x}><Rich text={x} /></li>)}
+            </ul>
+          )}
+          {p.note && <p className="pj-note">{p.note}</p>}
         </div>
         <aside className="pj-aside" data-gallery={p.gallery || p.flow ? true : undefined}>
           {p.gallery && <Gallery items={p.gallery} />}

@@ -3,6 +3,7 @@ import {
   SiScikitlearn, SiPandas, SiNumpy, SiOpencv, SiHuggingface, SiReact, SiNextdotjs, SiThreedotjs,
   SiTailwindcss, SiNodedotjs, SiFastapi, SiStrapi, SiApachekafka, SiApacheflink, SiDocker,
   SiGithubactions, SiMongodb, SiPostgresql, SiRedis, SiEspressif, SiArduino, SiSympy,
+  SiMaplibre, SiCesium, SiWebgl, SiFlutter, SiSolidity, SiMediapipe,
 } from 'react-icons/si';
 import { TbDatabase, TbSql, TbSparkles, TbAntenna, TbGauge, TbTemperature, TbMapPin, TbMathFunction, TbLambda } from 'react-icons/tb';
 
@@ -29,6 +30,12 @@ const ICONS = {
   React: [SiReact, '#61DAFB'],
   'Next.js': [SiNextdotjs, '#FFFFFF'],
   'Three.js': [SiThreedotjs, '#FFFFFF'],
+  'WebGL 2': [SiWebgl, '#D9605A'],
+  MapLibre: [SiMaplibre, '#6FA3D8'],
+  CesiumJS: [SiCesium, '#6CADDF'],
+  MediaPipe: [SiMediapipe, '#3FB6C8'],
+  Flutter: [SiFlutter, '#4FC0F5'],
+  Solidity: [SiSolidity, '#B8BEC4'],
   'Tailwind CSS': [SiTailwindcss, '#38BDF8'],
   'Node.js': [SiNodedotjs, '#5FA04E'],
   FastAPI: [SiFastapi, '#1FBFAD'],

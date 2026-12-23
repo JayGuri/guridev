@@ -42,7 +42,8 @@ test('Ctrl + K opens the console, and a search opens a write-up', async ({ page 
   await input.fill('cubepalm');
   await input.press('Enter');
   await page.locator('.con-line--link', { hasText: 'CubePalm' }).first().click();
-  await expect(page).toHaveURL(/\/work\/cubepalm$/);
+  // A third of a second on a real GPU; several when parallel workers draw the hero in software.
+  await expect(page).toHaveURL(/\/work\/cubepalm$/, { timeout: 20_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'CubePalm' })).toBeVisible();
   expect(errors).toEqual([]);
 });

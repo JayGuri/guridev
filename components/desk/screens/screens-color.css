@@ -109,7 +109,8 @@
 .scr--monitor .pj-body { font-size: 18.5px; line-height: 1.55; }
 .scr--monitor .pj-points { gap: 9px; font-size: 17.5px; line-height: 1.5; }
 .scr--monitor .pj-note { font-size: 15.5px; }
-.scr--monitor .pj-links { margin-top: auto; padding-top: 6px; }
+.scr--monitor .pj-links { margin-block: 2px 4px; }
+.scr--monitor .pj-aside .scr-gal__frame { aspect-ratio: 16 / 10; }
 .scr--monitor .pj-aside {
   display: flex; flex-direction: column; gap: 22px; padding: 38px 40px 32px;
   border-left: 2px solid var(--line); background: rgba(255, 255, 255, 0.022);
