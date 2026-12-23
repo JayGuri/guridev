@@ -16,9 +16,10 @@ const STORIES = HERO_SCENE.stories;
 const BY_ID = Object.fromEntries(STORIES.map((s) => [s.id, s]));
 
 // Read aloud as written for the eye, the way a person would say it.
-const SAY = [[/°C/g, ' degrees'], [/AES-256-GCM/g, 'A E S 256'], [/LoRa/g, 'Lora'], [/ARFL/g, 'A R F L'], [/LSTM/g, 'L S T M'], [/HackX/g, 'Hack X'], [/63-byte/g, '63 byte']];
+const SAY = [[/°C/g, ' degrees'], [/AES-256-GCM/g, 'A E S 256'], [/LoRa/g, 'Lora'], [/ARFL/g, 'A R F L'], [/LSTM/g, 'L S T M'], [/HackX/g, 'Hack X'], [/ESP32-S3/g, 'E S P 32 S 3'], [/ hPa/g, ' hectopascal']];
 const spoken = (t) => SAY.reduce((s, [a, b]) => s.replace(a, b), t);
-const readMs = (t) => Math.max(4200, t.split(/\s+/).length * 290 + 1800);
+// Time to read the caption, and to look over the figures and labels with it.
+const readMs = (b) => Math.max(5200, b.say.split(/\s+/).length * 290 + 2200 + ((b.facts?.length ?? 0) + (b.labels?.length ?? 0)) * 900);
 
 function pickVoice() {
   const vs = window.speechSynthesis?.getVoices() ?? [];
@@ -35,8 +36,8 @@ export default function MumbaiHero() {
   const [held, setHeld] = useState(false);
   const [voice, setVoice] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
-  const [rejected, setRejected] = useState(504);
-  const [acted, setActed] = useState(false);
+  // What the receiver last refused, and how many flipped bits it has refused in all.
+  const [refused, setRefused] = useState({ count: 504, kind: null });
   const [reduced, setReduced] = useState(false);
 
   const story = open ? BY_ID[open] : null;
@@ -48,13 +49,20 @@ export default function MumbaiHero() {
     // Back to whatever opened it; a click on the scene itself goes back to that thing's marker.
     const el = document.activeElement;
     openerRef.current = el instanceof HTMLElement && el !== document.body ? el : markerEls.current[id] ?? null;
-    setOpen(id); setBeat(at); setActed(false);
+    setOpen(id); setBeat(at); setRefused((r) => ({ ...r, kind: null }));
   }, []);
   const close = useCallback(() => {
     window.speechSynthesis?.cancel();
     setOpen(null); setBeat(0);
     const back = openerRef.current;
-    if (back?.isConnected) requestAnimationFrame(() => back.focus({ preventScroll: true }));
+    // The marker is hidden until the camera is home: try until it takes the focus, unless something else has it.
+    let tries = 0;
+    const give = () => {
+      if (!back?.isConnected || document.activeElement !== document.body) return;
+      back.focus({ preventScroll: true });
+      if (document.activeElement !== back && ++tries < 60) setTimeout(give, 100);
+    };
+    requestAnimationFrame(give);
   }, []);
   useEffect(() => { handlers.current = { openStory }; }, [openStory]);
 
@@ -85,7 +93,7 @@ export default function MumbaiHero() {
         },
         onPick: (id) => handlers.current.openStory?.(id),
         onHover: (id) => !cancelled && setHover(id),
-        onRejected: (n) => !cancelled && setRejected(n),
+        onRejected: (r) => !cancelled && setRefused(r),
       });
       if (!engine) { rootRef.current?.setAttribute('data-still', ''); return; }
       if (cancelled) { engine.destroy(); return; }
@@ -123,15 +131,15 @@ export default function MumbaiHero() {
     const u = new SpeechSynthesisUtterance(spoken(b.say));
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-IN';
-    u.onend = () => { if (!held && !reduced && !b.action && !last) setBeat((i) => i + 1); };
+    u.onend = () => { if (!held && !reduced && !b.actions && !last) setBeat((i) => i + 1); };
     synth.speak(u);
     return () => { u.onend = null; synth.cancel(); };
   }, [open, beat, voice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Without the voice, each beat moves on after a reading pause, unless held
   // (pointer or focus on the panel), waiting on its action, or the last one.
-  const autoMs = b ? readMs(b.say) + (acted ? 2600 : 0) : 0;
-  const auto = !!open && !voice && !held && !reduced && !last && !(b?.action && !acted);
+  const autoMs = b ? readMs(b) : 0;
+  const auto = !!open && !voice && !held && !reduced && !last && !b?.actions;
   useEffect(() => {
     if (!auto) return undefined;
     const t = setTimeout(() => setBeat((i) => i + 1), autoMs);
@@ -152,7 +160,11 @@ export default function MumbaiHero() {
     if (e.key === 'ArrowRight') next();
     if (e.key === 'ArrowLeft') prev();
   };
-  const tamper = () => { setActed(true); engineRef.current?.tamper(); };
+  const tamper = (kind) => engineRef.current?.tamper(kind);
+
+  // This beat's labels, handed to the engine to keep beside what they name.
+  const notesRef = useRef(null);
+  useEffect(() => { engineRef.current?.setNotes([...notesRef.current?.children ?? []]); }, [open, beat, ready]);
 
   return (
     <div ref={rootRef} className="hs" data-ready={ready || undefined}>
@@ -179,6 +191,16 @@ export default function MumbaiHero() {
         ))}
       </div>
 
+      {b?.labels && (
+        <div className="hs-notes" ref={notesRef} key={`${open}-${beat}`} aria-hidden="true">
+          {b.labels.map((l, i) => (
+            <p key={l.at} className="hs-note" data-at={l.at} data-side={l.side} data-off="" style={{ '--n': i }}>
+              <span><b>{l.name}</b>{l.note && <em>{l.note}</em>}</span>
+            </p>
+          ))}
+        </div>
+      )}
+
       {story && b && (
         <section
           className="hs-story"
@@ -192,31 +214,44 @@ export default function MumbaiHero() {
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
         >
           <div className="hs-head">
-            <p className="hs-kicker">{story.kicker}</p>
+            <p className="hs-kicker"><b>{story.title}</b> <span>{story.kicker}</span></p>
             <button type="button" className="hs-close" onClick={close} aria-label="Close the story">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>
           </div>
-          <h2 id="hs-title" className="hs-title" ref={titleRef} tabIndex={-1}>{story.title}</h2>
+          <h2 id="hs-title" className="hs-title" ref={titleRef} tabIndex={-1}>{b.head}</h2>
 
           <p className="hs-say" key={`${open}-${beat}`} aria-live="polite">
             {b.say.split(' ').map((w, i) => <span key={i} style={{ '--i': i }}>{w} </span>)}
           </p>
 
-          {b.action && (
+          {b.facts && (
+            <dl className="hs-facts" key={`f-${open}-${beat}`}>
+              {b.facts.map(([value, what]) => <div key={what}><dt>{value}</dt><dd>{what}</dd></div>)}
+            </dl>
+          )}
+
+          {b.actions && (
             <div className="hs-action">
-              <button type="button" className="btn btn-primary hs-act" onClick={tamper}>{b.action.label}</button>
-              <p className="hs-count" aria-live="polite"><b>{rejected}</b> of {rejected} tampered packets thrown out</p>
+              {b.actions.map((x, i) => (
+                <button key={x.id} type="button" className={i ? 'hs-btn hs-act' : 'btn btn-primary hs-act'} onClick={() => tamper(x.id)}>{x.label}</button>
+              ))}
+              <p className="hs-count" aria-live="polite">
+                {refused.kind === 'replay'
+                  ? <><b>Refused.</b> Its counter is no newer than the last packet accepted.</>
+                  : <><b>{refused.count}</b> of {refused.count} flipped bits caught</>}
+              </p>
             </div>
           )}
 
           <ol className="hs-steps" aria-label="Parts of the story">
-            {beats.map((_, i) => (
+            {beats.map((x, i) => (
               <li key={i}>
                 <button
                   type="button"
                   onClick={() => setBeat(i)}
-                  aria-label={`Part ${i + 1} of ${beats.length}`}
+                  aria-label={`Part ${i + 1} of ${beats.length}: ${x.head}`}
+                  title={x.head}
                   aria-current={i === beat ? 'step' : undefined}
                   data-done={i < beat || undefined}
                 />

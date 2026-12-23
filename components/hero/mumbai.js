@@ -57,6 +57,8 @@ function lightPoints(count, { fogDensity }) {
   });
   const pts = new THREE.Points(g, m);
   pts.frustumCulled = false;
+  // Rewritten as the lights move: say so, or the driver keeps rebuilding a static copy.
+  Object.values(g.attributes).forEach((a) => a.setUsage(THREE.DynamicDrawUsage));
   return {
     points: pts, uniforms,
     set(i, p, c, s, b = 0) { pos.set([p.x, p.y, p.z], i * 3); col.set([c.r, c.g, c.b], i * 3); size[i] = s; blink[i] = b; },
@@ -314,6 +316,7 @@ function satelliteMaterial() {
   });
 }
 
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 // Building takes a few frames' worth of work, so it yields between parts and
 // the page stays responsive while the scene assembles.
 const idle = () => new Promise((r) => setTimeout(r, 0));
@@ -433,6 +436,8 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   // The near tower's 39 cables can each be lit by a story.
   const nearCables = cableList.map((c, i) => (c.tower === 0 ? i : -1)).filter((i) => i >= 0);
   const cableTint = new Array(cableList.length).fill(null);
+  // Midway along a cable each side of the mast, for the story's labels.
+  const midCable = (n) => { const c = cableList[nearCables[n]]; return c ? c.a.clone().lerp(c.b, 0.34) : null; };
 
   // ── Lights ──
   const lampStep = 1.7;
@@ -629,6 +634,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   const threadGeo = new THREE.BufferGeometry();
   threadGeo.setAttribute('position', new THREE.BufferAttribute(threadPos, 3));
   threadGeo.setAttribute('color', new THREE.BufferAttribute(threadCol, 3));
+  Object.values(threadGeo.attributes).forEach((a) => a.setUsage(THREE.DynamicDrawUsage));
   const threads = new THREE.LineSegments(threadGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   threads.frustumCulled = false;
   threads.layers.set(NOT_REFLECTED);
@@ -640,8 +646,36 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   // The radar: a translucent fan from the satellite to the sea.
   // It looks to one side and maps a strip of sea at a time, so: a thin fan
   // from the satellite to a line on the water, brightest where it lands.
+  // The two models' accuracy, as columns over the water: ten units is 100%.
+  const SCORES = [[-0.5, 0.103, '#ff7a68'], [6.5, 0.894, '#5CC8C4']];
+  const bars = SCORES.map(([dx, , color]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, 1.5).translate(0, 0.5, 0), new THREE.ShaderMaterial({
+      uniforms: { uC: { value: new THREE.Color(color) }, uA: { value: 0 }, uH: { value: 0 } },
+      vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      // Lit from inside, brightest at the level it has reached, with a line at every tenth.
+      fragmentShader: /* glsl */ `uniform vec3 uC; uniform float uA, uH; varying vec3 vP; varying vec3 vN;
+        void main() {
+          float y = vP.y * uH, face = 0.72 + 0.28 * abs(vN.z);
+          float tick = smoothstep(0.06, 0.02, abs(fract(y + 0.5) - 0.5));
+          float top = smoothstep(1.4, 0.0, uH - y);
+          gl_FragColor = vec4(uC * (0.42 + 0.5 * vP.y + 0.55 * top) * face + tick * 0.22, uA * (0.62 + 0.33 * top));
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false,
+    }));
+    // The rest of the way to 100%, in outline.
+    const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.5, 10, 1.5).translate(0, 5, 0)), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    m.userData.frame = frame;
+    frame.position.copy(fleetCentre).add(new THREE.Vector3(dx, 0, -9)).setY(0);
+    frame.visible = false;
+    scene.add(frame);
+    m.position.copy(fleetCentre).add(new THREE.Vector3(dx, 0, -9)).setY(0);
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
   const beamGeo = new THREE.BufferGeometry();
-  beamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+  beamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3).setUsage(THREE.DynamicDrawUsage));
   beamGeo.setAttribute('k', new THREE.BufferAttribute(new Float32Array([0, 1, 1]), 1));
   const beamU = { uOpacity: { value: 0 }, uColor: { value: new THREE.Color('#5CC8C4') } };
   const beam = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({
@@ -673,6 +707,8 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
     // both fans open out, rather than edge-on as from the rocks.
     bridge: {
       tower: { pos: quarter(30, 2.4), target: nearMid.clone().setY(6.6), fov: 40 },
+      propose: { pos: quarter(25, 6.5, 0.78), target: nearMid.clone().setY(8.6), fov: 46, then: { pos: quarter(22, 9, 0.66), over: 14 } },
+      caught: { pos: quarter(33, 3, 0.3), target: nearMid.clone().setY(6.6), fov: 44, then: { pos: quarter(29, 3.4, 0.44), over: 14 } },
       cables: { pos: quarter(38, 4.2, 0.5), target: nearMid.clone().setY(6.2), fov: 44 },
       repair: { pos: quarter(42, 4.6, 0.42), target: nearMid.clone().setY(6.0), fov: 44 },
       gate: { pos: quarter(42, 4.6, 0.42), target: nearMid.clone().setY(6.0), fov: 44 },
@@ -685,11 +721,13 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
       slow: { pos: above(1, 16, 28), target: above(-3, 2, 0), fov: 44 },
       // Behind the dishonest boat, looking up its thread to the ring.
       liar: { pos: liarBoat.clone().addScaledVector(liarDir, -14).setY(10), target: liarBoat.clone().lerp(orbPos, 0.5).setY(2.6), fov: 40 },
+      score: { pos: above(0, 9, 27), target: above(0, 4.4, -9), fov: 40, then: { pos: above(2.5, 10, 25), over: 14 } },
       end: { pos: above(0, 22, 36), target: fleetCentre.clone().setY(2), fov: 46 },
     },
     satellite: {
       sat: { pos: new THREE.Vector3(0, 1.2, 0), target: 'satellite', fov: 5.6 },
       sweep: { pos: new THREE.Vector3(0, 8, 6), target: polar(0, 120, 0), fov: 46 },
+      forecast: { pos: new THREE.Vector3(-4, 3, 6), target: polar(3, 120, 9), fov: 48, then: { pos: new THREE.Vector3(3, 3.6, 2), over: 14 } },
       roads: { pos: new THREE.Vector3(-6, 14, 10), target: polar(-6, 180, 0), fov: 42 },
       // Wide again: the satellite overhead, the city and its open roads below.
       end: { pos: new THREE.Vector3(0, 2.2, 2), target: bearingDir(FACING + 6, 9, new THREE.Vector3()).multiplyScalar(300).add(new THREE.Vector3(0, 2.2, 2)), fov: 36 },
@@ -697,7 +735,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   };
 
   // ── Per frame ──
-  const state = { satF: 0.25, satHold: false, satPos: new THREE.Vector3(), satT: 0.25 * SAT_PASS, satDist: SAT_DIST };
+  const state = { satF: 0.25, satHold: false, satPos: new THREE.Vector3(), satT: 0.25 * SAT_PASS, satDist: SAT_DIST, rain: 0, rainTo: 0 };
   const _p = new THREE.Vector3(), _c = new THREE.Color(), _z = new THREE.Color(), _far = new THREE.Color(), _n = new THREE.Color('#f3ecdc').multiplyScalar(1.15);
   const tintCables = (lightsOn, pal) => {
     // Lit by the sun by day (bright against the sky), by their own lamps at night.
@@ -711,6 +749,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
       cableColors.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6);
     });
     const attr = cableGeo.attributes.instanceColorStart;
+    attr.data.setUsage(THREE.DynamicDrawUsage);
     attr.data.array.set(cableColors);
     attr.data.needsUpdate = true;
   };
@@ -805,10 +844,11 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
     satGlint.uniforms.uPx.value = px;
 
     rainU.uTime.value = time;
-    rainU.uAmount.value = rainAmt;
+    state.rain = THREE.MathUtils.lerp(state.rain, state.rainTo, Math.min(1, dt * 1.2));
+    rainU.uAmount.value = Math.max(rainAmt, state.rain);
     rainU.uWind.value = THREE.MathUtils.clamp((wind ?? 10) / 60, 0.05, 0.4);
     rainU.uColor.value.copy(pal.horizon).multiplyScalar(1.6).addScalar(0.08 + flash);
-    rain.visible = rainAmt > 0.01;
+    rain.visible = rainU.uAmount.value > 0.01;
     rain.position.copy(camera.position).setY(0);
 
     orb.uniforms.uTime.value = time;
@@ -822,6 +862,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   const BLUE = new THREE.Color('#7FB8F0'), TEAL = new THREE.Color('#5CC8C4');
   const gateSet = new Set([2, 5, 9, 13, 17, 22, 26, 31, 36].map((k) => nearCables[k]));
   const unrepaired = new Set([3, 7, 11, 16, 20, 25, 29, 34].map((k) => nearCables[k]));
+  const falseFour = new Set([10, 15, 28, 35].map((k) => nearCables[k]));
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _k = new THREE.Color();
   const story = {
     reset() {
@@ -834,12 +875,21 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
       route.uniforms.uOn.value = 0;
       water.uniforms.uScan.value = 0;
       state.satHold = false;
+      state.rainTo = 0;
+      bars.forEach((m) => { m.visible = m.userData.frame.visible = false; m.material.uniforms.uA.value = 0; });
     },
     /** Act out one beat: story id, beat name, seconds into it. */
     update(id, shot, t, env) {
       if (id === 'bridge') {
         cableTint.fill(null);
-        if (shot === 'tower') {
+        if (shot === 'propose') {
+          // Nothing proven yet: a slow breath of white over the whole fan.
+          _k.copy(SCAN).multiplyScalar(0.32 + 0.16 * Math.sin(t * 1.6));
+          nearCables.forEach((ci) => { cableTint[ci] = _k; });
+        } else if (shot === 'caught') {
+          // Four passed that should not have: they show red, then are put right.
+          nearCables.forEach((ci) => { cableTint[ci] = falseFour.has(ci) && t > 1.2 && t < 6 ? RED : GREEN; });
+        } else if (shot === 'tower') {
           // An inspector's light runs up the fan, one cable at a time.
           cableTint[nearCables[Math.floor(t * 6) % nearCables.length]] = SCAN;
         } else if (shot === 'cables') {
@@ -854,6 +904,16 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
           nearCables.forEach((ci) => { cableTint[ci] = GREEN; });
         }
       } else if (id === 'boats') {
+        // The scores stand up over the water, after the fleet has had its say.
+        bars.forEach((m, i) => {
+          const on = shot === 'score';
+          const u = m.material.uniforms, frame = m.userData.frame;
+          u.uA.value = THREE.MathUtils.lerp(u.uA.value, on ? 1 : 0, Math.min(1, env.dt * 4));
+          frame.material.opacity = u.uA.value * 0.4;
+          m.visible = frame.visible = u.uA.value > 0.01;
+          m.scale.y = Math.max(0.02, SCORES[i][1] * 10 * (on ? easeOut(clamp01((t - 1.2) / 2.4)) : 1));
+          u.uH.value = m.scale.y;
+        });
         orb.uniforms.uOn.value = Math.min(1, t * 1.5 + 0.2);
         orb.set(0, orbPos, _k.copy(BLUE).multiplyScalar(1.4), 16 + Math.sin(t * 2.4) * 3);
         orb.commit();
@@ -890,6 +950,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
         shield.lookAt(env.camera.position);
       } else if (id === 'satellite') {
         state.satHold = true;
+        state.rainTo = shot === 'forecast' ? 0.85 : 0;
         // Park it over the middle of the view for the story.
         // For the last word it comes in close over the bridge, the hero of the shot.
         const close = shot === 'end';
@@ -949,8 +1010,20 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
     satellite: () => (state.satF <= 1 ? state.satPos : null),
   };
 
+  // What the stories' labels point at (content.js, beats' `labels`).
+  const boatTop = (i) => () => _a.copy(boats[i].m.position).setY(1.5);
+  const midL = midCable(16), midR = midCable(35);
+  const points = {
+    top: () => nearTop, cableL: () => midL, cableR: () => midR,
+    model: () => orbPos, boat: boatTop(0), liar: boatTop(1), slow: boatTop(boats.length - 1),
+    barOff: () => _a.copy(bars[0].position).setY(bars[0].scale.y), barOn: () => _a.copy(bars[1].position).setY(bars[1].scale.y),
+    antenna: () => _a.set(4, -2.6, 0.9).applyMatrix4(sat.matrixWorld),
+    swath: () => _a.set(Math.max(-60, water.uniforms.uScanPos.value + 14), 0, -110),
+    route: () => routeP[Math.floor(ROUTE_N * 0.42)],
+  };
+
   return {
-    scene, water, update, story, shots, anchors, summit, pickers, PICK, loose,
+    scene, water, update, story, shots, anchors, points, summit, pickers, PICK, loose,
     satellite: () => state.satPos,
     /** CSS size and pixel ratio: the mirror renders in device pixels, line widths are in CSS pixels. */
     resize(w, h, dpr) { water.resize(w * dpr, h * dpr); cableMat.resolution.set(w, h); cableMirrorMat.resolution.set(w, h); },

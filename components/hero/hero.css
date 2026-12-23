@@ -216,7 +216,9 @@
 @keyframes hs-in { from { opacity: 0; transform: translateY(14px); } }
 
 .hs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.hs-kicker { font-size: 0.875rem; font-weight: 600; color: var(--hue); }
+.hs-kicker { font-size: 0.875rem; line-height: 1.35; color: rgba(238, 243, 244, 0.68); }
+.hs-kicker b { font-weight: 600; color: var(--hue); }
+.hs-kicker span::before { content: ''; display: inline-block; width: 1px; height: 0.8em; margin: 0 8px 0 4px; background: rgba(255, 255, 255, 0.25); vertical-align: -0.05em; }
 .hs-close {
   flex: none;
   display: grid;
@@ -255,9 +257,82 @@
 .hs-say span { animation: hs-word 0.5s var(--ease-out) both; animation-delay: calc(var(--i) * 42ms); }
 @keyframes hs-word { from { opacity: 0; filter: blur(5px); } }
 
+/* The figures behind the caption, in a row under a hairline. */
+.hs-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 12px 20px;
+  margin: 14px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.hs-facts > div { animation: hs-fact 0.5s var(--ease-out) both 0.7s; }
+.hs-facts > div:nth-child(2) { animation-delay: 0.85s; }
+.hs-facts > div:nth-child(3) { animation-delay: 1s; }
+@keyframes hs-fact { from { opacity: 0; transform: translateY(8px); } }
+.hs-facts dt { font-family: var(--font-display); font-weight: 620; font-size: 1.3rem; line-height: 1.15; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.hs-facts dd { margin: 3px 0 0; font-size: 0.875rem; line-height: 1.35; color: rgba(238, 243, 244, 0.7); }
+
+/* Labels in the scene: a ring on the thing, a hairline, its name. */
+.hs-notes { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.hs-note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 17rem;
+  height: 0;
+  color: #f4f8f9;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  will-change: transform;
+}
+.hs-note[data-left] { flex-direction: row-reverse; text-align: right; }
+.hs-note::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 -4.5px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgba(3, 5, 9, 0.35);
+}
+.hs-note::after {
+  content: '';
+  order: 0;
+  flex: none;
+  width: 34px;
+  height: 1px;
+  margin: 0 5px;
+  background: rgba(255, 255, 255, 0.75);
+  transform-origin: 0 50%;
+}
+.hs-note[data-left]::after { transform-origin: 100% 50%; }
+.hs-note > span {
+  order: 1;
+  padding: 6px 10px 7px;
+  border-radius: 8px;
+  background: rgba(6, 9, 13, 0.58);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.hs-note b { display: block; font-weight: 620; }
+.hs-note em { display: block; font-style: normal; font-size: 0.875rem; color: rgba(244, 248, 249, 0.76); }
+/* In once the camera has all but arrived, one after another. */
+.hs-note::before, .hs-note::after, .hs-note > span { animation: hs-note 0.45s var(--ease-out) both; animation-delay: calc(1.5s + var(--n) * 0.16s); }
+.hs-note::after { animation-name: hs-line; }
+@keyframes hs-note { from { opacity: 0; } }
+@keyframes hs-line { from { scale: 0 1; } }
+.hs-note[data-off] { visibility: hidden; }
+
 .hs-action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
 .hs-act { min-height: 44px; }
 .hs-count { font-size: 0.9375rem; color: rgba(238, 243, 244, 0.76); font-variant-numeric: tabular-nums; }
+.hs-count { flex-basis: 100%; }
 .hs-count b { color: #ff9b8c; font-weight: 700; }
 
 /* Parts of the story: the current one fills while it waits to move on. */
@@ -319,9 +394,17 @@
   .hs-story { bottom: 12px; padding: 16px 16px 12px; max-height: 62%; }
   .hs-say { min-height: 0; font-size: 1.02rem; }
   .hs-more { margin-left: 0; }
+  .hs-kicker span { display: none; }
+  .hs-facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px 14px; margin-top: 10px; padding-top: 10px; }
+  .hs-facts dt { font-size: 1.05rem; }
+  .hs-facts dd { font-size: 0.8125rem; }
+  .hs-note { font-size: 0.8125rem; }
+  .hs-note::after { width: 14px; }
+  .hs-note > span { padding: 4px 7px 5px; }
+  .hs-note em { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hs-dot::after, .hs-pic i { animation: none; }
-  .hs-say span { animation: none; }
+  .hs-say span, .hs-facts > div, .hs-note::before, .hs-note::after, .hs-note > span { animation: none; }
   .hs-story { animation: none; }
 }

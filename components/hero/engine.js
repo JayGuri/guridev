@@ -144,12 +144,13 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   let flash = 0, nextFlash = 4, time = 0;
 
   // ── Camera moves ──
-  let move = null; // { from, to, t, dur }
+  let move = null; // { from, to, t, dur }; to.then: where it drifts on to
   const goTo = (to, dur = 1.9) => {
     if (!to) return;
     const from = { pos: camera.position.clone(), target: lookTarget.clone(), fov: view.fov, sx: view.sx, sy: view.sy };
-    move = { from, to, t: 0, dur: reduced ? 0 : dur };
+    move = { from, to, t: 0, dur: reduced ? 0 : dur, ease: easeInOut };
   };
+  const drift = (t) => t * t * (3 - 2 * t);
   const resolveTarget = (t) => (t === 'satellite' ? mumbai.satellite() : t);
   const shotView = (w, id, shot) => {
     const s0 = (w === 'lake' ? lake.shots : mumbai.shots)[id]?.[shot];
@@ -158,7 +159,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     // A shot may aim elsewhere on a narrow screen, where less fits side by side.
     const s = narrow && s0.narrow ? { ...s0, ...s0.narrow } : s0;
     // Leave the story panel its corner: the subject sits right of centre on wide screens, high on narrow ones.
-    return { pos: s.pos.clone(), target: s.target, fov: narrow ? Math.min(70, s.fov * 1.45) : s.fov, sx: narrow ? 0 : 0.2, sy: narrow ? 0.3 : 0.06 };
+    return { pos: s.pos.clone(), target: s.target, fov: narrow ? Math.min(70, s.fov * 1.45) : s.fov, sx: narrow ? 0 : 0.2, sy: narrow ? 0.3 : 0.06, then: s.then };
   };
 
   // ── Story director ──
@@ -166,6 +167,20 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   let veilA = 0, veilTo = 0, veilRate = 2;
   const setVeil = (to, secs) => { veilTo = to; veilRate = reduced ? 20 : 1 / Math.max(0.05, secs); };
   const wait = (s) => new Promise((r) => setTimeout(r, reduced ? 60 : s * 1000));
+
+  // The first frames of a world put away for a while can stall as the GPU takes it back up.
+  // Hold the cloud until three in a row have come on time, a second and a half at most.
+  const settled = () => new Promise((done) => {
+    const t = performance.now();
+    let prev = t, calm = -2;
+    const f = (now) => {
+      calm = now - prev < 40 || calm < 0 ? calm + 1 : 0;
+      prev = now;
+      if (calm >= 3 || now - t > 1500 || document.hidden) done(); else requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+    setTimeout(done, 1800);
+  });
 
   async function toLake(shot) {
     dir.busy = true;
@@ -178,6 +193,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     // The cut must not show through: a busy main thread slows the cloud, so wait for it to close.
     for (let i = 0; veilA < 1 && i < 40; i++) await wait(0.05);
     await loadLake();
+    lake.story.prepare(shot);
     // Behind the cloud: the sky moves over and every lake shader links off the main thread,
     // so the cloud clears on a moving picture instead of a stalled one.
     lake.scene.add(sky.group);
@@ -196,6 +212,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     move = null;
     Object.assign(view, { pos: a.pos.clone(), target: a.target.clone(), fov: a.fov, sx: 0, sy: 0 });
     applyView(view);
+    await settled();
     setVeil(0, 1.1);
     goTo(shotView('lake', 'lake', shot), 2.8);
     dir.busy = false;
@@ -204,12 +221,14 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     dir.busy = true;
     setVeil(1, 0.6);
     goTo({ pos: camera.position.clone().add(new THREE.Vector3(0, 30, 40)), target: lookTarget.clone(), fov: view.fov + 6, sx: 0, sy: 0 }, 0.7);
-    await wait(0.65);
+    await wait(0.6);
+    for (let i = 0; veilA < 1 && i < 40; i++) await wait(0.05);
     world = 'mumbai';
     mumbai.scene.add(sky.group);
     move = null;
     Object.assign(view, { pos: new THREE.Vector3(0, 1, 0), target: mumbai.summit.clone(), fov: 6, sx: 0, sy: 0 });
     applyView(view);
+    await settled();
     setVeil(0, 0.9);
     goTo(homeOf(), 2);
     dir.busy = false;
@@ -228,7 +247,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
       mumbai.story.reset();
     } else if (id === 'lake') {
       if (world !== 'lake') await toLake(shot);
-      else goTo(shotView('lake', id, shot));
+      else { lake.story.prepare(shot); goTo(shotView('lake', id, shot)); }
     } else {
       if (world === 'lake') await toMumbai();
       goTo(shotView('mumbai', id, shot));
@@ -255,6 +274,27 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
         }
       }
       if (el._on !== on) { el.toggleAttribute('data-off', !on); el._on = on; }
+    }
+  };
+
+  // ── Labels ──: each names a point in the world and keeps beside it.
+  let notes = [];
+  const placeNotes = () => {
+    if (!notes.length) return;
+    const at = (world === 'lake' ? lake.points : mumbai.points);
+    for (const el of notes) {
+      const p = dir.busy ? null : at[el.dataset.at]?.();
+      const on = !!p && (_v.copy(p).project(camera), _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05);
+      if (el._on !== on) { el.toggleAttribute('data-off', !on); el._on = on; }
+      if (!on) continue;
+      if (!el._w) { el._w = el.offsetWidth; el._left = el.dataset.side === 'left'; }
+      let x = ((_v.x + 1) / 2) * W, left = el._left;
+      const y = ((1 - _v.y) / 2) * H;
+      // Never off the screen: a label with no room on its side takes the other.
+      if (left && x - el._w < 8) left = false; else if (!left && x + el._w > W - 8) left = true;
+      el.toggleAttribute('data-left', left);
+      x = left ? x - el._w : x;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
     }
   };
 
@@ -324,19 +364,23 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     const env = {
       pal, sunDir: a.sunDir, moonDir: a.moonDir, moonLight, lightDir, lightColor, lightI, lightsOn,
       time, dt, cloud, rain, flash, camera, px: dpr, wind: weather.wind, waves: weather.waves,
-      fog: inLake ? 0.0011 : weather.fog, tide: inLake ? 0 : weather.tide,
+      fog: inLake ? lake.story.fog : weather.fog, tide: inLake ? 0 : weather.tide,
     };
 
     if (move) {
       move.t += dt;
-      const k = move.dur ? easeInOut(clamp01(move.t / move.dur)) : 1;
+      const k = move.dur ? move.ease(clamp01(move.t / move.dur)) : 1;
       const { from, to } = move;
       view.pos.lerpVectors(from.pos, to.pos, k);
       view.target.lerpVectors(resolveTarget(from.target), resolveTarget(to.target), k);
       view.fov = THREE.MathUtils.lerp(from.fov, to.fov, k);
       view.sx = THREE.MathUtils.lerp(from.sx, to.sx, k);
       view.sy = THREE.MathUtils.lerp(from.sy, to.sy, k);
-      if (k >= 1) move = null;
+      if (k >= 1) {
+        // Arrived: drift on, slowly, so a long caption never sits over a still.
+        const d = reduced ? null : to.then;
+        move = d ? { from: to, to: { ...to, pos: d.pos, target: d.target ?? to.target, then: null }, t: 0, dur: d.over, ease: drift } : null;
+      }
     } else if (dir.id === 'satellite' && !inLake) {
       const s = shotView('mumbai', 'satellite', dir.shot);
       if (s?.target === 'satellite') view.target.copy(mumbai.satellite());
@@ -367,6 +411,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   const render = () => {
     renderer.render(scene(), camera);
     placeMarkers();
+    placeNotes();
     if (!readyFired) { readyFired = true; onReady?.(); }
   };
   const frame = (now) => {
@@ -433,7 +478,9 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     setWeather(data) { weather = weatherFrom(data, overrides.weather); if (!running) { tick(0); render(); } },
     setMarkers(map) { markers = map; placeMarkers(); },
     story,
-    tamper() { lake?.story.tamper(); },
+    tamper(kind) { lake?.story.tamper(kind); },
+    /** The labels of the beat on screen: elements naming a point of the world in data-at. */
+    setNotes(els) { notes = els; notes.forEach((el) => { el._w = 0; }); if (!running) render(); },
     destroy() {
       running = false; cancelAnimationFrame(raf);
       io.disconnect(); ro.disconnect();

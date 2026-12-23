@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fbm, ridged, clamp01, smooth, glowTexture, rng } from './kit';
 import { createWater } from './sea';
+import { colored, createInside, createPacket, createGhost, createRelay, createPipeline } from './buoy-kit';
 
 export const BUOY = new THREE.Vector3(6, 0, -20);
 const DAM_Z = 62;
@@ -26,8 +27,8 @@ function ground(x, z) {
   // The valley climbs toward its head, and a wall of peaks closes it.
   h += Math.max(0, -z - 150) * 0.1;
   h += smooth(clamp01((-z - 760) / 240)) * 165 * (0.5 + r);
-  // The valley floor falls away below the dam.
-  if (z > DAM_Z) h -= (z - DAM_Z) * 0.22;
+  // The valley floor falls away below the dam, steeply at first, then with the river.
+  if (z > DAM_Z) h -= (Math.min(z, 400) - DAM_Z) * 0.22 + Math.max(0, z - 400) * 0.05;
   // The lake's basin: a bowl, deepest in the middle, its sides rising on out
   // of the water until they meet the valley floor (no cliff at the shore).
   const lx = x / 62, lz = (z + 30) / 92;
@@ -44,6 +45,35 @@ function glacierAt(x, z) {
   const across = clamp01(1 - Math.abs(x + Math.sin(z * 0.01) * 10) / w);
   const along = smooth(clamp01((-z - 116) / 5));
   return { mask: smooth(Math.min(1, across * 2.2)) * along, surface: 5.5 + (-z - 120) * 0.105 + smooth(across) * 4 };
+}
+
+// Below the dam the valley winds for 25 km (2,500 units, to scale) to the camp at Tangu.
+const VALLEY_END = 2560;
+const bend = (z) => { const d = Math.max(0, z - 380); return Math.sin(d * 0.0024) * 150 + Math.sin(d * 0.0061) * 46; };
+const downValley = (x, z) => ground(x - bend(z), z);
+
+/** The valley down to Tangu, and the river in it. Built for the relay beat only. */
+function lowerValley(low) {
+  const nx = low ? 90 : 150, nz = low ? 200 : 340, z0 = 392, z1 = 3150;
+  const g = new THREE.PlaneGeometry(2, z1 - z0, nx, nz).rotateX(-Math.PI / 2).translate(0, 0, (z0 + z1) / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getX(i), z = p.getZ(i), x = bend(z) + (0.45 * t + 0.55 * t * Math.abs(t)) * 760;
+    p.setXYZ(i, x, downValley(x, z), z);
+  }
+  g.computeVertexNormals();
+  g.setAttribute('mask', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
+  g.deleteAttribute('uv');
+  const river = new THREE.PlaneGeometry(1, z1 - 80, 1, 400).rotateX(-Math.PI / 2).translate(0, 0, (80 + z1) / 2);
+  const rp = river.attributes.position;
+  for (let i = 0; i < rp.count; i++) {
+    const z = rp.getZ(i), c = bend(z) + 22 * Math.exp(-(z - 80) / 160) + fbm(z * 0.012, 3.7, 3) * 14, w = 1.6 + clamp01(z / 2500) * 5;
+    let y = -1e9;
+    for (const o of [-w, 0, w]) y = Math.max(y, downValley(c + o, z));
+    rp.setXYZ(i, c + rp.getX(i) * 2 * w, y + 0.25, z);
+  }
+  river.computeVertexNormals();
+  return { g, river };
 }
 
 function terrain(res) {
@@ -113,26 +143,21 @@ function terrainMaterial() {
   return m;
 }
 
-const colored = (g, hex) => {
-  const n = g.index ? g.toNonIndexed() : g;
-  if (n.attributes.uv) n.deleteAttribute('uv');
-  const c = new THREE.Color(hex), a = new Float32Array(n.attributes.position.count * 3);
-  for (let i = 0; i < a.length; i += 3) a.set([c.r, c.g, c.b], i);
-  n.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return n;
-};
-
-/** The buoy, twice life so it reads: an orange float, a mast, a whip antenna, a solar panel. */
+/** The buoy, twice life so it reads: an orange float, and the cap that lifts off it, with a mast, a whip antenna and a solar panel. */
 function buoyGeometry() {
-  return mergeGeometries([
+  const float = mergeGeometries([
     colored(new THREE.CylinderGeometry(0.13, 0.11, 0.09, 28).translate(0, 0.01, 0), '#ff6a1f'),
     colored(new THREE.CylinderGeometry(0.135, 0.135, 0.018, 28).translate(0, 0.05, 0), '#f5f1e6'),
+    colored(new THREE.CylinderGeometry(0.052, 0.052, 0.004, 24).translate(0, 0.061, 0), '#23282c'),
+  ]);
+  const cap = mergeGeometries([
     colored(new THREE.CylinderGeometry(0.04, 0.05, 0.07, 16).translate(0, 0.09, 0), '#e8e4da'),
     colored(new THREE.CylinderGeometry(0.008, 0.008, 0.26, 8).translate(0, 0.25, 0), '#3d4248'),
     colored(new THREE.CylinderGeometry(0.003, 0.004, 0.2, 6).translate(0.02, 0.47, 0), '#1c1f22'),
     colored(new THREE.BoxGeometry(0.13, 0.006, 0.09).rotateX(-0.5).translate(0, 0.14, 0.05), '#1d2c4c'),
     colored(new THREE.BoxGeometry(0.05, 0.035, 0.035).translate(0, 0.33, 0), '#d8d4cc'),
   ]);
+  return { float, cap };
 }
 
 /** The receiver on the moraine: a mast, a yagi aimed at the buoy, a panel and a box. */
@@ -156,7 +181,8 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   const hemi = new THREE.HemisphereLight(0xffffff, 0x2a2622, 0.5);
   scene.add(key, key.target, hemi);
 
-  scene.add(new THREE.Mesh(terrain(low ? 170 : 300), terrainMaterial()));
+  const landMat = terrainMaterial();
+  scene.add(new THREE.Mesh(terrain(low ? 170 : 300), landMat));
 
   // Boulders: the moraine is made of them, and the shores are strewn with more.
   {
@@ -200,10 +226,12 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   const buoy = new THREE.Group();
   buoy.position.copy(BUOY);
   const kitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.1 });
-  buoy.add(new THREE.Mesh(buoyGeometry(), kitMat));
+  const hull = buoyGeometry(), cap = new THREE.Mesh(hull.cap, kitMat);
+  const inside = createInside(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }), cap);
+  buoy.add(new THREE.Mesh(hull.float, kitMat), cap, inside.group);
   buoy.add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 2.5, 6).translate(0, -1.27, 0), new THREE.MeshStandardMaterial({ color: '#d9dde0', roughness: 0.6 })));
   const probeMat = new THREE.MeshStandardMaterial({ color: '#e7ecef', roughness: 0.35, metalness: 0.4, emissive: new THREE.Color('#5CC8C4'), emissiveIntensity: 0 });
-  const probes = [-0.55, -1.15, -1.75, -2.35].map((y) => {
+  const probes = [-0.65, -1.45, -2.25].map((y) => {
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.07, 4, 10), probeMat);
     m.position.y = y;
     buoy.add(m);
@@ -317,6 +345,7 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
     out.y += Math.sin(k * Math.PI) * 13;
     return out;
   };
+  const replayArc = (k, out) => { out.lerpVectors(thief, rxAntenna, k); out.y += Math.sin(k * Math.PI) * 5; return out; };
   // The link itself, drawn faintly while the story is about it.
   const path = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(Array.from({ length: 64 }, (_, i) => arc(i / 63, new THREE.Vector3()))),
@@ -325,10 +354,36 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   path.computeLineDistances();
   scene.add(path);
 
-  const FLIGHT = 1.8;
-  const st = { clock: 0, next: 2, flying: -1, tampered: false, armed: false, flipAt: 0.42, rejected: 504, verdict: 0, verdictT: 9 };
-  const CYAN = new THREE.Color('#9fe8e4'), RED = new THREE.Color('#ff5a4a'), GREEN = new THREE.Color('#8FD6A4');
-  const send = () => { st.flying = 0; st.tampered = st.armed; st.armed = false; };
+  // As the firmware times it: 2.5 s on the air at spreading factor 12, a third
+  // of a second for the receiver to turn round, 1.7 s for its 30-byte answer.
+  const FLIGHT = 2.5, TURN = 0.3, ANSWER = 1.7;
+  const ACK = 9;
+  const ack = Array.from({ length: ACK }, () => { const s = glow('#8FD6A4'); s.visible = false; scene.add(s); return s; });
+  // Where a packet recorded off the air is played back from: a rock on the shore.
+  const thief = new THREE.Vector3(-34, 4.5, 18);
+  const st = { ackT: -1, thanks: 9, replay: false, clock: 0, next: 2, flying: -1, tampered: false, armed: false, flipAt: 0.42, rejected: 504, verdict: 0, verdictT: 9 };
+  const AMBER = new THREE.Color('#ffb04a'), CYAN = new THREE.Color('#9fe8e4'), RED = new THREE.Color('#ff5a4a'), GREEN = new THREE.Color('#8FD6A4');
+  const send = () => { st.flying = 0; st.tampered = st.armed === 'flip'; st.replay = st.armed === 'replay'; st.armed = false; };
+  const bytes = createPacket(txAntenna, send);
+  bytes.centre.copy(BUOY).add(new THREE.Vector3(0, 0.98, 0));
+  const ghost = createGhost(BUOY.clone());
+  scene.add(bytes.mesh, ghost.group);
+  // Seen up from the dam: the pipeline stands over the receiver, square to the eye.
+  const PIPE_EYE = new THREE.Vector3(-23.5, 8.2, 78);
+  const pipeBase = rxAntenna.clone();
+  const pipe = createPipeline(pipeBase, new THREE.Vector3(pipeBase.z - PIPE_EYE.z, 0, PIPE_EYE.x - pipeBase.x).normalize().negate());
+  scene.add(pipe.group);
+  // The valley and its relay are only built when the story gets there.
+  let relay = null;
+  const lower = new THREE.Group();
+  scene.add(lower);
+  const buildLower = () => {
+    if (relay) return;
+    const { g, river } = lowerValley(low);
+    lower.add(new THREE.Mesh(g, landMat), new THREE.Mesh(river, new THREE.MeshStandardMaterial({ color: '#5fb3b4', roughness: 0.35, metalness: 0.1 })));
+    relay = createRelay({ ground: downValley, bend, start: rxAntenna, zEnd: VALLEY_END });
+    scene.add(relay.group);
+  };
 
   function update(env) {
     const { pal, sunDir, lightDir, lightColor, lightI, time, dt, camera, fog, flash = 0 } = env;
@@ -368,28 +423,39 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
     // Every 15 seconds, a packet. The LED flashes as it goes.
     st.clock += dt;
     if (st.flying < 0 && st.clock >= st.next) { send(); st.next = st.clock + 15; }
-    led.material.opacity = st.flying >= 0 && st.flying < 0.25 ? 1 : 0.2 + 0.1 * Math.sin(time * 2);
+    st.thanks += dt;
+    led.material.opacity = (st.flying >= 0 && st.flying < 0.25) || st.thanks < 0.6 ? 1 : 0.2 + 0.1 * Math.sin(time * 2);
+    led.material.color.copy(st.thanks < 0.6 ? GREEN : AMBER);
     if (st.flying >= 0) {
       st.flying += dt;
       const k = clamp01(st.flying / FLIGHT);
-      const bad = st.tampered && k > st.flipAt;
+      const bad = st.replay || (st.tampered && k > st.flipAt);
+      const via = st.replay ? replayArc : arc;
       packet.forEach((s, i) => {
         const kk = clamp01(k - i * 0.012);
         s.visible = kk > 0 && k < 1;
-        arc(kk, s.position);
+        via(kk, s.position);
         const flick = st.tampered && Math.abs(k - st.flipAt) < 0.05 ? (Math.sin(time * 90) > 0 ? 1 : 0.2) : 1;
         s.material.color.copy(bad ? RED : CYAN).multiplyScalar(flick);
         s.material.opacity = (1 - i / TRAIL) * 0.9;
       });
       if (k >= 1) {
         st.flying = -1;
-        st.verdict = st.tampered ? -1 : 1;
+        st.verdict = st.tampered || st.replay ? -1 : 1;
         st.verdictT = 0;
-        if (st.tampered) { st.rejected++; onRejected?.(st.rejected); }
+        if (st.tampered) st.rejected++;
+        // Only a packet that passed is answered; a bad one gets silence.
+        if (st.verdict > 0) st.ackT = -TURN; else onRejected?.({ count: st.rejected, kind: st.tampered ? 'flip' : 'replay' });
         packet.forEach((s) => { s.visible = false; });
       }
     }
-    // The receiver's answer: a green ring, or a red one and a refusal.
+    if (st.ackT > -1) {
+      st.ackT += dt;
+      const k = st.ackT / ANSWER;
+      ack.forEach((s, i) => { const kk = k - i * 0.014; s.visible = kk > 0 && k < 1; if (s.visible) { arc(1 - kk, s.position); s.material.opacity = 1 - i / ACK; } });
+      if (k >= 1) { st.ackT = -1; st.thanks = 0; }
+    }
+    // The receiver's verdict: a green ring, or a red one and a refusal.
     st.verdictT += dt;
     const vr = clamp01(st.verdictT / 1.1);
     ring.material.opacity = st.verdict ? (1 - vr) * 0.9 : 0;
@@ -405,47 +471,91 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
     led.scale.setScalar(near(led.position, 0.08, 40));
     rxLed.scale.setScalar(near(rxLed.position, 0.12, 30));
     packet.forEach((s, i) => s.scale.setScalar((i === 0 ? 0.5 : 0.34 * (1 - i / TRAIL)) * THREE.MathUtils.clamp(camera.position.distanceTo(s.position) / 14, 0.4, 8)));
+    ack.forEach((s, i) => s.scale.setScalar(0.42 * (1 - i / ACK) * THREE.MathUtils.clamp(camera.position.distanceTo(s.position) / 14, 0.4, 8)));
+    st.time = time; st.camera = camera;
   }
 
+  const off = (x, y, z) => BUOY.clone().add(new THREE.Vector3(x, y, z));
   const shots = {
     lake: {
-      valley: { pos: new THREE.Vector3(-24, 30, 125), target: new THREE.Vector3(0, 14, -300), fov: 48 },
+      // `then` is where a shot drifts on to once it has arrived, over so many seconds.
+      valley: { pos: new THREE.Vector3(-24, 30, 125), target: new THREE.Vector3(0, 14, -300), fov: 48, then: { pos: new THREE.Vector3(-12, 26, 112), over: 16 } },
       // Low on the water and looking up the valley, a little wide: the buoy
       // stands against the peaks and the sky, not a wall of rock.
-      buoy: { pos: BUOY.clone().add(new THREE.Vector3(0.35, 0.15, 1.3)), target: BUOY.clone().add(new THREE.Vector3(0, 0.3, 0)), fov: 46 },
-      probes: { pos: BUOY.clone().add(new THREE.Vector3(2.1, 0.55, 2.3)), target: BUOY.clone().add(new THREE.Vector3(0, -1.35, 0)), fov: 46 },
+      buoy: { pos: off(0.35, 0.15, 1.3), target: off(0, 0.3, 0), fov: 46, then: { pos: off(0.6, 0.2, 1.16), over: 14 } },
+      inside: { pos: off(0.3, 0.62, 1.16), target: off(0, 0.41, 0), fov: 42, then: { pos: off(-0.1, 0.64, 1.18), over: 16 }, narrow: { pos: off(0.35, 0.62, 1.4) } },
+      probes: { pos: off(2.1, 0.55, 2.3), target: off(0, -1.35, 0), fov: 46 },
+      barometer: { pos: off(0.75, 1.5, 2.7), target: off(0.12, 0.38, 0), fov: 40, then: { pos: off(0.2, 1.42, 2.8), over: 14 }, narrow: { pos: off(0.75, 1.6, 3.4) } },
+      packet: { pos: off(0.45, 0.72, 1.5), target: off(0, 0.86, 0), fov: 42, narrow: { pos: off(0.45, 0.72, 2.1) } },
       // Low on the water just behind the buoy, looking at the dam: the arc
       // rises from it against the sky and comes down on the receiver.
       link: { pos: new THREE.Vector3(10.5, 1.1, -26), target: new THREE.Vector3(-8, 7, 22), fov: 44, narrow: { target: new THREE.Vector3(-15, 6, 20) } },
       // Behind the receiver on the dam, looking up the lake: packets arc in from the buoy.
       tamper: { pos: new THREE.Vector3(-38, 13, 70), target: new THREE.Vector3(0, 5, 20), fov: 44 },
+      // Over the dam and down the valley, to scale: 25 km to Tangu.
+      relay: { pos: new THREE.Vector3(-40, 190, -60), target: new THREE.Vector3(60, -110, 1100), fov: 46, then: { pos: new THREE.Vector3(20, 210, 420), target: new THREE.Vector3(60, -170, 1700), over: 13 } },
+      pipeline: { pos: PIPE_EYE, target: pipeBase.clone().add(new THREE.Vector3(0, 2.5, 0)), fov: 46 },
       end: { pos: new THREE.Vector3(16, 46, 175), target: new THREE.Vector3(0, 18, -320), fov: 46 },
     },
   };
   // Where the camera comes down from, through the cloud.
   const ARRIVE = { pos: new THREE.Vector3(0, 150, 330), target: new THREE.Vector3(0, 30, -200), fov: 54 };
 
+  // What the story's labels point at (content.js, beats' `labels`), as the moment has it.
+  const _n = new THREE.Vector3();
+  const on = (obj, x = 0, y = 0, z = 0) => () => obj.localToWorld(_n.set(x, y, z));
+  const fixed = (x, y, z) => { const p = new THREE.Vector3(x, y, z); return () => p; };
+  const points = {
+    glacier: fixed(0, 12, -190), lake: fixed(-26, 0.2, -30), dam: fixed(9, 8.6, DAM_Z),
+    antenna: on(cap, 0.02, 0.56, 0), float: on(buoy, 0.13, 0, 0),
+    ...Object.fromEntries(Object.entries({ xiao: 0.05, radio: 0.05, baro: 0.036, gps: 0.06 }).map(([n, x]) => [n, on(inside.parts[n], x, 0, 0)])),
+    probe1: on(probes[0]), probe2: on(probes[1]), probe3: on(probes[2]),
+    ghost: () => _n.copy(ghost.staff.position).setY(ghost.sheet.position.y + 0.01), water: () => _n.copy(BUOY).add(ghost.staff.position).sub(BUOY).setY(0),
+    header: () => bytes.groupAt(0, 0.27, _n), sealed: () => bytes.groupAt(1, -0.27, _n), tag: () => bytes.groupAt(2, 0.27, _n),
+    buoy: () => txAntenna, receiver: () => rxAntenna, thief: () => thief,
+    ...Object.fromEntries(Object.keys(pipe.at).map((n) => [`pipe-${n}`, () => pipe.at[n]])),
+    'relay-start': () => rxAntenna, 'relay-mid': () => relay?.pts[3] ?? null, 'relay-end': () => relay?.pts.at(-1) ?? null,
+  };
+
   const story = {
-    reset() { wu.uOpacity.value = 1; wu.uClear.value = 0; path.material.opacity = 0; probeMat.emissiveIntensity = 0; probeGlow.forEach((s) => { s.material.opacity = 0; }); },
+    fog: 0.0011,
+    reset() {
+      wu.uOpacity.value = 1; wu.uClear.value = 0; path.material.opacity = 0; probeMat.emissiveIntensity = 0;
+      probeGlow.forEach((s) => { s.material.opacity = 0; });
+      inside.reset(); bytes.reset(); ghost.reset(); pipe.reset(); relay?.reset(); story.fog = 0.0011;
+    },
+    /** Ahead of a shot: what it needs built. */
+    prepare(shot) { if (shot === 'pipeline' || shot === 'relay') buildLower(); },
     update(id, shot, t, dt = 1 / 60) {
       // Under the surface for the probes: the water clears, each probe reads in turn.
       const under = shot === 'probes';
       const k = 1 - Math.exp(-dt * 3.5); // the same pace at any frame rate
       wu.uOpacity.value = THREE.MathUtils.lerp(wu.uOpacity.value, under ? 0.42 : 1, k);
       wu.uClear.value = THREE.MathUtils.lerp(wu.uClear.value, under ? 1 : 0, k);
-      path.material.opacity = THREE.MathUtils.lerp(path.material.opacity, shot === 'link' || shot === 'tamper' ? 0.9 : 0, k);
+      const radio = shot === 'link' || shot === 'tamper';
+      path.material.opacity = THREE.MathUtils.lerp(path.material.opacity, radio ? 0.9 : 0, k);
       probeGlow.forEach((s, i) => { s.material.opacity = under ? clamp01(Math.sin(t * 2.2 - i * 0.6) * 2) * 0.9 : 0; });
       probeMat.emissiveIntensity = under ? 0.6 : 0;
-      // In the link beats the first packet goes a second in, not up to 15 later.
-      if ((shot === 'link' || shot === 'tamper') && t < 0.05 && st.flying < 0) st.next = Math.min(st.next, st.clock + 1);
+      // Thinner air for the long view down the valley.
+      story.fog = THREE.MathUtils.lerp(story.fog, shot === 'relay' ? 0.00042 : 0.0011, k * 0.6);
+      inside.update(shot === 'inside', dt, st.time ?? 0);
+      ghost.update(shot === 'barometer', t, dt);
+      if (st.camera) {
+        bytes.update(shot === 'packet', t, dt, st.camera);
+        relay?.update(shot === 'relay', t, dt, st.camera);
+      }
+      pipe.update(shot === 'pipeline', t, dt);
+      // In the link beats the first packet goes a second in, not up to 15 later;
+      // while a packet is being built, none goes by itself.
+      if (radio && t < 0.05 && st.flying < 0) st.next = Math.min(st.next, st.clock + 1);
+      if (shot === 'packet' || shot === 'relay') st.next = Math.max(st.next, st.clock + 2);
     },
-    /** The visitor's bit flip: the packet that goes now is corrupted in flight. */
-    tamper() {
-      st.armed = true;
+    /** The visitor breaks the next packet: one bit flipped in flight, or an old one played back. */
+    tamper(kind) {
+      st.armed = kind;
       if (st.flying < 0) { send(); st.next = st.clock + 15; } else st.next = Math.min(st.next, st.clock + FLIGHT + 0.4);
     },
-    rejected: () => st.rejected,
   };
 
-  return { scene, water, update, shots, story, ARRIVE, resize(w, h) { water.resize(w, h); } };
+  return { scene, water, update, shots, story, points, ARRIVE, resize(w, h) { water.resize(w, h); } };
 }
