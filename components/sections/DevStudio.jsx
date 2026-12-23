@@ -34,7 +34,7 @@ const COUNTS = [EXPERIENCE.length, PROJECTS.length, ABOUT.length];
 const TL = buildTimeline(COUNTS);
 const IDLE = { w: [0, 0, 0], lift: 0 };
 const NO_ITEMS = [0, 0, 0];
-const REELS = ['columns', 'pan', 'strip'];
+const REELS = ['columns', 'work', 'strip'];
 // Keys that move the page, so count as heading for the desk.
 const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', ' ', 'Home', 'End']);
 

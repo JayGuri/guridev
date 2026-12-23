@@ -1,19 +1,21 @@
 'use client';
 
-// The monitors' screensaver: Jay's own photographs, moving slowly, shown on a
-// monitor whenever it is not the screen being read. Three different reels so
-// the desk does not look like one image copied three times.
+// The monitors' screensaver, moving slowly, shown on a monitor whenever it is
+// not the screen being read: Jay's photographs on the outer two, and on the
+// Projects monitor the projects themselves.
 //
 //   columns  four columns of portraits drifting up and down
-//   pan      one photo at a time, panning down the frame, with its caption
+//   work     one project at a time: its own site, with its name and line
 //   strip    two film strips sliding in opposite directions
 //
 // Pure CSS motion (see .reel-* in desk.css), paused under reduced motion.
 
 import { PHOTOS, photoThumb } from '@/lib/photography';
+import { PROJECTS } from '@/lib/content';
 
 const portraits = PHOTOS.filter((p) => p.orientation === 'portrait');
-const featured  = PHOTOS.filter((p) => p.featured);
+// The projects with a site to show. The slides' keyframes are timed for six (.reel-slide in desk.css).
+const sites = PROJECTS.filter((p) => p.gallery?.[0].src.startsWith('/photos/projects/')).slice(0, 6);
 // Every reel takes a different slice, so no photo is on two monitors at once.
 const pick = (list, from, n) => Array.from({ length: n }, (_, i) => list[(from + i) % list.length]);
 
@@ -44,16 +46,15 @@ function Columns() {
   );
 }
 
-function Pan() {
-  const set = pick(featured.length >= 6 ? featured : PHOTOS, 0, 6);
+function Work() {
   return (
-    <div className="reel reel--pan" style={{ '--n': set.length }}>
-      {set.map((p, i) => (
-        <figure key={p.id} className="reel-slide" style={{ '--i': i }}>
-          <Img p={p} eager={i < 2} />
+    <div className="reel reel--work" style={{ '--n': sites.length }}>
+      {sites.map((p, i) => (
+        <figure key={p.id} className="reel-slide" style={{ '--i': i, '--hue': p.hue }}>
+          <img src={p.gallery[0].src} alt="" draggable="false" decoding="async" loading={i < 2 ? 'eager' : 'lazy'} />
           <figcaption>
-            <strong>{p.title}</strong>
-            <span>{p.place}</span>
+            <strong>{p.short ?? p.name}</strong>
+            <span>{p.tagline}</span>
           </figcaption>
         </figure>
       ))}
@@ -75,7 +76,7 @@ function Strip() {
   );
 }
 
-const KINDS = { columns: Columns, pan: Pan, strip: Strip };
+const KINDS = { columns: Columns, work: Work, strip: Strip };
 
 // `screen` (from SCREENS) puts a lock-screen card over the reel, so from the
 // overview each monitor says what it holds.
@@ -91,7 +92,7 @@ export default function PhotoReel({ kind, hidden, screen }) {
           <em>{screen.blurb}</em>
         </div>
       )}
-      <span className="desk-reel__tag">Photographs by Jay</span>
+      {kind !== 'work' && <span className="desk-reel__tag">Photographs by Jay</span>}
     </div>
   );
 }

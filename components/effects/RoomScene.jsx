@@ -20,7 +20,7 @@ import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRe
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mumbaiHour, daylight } from '@/lib/mumbai';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { gpuPace } from '@/lib/gpu-pace';
 import { SCREEN_ORDER, PERSON } from '@/lib/content';
 
 // ─── Scene Layout ─────────────────────────────────────────────────────────────
@@ -73,216 +73,21 @@ const DOCK_MARGIN = { top: 10, bottom: 10, side: 10 };
 
 const IDLE_FRAME = { w: [0, 0, 0], lift: 0 };
 
-function drawMURedDevilToCanvas(ctx, targetCanvas, image, glowCtx, tubeCtx) {
-  const fullW = image.width;
-  const fullH = image.height;
-  const sample = document.createElement('canvas');
-  sample.width = fullW;
-  sample.height = fullH;
-  // Read back on the CPU: a GPU canvas stalls the page on getImageData.
-  const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
-  sampleCtx.drawImage(image, 0, 0, fullW, fullH);
-
-  const src = sampleCtx.getImageData(0, 0, fullW, fullH);
-  const px = src.data;
-  const mask = new Uint8Array(fullW * fullH);
-  for (let y = 0; y < fullH; y++) {
-    for (let x = 0; x < fullW; x++) {
-      const i = (y * fullW + x) * 4;
-      const r = px[i];
-      const g = px[i + 1];
-      const b = px[i + 2];
-      const maxC = Math.max(r, g, b);
-      const minC = Math.min(r, g, b);
-      const spread = maxC - minC;
-      const sat = maxC === 0 ? 0 : spread / maxC;
-      const isRed = r > 58 && r > g * 1.28 && r > b * 1.28 && sat > 0.24;
-      const isWhite = maxC > 170 && sat < 0.14;
-      mask[y * fullW + x] = isRed || isWhite ? 1 : 0;
-    }
-  }
-
-  const visited = new Uint8Array(fullW * fullH);
-  const qx = new Int32Array(fullW * fullH);
-  const qy = new Int32Array(fullW * fullH);
-  let bestScore = 0;
-  let minX = 0;
-  let minY = 0;
-  let maxX = fullW;
-  let maxY = fullH;
-
-  for (let y = 0; y < fullH; y++) {
-    for (let x = 0; x < fullW; x++) {
-      const start = y * fullW + x;
-      if (!mask[start] || visited[start]) continue;
-
-      let head = 0;
-      let tail = 0;
-      qx[tail] = x;
-      qy[tail] = y;
-      tail += 1;
-      visited[start] = 1;
-
-      let count = 0;
-      let sumMax = 0;
-      let cMinX = x;
-      let cMinY = y;
-      let cMaxX = x;
-      let cMaxY = y;
-
-      while (head < tail) {
-        const cx = qx[head];
-        const cy = qy[head];
-        head += 1;
-        const ci = cy * fullW + cx;
-        const pi = ci * 4;
-
-        count += 1;
-        sumMax += Math.max(px[pi], px[pi + 1], px[pi + 2]);
-        if (cx < cMinX) cMinX = cx;
-        if (cy < cMinY) cMinY = cy;
-        if (cx > cMaxX) cMaxX = cx;
-        if (cy > cMaxY) cMaxY = cy;
-
-        const neighbors = [
-          [cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1],
-        ];
-        for (let n = 0; n < neighbors.length; n++) {
-          const nx = neighbors[n][0];
-          const ny = neighbors[n][1];
-          if (nx < 0 || ny < 0 || nx >= fullW || ny >= fullH) continue;
-          const ni = ny * fullW + nx;
-          if (!mask[ni] || visited[ni]) continue;
-          visited[ni] = 1;
-          qx[tail] = nx;
-          qy[tail] = ny;
-          tail += 1;
-        }
-      }
-
-      const avgMax = sumMax / Math.max(1, count);
-      const score = count * Math.pow(avgMax / 255, 1.8);
-      if (score > bestScore) {
-        bestScore = score;
-        minX = cMinX;
-        minY = cMinY;
-        maxX = cMaxX;
-        maxY = cMaxY;
-      }
-    }
-  }
-
-  if (bestScore <= 0) {
-    minX = 0;
-    minY = 0;
-    maxX = fullW;
-    maxY = fullH;
-  }
-
-  const padX = 34;
-  const padY = 28;
-  minX = Math.max(0, minX - padX);
-  minY = Math.max(0, minY - padY);
-  maxX = Math.min(fullW, maxX + padX);
-  maxY = Math.min(fullH, maxY + padY);
-
-  const cropW = maxX - minX;
-  const cropH = maxY - minY;
-  ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
-  ctx.drawImage(image, minX, minY, cropW, cropH, 0, 0, targetCanvas.width, targetCanvas.height);
-
-  const keyed = ctx.getImageData(0, 0, targetCanvas.width, targetCanvas.height);
-  const keyedData = keyed.data;
-  for (let i = 0; i < keyedData.length; i += 4) {
-    const r = keyedData[i];
-    const g = keyedData[i + 1];
-    const b = keyedData[i + 2];
-    const maxC = Math.max(r, g, b);
-    const minC = Math.min(r, g, b);
-    const spread = maxC - minC;
-    const sat = maxC === 0 ? 0 : spread / maxC;
-    const redLike = r > 58 && r > g * 1.24 && r > b * 1.24 && sat > 0.22;
-    const whiteLike = maxC > 172 && sat < 0.15;
-    const redEdge = r > 44 && r > g * 1.12 && r > b * 1.12;
-    const softWhite = maxC > 126 && sat < 0.20;
-
-    let alpha;
-    if (redLike || whiteLike) {
-      alpha = 1;
-    } else if (redEdge || softWhite) {
-      const aBase = Math.max(0, Math.min(1, (maxC - 36) / 84));
-      alpha = Math.pow(aBase, 1.35) * 0.9;
-    } else {
-      alpha = 0;
-    }
-
-    if (whiteLike) {
-      keyedData[i] = Math.min(255, r * 1.08 + 14);
-      keyedData[i + 1] = Math.min(255, g * 1.08 + 14);
-      keyedData[i + 2] = Math.min(255, b * 1.08 + 14);
-    } else {
-      keyedData[i] = Math.min(255, r * 1.20 + 18);
-      keyedData[i + 1] = Math.max(0, g * 0.64);
-      keyedData[i + 2] = Math.max(0, b * 0.64);
-    }
-
-    keyedData[i + 3] = Math.round(alpha * 255);
-  }
-
-  ctx.putImageData(keyed, 0, 0);
-
-  if (glowCtx) {
-    const gw = targetCanvas.width;
-    const gh = targetCanvas.height;
-    glowCtx.clearRect(0, 0, gw, gh);
-    glowCtx.save();
-    glowCtx.filter = 'blur(20px)';
-    glowCtx.globalAlpha = 0.85;
-    glowCtx.drawImage(targetCanvas, 0, 0);
-    glowCtx.restore();
-
-    glowCtx.globalCompositeOperation = 'source-in';
-    const glowGrad = glowCtx.createLinearGradient(0, 0, 0, gh);
-    glowGrad.addColorStop(0, 'rgba(255,95,95,1)');
-    glowGrad.addColorStop(0.45, 'rgba(255,45,45,1)');
-    glowGrad.addColorStop(1, 'rgba(205,10,10,1)');
-    glowCtx.fillStyle = glowGrad;
-    glowCtx.fillRect(0, 0, gw, gh);
-    glowCtx.globalCompositeOperation = 'source-over';
-
-    glowCtx.save();
-    glowCtx.filter = 'blur(6px)';
-    glowCtx.globalAlpha = 0.45;
-    glowCtx.drawImage(targetCanvas, 0, 0);
-    glowCtx.restore();
-  }
-
-  if (tubeCtx) {
-    const tw = targetCanvas.width;
-    const th = targetCanvas.height;
-    tubeCtx.clearRect(0, 0, tw, th);
-
-    tubeCtx.save();
-    tubeCtx.filter = 'blur(1.5px)';
-    tubeCtx.globalAlpha = 0.95;
-    tubeCtx.drawImage(targetCanvas, 0, 0);
-    tubeCtx.restore();
-
-    tubeCtx.globalCompositeOperation = 'source-in';
-    const tubeGrad = tubeCtx.createLinearGradient(0, 0, 0, th);
-    tubeGrad.addColorStop(0, 'rgba(255,250,250,0.92)');
-    tubeGrad.addColorStop(0.42, 'rgba(255,185,185,0.86)');
-    tubeGrad.addColorStop(1, 'rgba(255,120,120,0.74)');
-    tubeCtx.fillStyle = tubeGrad;
-    tubeCtx.fillRect(0, 0, tw, th);
-    tubeCtx.globalCompositeOperation = 'source-over';
-
-    tubeCtx.save();
-    tubeCtx.filter = 'blur(3px)';
-    tubeCtx.globalAlpha = 0.48;
-    tubeCtx.drawImage(targetCanvas, 0, 0);
-    tubeCtx.restore();
-  }
+// The room's soft reflections for the metals and models, baked (scripts/desk-bake.mjs):
+// made here instead, their shaders alone froze the page for half a second.
+const ENV_W = 384, ENV_H = 512;
+async function loadRoomEnv() {
+  const res = await fetch('/models/room-env.bin');
+  if (!res.ok) throw new Error(`room-env ${res.status}`);
+  const planes = new Uint16Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const n = ENV_W * ENV_H, px = new Uint16Array(n * 4);
+  for (let i = 0; i < n; i++) { px[i * 4] = planes[i]; px[i * 4 + 1] = planes[n + i]; px[i * 4 + 2] = planes[2 * n + i]; px[i * 4 + 3] = 0x3c00; }
+  const tex = new THREE.DataTexture(px, ENV_W, ENV_H, THREE.RGBAFormat, THREE.HalfFloatType);
+  tex.mapping = THREE.CubeUVReflectionMapping;
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.minFilter = tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 // ─── Sprite texture for denser mug mist ──────────────────────────────────────
@@ -460,6 +265,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const PR_MAX = Math.min(window.devicePixelRatio || 1, 1.5);
     const PR_MIN = Math.min(PR_MAX, 0.75);
     let pixelRatio = PR_MAX;
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'; // asking after each one holds the page up
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(W, H);
     renderer.shadowMap.enabled     = !lite;
@@ -638,51 +444,14 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     deskLedLight.position.set(0, DESK_Y - 0.08, 0.0);
     scene.add(deskLedLight);
 
-    // Use the loaded MU red devil asset and key out black background pixels.
-    const muCanvas = document.createElement('canvas');
-    muCanvas.width = 900;
-    muCanvas.height = 1280;
-    const muCtx = muCanvas.getContext('2d', { willReadFrequently: true }); // keyed by reading its pixels
-
-    const muGlowCanvas = document.createElement('canvas');
-    muGlowCanvas.width = muCanvas.width;
-    muGlowCanvas.height = muCanvas.height;
-    const muGlowCtx = muGlowCanvas.getContext('2d');
-
-    const muTubeCanvas = document.createElement('canvas');
-    muTubeCanvas.width = muCanvas.width;
-    muTubeCanvas.height = muCanvas.height;
-    const muTubeCtx = muTubeCanvas.getContext('2d');
-
-    const muTex = new THREE.CanvasTexture(muCanvas);
-    muTex.colorSpace = THREE.SRGBColorSpace;
-    muTex.minFilter = THREE.LinearMipmapLinearFilter;
-    muTex.magFilter = THREE.LinearFilter;
-    muTex.generateMipmaps = true;
-    muTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-
-    const muGlowTex = new THREE.CanvasTexture(muGlowCanvas);
-    muGlowTex.colorSpace = THREE.SRGBColorSpace;
-    muGlowTex.minFilter = THREE.LinearMipmapLinearFilter;
-    muGlowTex.magFilter = THREE.LinearFilter;
-    muGlowTex.generateMipmaps = true;
-    muGlowTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-
-    const muTubeTex = new THREE.CanvasTexture(muTubeCanvas);
-    muTubeTex.colorSpace = THREE.SRGBColorSpace;
-    muTubeTex.minFilter = THREE.LinearMipmapLinearFilter;
-    muTubeTex.magFilter = THREE.LinearFilter;
-    muTubeTex.generateMipmaps = true;
-    muTubeTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-
-    new THREE.TextureLoader().load('/785d1f69766098745a997a84fd58212f.jpg', (loadedTexture) => {
-      drawMURedDevilToCanvas(muCtx, muCanvas, loadedTexture.image, muGlowCtx, muTubeCtx);
-      muTex.needsUpdate = true;
-      muGlowTex.needsUpdate = true;
-      muTubeTex.needsUpdate = true;
-      loadedTexture.dispose();
-      if (still) S.renderStill?.();
-    });
+    // The neon devil: its picture, glow and tubes, cut out ahead of time (scripts/desk-bake.mjs).
+    const signTex = (name) => {
+      const tex = new THREE.TextureLoader().load(`/photos/desk/${name}.webp`, () => { if (still) S.renderStill?.(); });
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      return tex;
+    };
+    const muTex = signTex('sign'), muGlowTex = signTex('sign-glow'), muTubeTex = signTex('sign-tube');
 
     // The sign is the room's centrepiece: big, its feet clear of the centre
     // monitor's top edge as seen from the overview (y 2.85 on this wall).
@@ -2595,12 +2364,13 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       );
       ball.position.set(-0.3, 0.055, 0.12);
       set.add(ball);
-      set.position.set(-2.42, deskSurf, 0.98);
+      // On a phone the monitor buttons sit where it would lean: move it to the end of the desk.
+      set.position.set(mode === 'compact' ? -3.3 : -2.42, deskSurf, mode === 'compact' ? 0.5 : 0.98);
       set.rotation.y = 0.32;
       set.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(set);
       S.batBall = ball;
-      addPick('bat', { center: new THREE.Vector3(-2.46, deskSurf + 0.2, 1.0), size: [0.62, 0.42, 0.62], node: set });
+      addPick('bat', { center: new THREE.Vector3(set.position.x - 0.04, deskSurf + 0.2, set.position.z + 0.02), size: [0.62, 0.42, 0.62], node: set });
     }
 
     // ══════════════════════════════════════════════════
@@ -2785,8 +2555,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       dPh.set([Math.random() * 6.3, Math.random() * 6.3, 0.3 + Math.random() * 0.5, 0.6 + Math.random() * 2.2], i * 4);
     }
     const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(dBase.slice(), 3));
-    dustGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(DC * 3), 3));
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dBase.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    dustGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(DC * 3), 3).setUsage(THREE.DynamicDrawUsage));
     const dustMat = new THREE.PointsMaterial({
       map: steamTex, size: 0.03, vertexColors: true, transparent: true, opacity: 0,
       depthWrite: false, blending: THREE.AdditiveBlending,
@@ -2817,10 +2587,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const landed = () => { if (--pending === 0) reveal(); };
     const loadModels = () => {
       if (S.disposed) return;
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      modelEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      pmrem.dispose();
-      for (const m of S.envMats) { m.envMap = modelEnv; m.envMapIntensity = 0.55; m.needsUpdate = true; }
+      if (modelEnv) for (const m of S.envMats) { m.envMap = modelEnv; m.envMapIntensity = 0.55; m.needsUpdate = true; }
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
       // Scale to a target size on one axis, sit it on y = 0, centre it on x and z.
@@ -2902,10 +2669,38 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     S.compiling = true;
     // At most 4 s: a lost context never reports its programs ready.
     const linked = (p) => Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
-    const modelsTimer = setTimeout(() => {
+    // The overhead lamp's shadow has shaders of its own (one for single things, one for
+    // instanced ones), which compileAsync(scene) knows nothing of. three shares programs by
+    // what they are, so a stand-in for each links the ones the shadow pass will ask for.
+    const linkShadows = () => {
+      if (lite) return undefined;
+      const stage = new THREE.Group(), box = new THREE.BoxGeometry(), dist = () => new THREE.MeshDistanceMaterial({ side: THREE.BackSide });
+      stage.add(new THREE.Mesh(box, dist()), new THREE.InstancedMesh(box, dist(), 1));
+      const { fog } = scene;
+      scene.fog = null; // as in the shadow pass
+      renderer.setRenderTarget(new THREE.WebGLRenderTarget(1, 1));
+      const done = renderer.compileAsync(stage, camera, scene);
+      renderer.setRenderTarget(null);
+      scene.fog = fog;
+      return done;
+    };
+    // Every picture goes up to the GPU a few at a time, while the still covers the room: the
+    // first frame would send them all at once.
+    const upload = async () => {
+      const maps = new Set();
+      scene.traverse((o) => [o.material].flat().forEach((m) => m && Object.values(m).forEach((v) => v?.isTexture && maps.add(v))));
+      let t = performance.now();
+      for (const map of maps) {
+        if (S.disposed) return;
+        renderer.initTexture(map);
+        if (performance.now() - t > 6) { await new Promise((r) => setTimeout(r, 16)); t = performance.now(); }
+      }
+    };
+    const modelsTimer = setTimeout(async () => {
+      modelEnv = await loadRoomEnv().catch(() => null); // without it the metals are only a little plainer
+      if (S.disposed) { modelEnv?.dispose(); return; }
       loadModels();
-      if (S.disposed) return;
-      linked(renderer.compileAsync(scene, camera)).then(() => {
+      linked(Promise.all([renderer.compileAsync(scene, camera), linkShadows()])).then(upload).then(() => {
         S.compiling = false;
         if (S.disposed) return;
         if (still) renderStill(); else start();
@@ -2970,6 +2765,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     let steamSpawnTimer = 0;
     let muFlickerTimer = 0;
     let nextFlickerAt = 4 + Math.random() * 6;
+    const pace = gpuPace(renderer.getContext());
     const LAMBDA = mode === 'pinned' ? 7 : 3.2; // camera damping, 1/s
 
     const tick = (now) => {
@@ -2977,8 +2773,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       if (!still) {
         if (!S.running) return;
         S.raf = requestAnimationFrame(tick);
+        if (!pace.ready()) return;
       }
-      const dt = still ? 0 : Math.min((now - S.last) / 1000, 0.05);
+      const dt = still ? 0 : Math.min((now - S.last) / 1000, 0.1);
       S.last = now;
       S.t += dt;
       const t = S.t;
@@ -3259,15 +3056,17 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       }
       renderer.render(scene, camera);
       cssRenderer.render(cssScene, camera);
+      pace.sent();
     };
 
-    // Dynamic resolution, for moving frames only: average the frame time over
-    // one-second windows of camera movement; two slow windows in a row (under
-    // ~45 fps) step the moving ratio down, and it only ever steps down. Once
-    // the camera settles the room is drawn at full resolution again (a still
-    // picture can take a slower frame; a blurry one reads as unfinished).
-    // The window after a change, and the first loading ones, are skipped.
-    let prTime = 0, prFrames = 0, prSkip = 2, prSlow = 0;
+    // Dynamic resolution, for moving frames only: average the frame time (true
+    // GPU time, since `pace` waits for each frame) over half-second windows of
+    // camera movement, and under ~45 fps go straight to the ratio that would
+    // make it; it only ever steps down. Once the camera settles the room is
+    // drawn at full resolution again (a still picture can take a slower frame;
+    // a blurry one reads as unfinished). The window after a change, and the
+    // first loading one, are skipped.
+    let prTime = 0, prFrames = 0, prSkip = 1;
     let motionPR = PR_MAX, settle = 1;
     const setPR = (pr) => {
       if (pr === pixelRatio) return;
@@ -3277,15 +3076,14 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const adaptResolution = (dt) => {
       if (motionPR <= PR_MIN) return;
       prTime += dt; prFrames += 1;
-      if (prTime < 1) return;
+      if (prTime < 0.5) return;
       const avg = prTime / prFrames;
       prTime = 0; prFrames = 0;
       if (prSkip > 0) { prSkip -= 1; return; }
-      prSlow = avg > 1 / 45 ? prSlow + 1 : 0;
-      if (prSlow < 2) return;
-      motionPR = Math.max(PR_MIN, motionPR - 0.25);
+      if (avg < 1 / 45) return;
+      motionPR = Math.max(PR_MIN, Math.min(motionPR - 0.125, Math.round(motionPR * Math.sqrt(1 / 55 / avg) * 8) / 8));
       setPR(motionPR);
-      prSkip = 1; prSlow = 0;
+      prSkip = 1;
     };
 
     const start = () => {

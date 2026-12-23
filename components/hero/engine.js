@@ -8,6 +8,7 @@ import { getPosition, getMoonPosition, getMoonIllumination } from 'suncalc';
 import { palette, createSky, createClouds } from './sky';
 import { buildMumbai } from './mumbai';
 import { bearingDir, FACING, clamp01, easeInOut } from './kit';
+import { gpuPace } from '../../lib/gpu-pace';
 
 const D2R = Math.PI / 180;
 const MUMBAI = { lat: 19.04, lng: 72.82, facing: FACING };
@@ -77,6 +78,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', powerPreference: 'high-performance', alpha: false, stencil: false });
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'; // asking after each one holds the page up
   } catch (e) {
     onError?.(e);
     return null;
@@ -168,19 +170,12 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   const setVeil = (to, secs) => { veilTo = to; veilRate = reduced ? 20 : 1 / Math.max(0.05, secs); };
   const wait = (s) => new Promise((r) => setTimeout(r, reduced ? 60 : s * 1000));
 
-  // The first frames of a world put away for a while can stall as the GPU takes it back up.
-  // Hold the cloud until three in a row have come on time, a second and a half at most.
-  const settled = () => new Promise((done) => {
-    const t = performance.now();
-    let prev = t, calm = -2;
-    const f = (now) => {
-      calm = now - prev < 40 || calm < 0 ? calm + 1 : 0;
-      prev = now;
-      if (calm >= 3 || now - t > 1500 || document.hidden) done(); else requestAnimationFrame(f);
-    };
-    requestAnimationFrame(f);
-    setTimeout(done, 1800);
-  });
+  // The first frames of a world put away for a while are slow as the GPU takes it back up.
+  // Hold the cloud until three have really been drawn, a second and a half at most.
+  const settled = async () => {
+    const from = frames;
+    for (let i = 0; frames - from < 4 && i < 30 && !document.hidden; i++) await wait(0.05);
+  };
 
   async function toLake(shot) {
     dir.busy = true;
@@ -408,6 +403,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   // ── The loop: paused off screen and in hidden tabs; a still frame under reduced motion ──
   let raf = 0, running = false, last = 0, onScreen = true, frames = 0, slow = 0, readyFired = false;
   const minGap = tier === 'high' ? 0 : 1000 / 31;
+  const pace = gpuPace(renderer.getContext());
   const render = () => {
     renderer.render(scene(), camera);
     placeMarkers();
@@ -419,13 +415,15 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const gap = now - last;
-    if (last && gap < minGap) return;
-    const dt = last ? Math.min(0.05, gap / 1000) : 1 / 60;
+    if ((last && gap < minGap) || !pace.ready()) return;
+    const dt = last ? Math.min(0.1, gap / 1000) : 1 / 60;
     last = now;
     tick(dt);
     render();
+    pace.sent();
     // Too slow at this pixel density: step it down.
-    if (++frames > 20) {
+    // Not on a trip between worlds, where loading makes any frame slow.
+    if (++frames > 20 && !dir.busy && veilA === 0) {
       slow = slow * 0.95 + (gap > 26 ? 0.05 : 0);
       if (slow > 0.5 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); resize(); slow = 0; frames = 0; }
     }
