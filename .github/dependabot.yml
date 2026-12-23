@@ -9,6 +9,11 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    ignore:
+      # The 3D scenes: a 0.x library whose updates change how things are drawn,
+      # which no test here can see. Moved by hand (security fixes still arrive).
+      - dependency-name: three
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       next-react:
         patterns: [next, eslint-config-next, react, react-dom, babel-plugin-react-compiler]
