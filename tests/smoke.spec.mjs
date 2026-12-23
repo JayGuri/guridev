@@ -108,29 +108,3 @@ test('the 404 page has the site bar', async ({ page }) => {
   await page.goto(MISSING);
   await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Write-ups' })).toBeVisible();
 });
-
-test('the packet in Research is really sealed: every flipped bit is refused', async ({ page }) => {
-  test.slow();
-  await page.goto('/');
-  const verdict = page.locator('.bp-verdict');
-  await verdict.scrollIntoViewIfNeeded();
-  await expect(verdict).toHaveText('Accepted');
-  await page.getByRole('button', { name: 'Flip a bit' }).click();
-  await expect(verdict).toHaveText('Rejected');
-  await page.getByRole('button', { name: 'Put it back' }).click();
-  await expect(verdict).toHaveText('Accepted');
-  await page.getByRole('button', { name: 'Try all 504' }).click();
-  await expect(verdict).toHaveText('0 of 504 accepted', { timeout: 30000 });
-});
-
-test('the calendar opens at this month, and turns', async ({ page }) => {
-  test.slow();
-  await page.goto('/');
-  const month = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date());
-  const other = month === 'May' ? 'June' : 'May';
-  await page.locator('#photography').scrollIntoViewIfNeeded();
-  await expect(page.locator('.cal-name')).toContainText(month);
-  await page.getByRole('button', { name: other.slice(0, 3), exact: true }).click();
-  await expect(page.locator('.cal-name')).toHaveCount(1);
-  await expect(page.locator('.cal-name')).toContainText(other);
-});

@@ -34,9 +34,32 @@
   pointer-events: none;
   z-index: 20;
 }
-/* Over the desk, dark in either theme, the header follows it. */
+/* At the top of the page the controls float over the hero with nothing behind
+   them. Once the page scrolls, a soft scrim fades in so text sliding up under
+   the header dissolves instead of colliding with the controls. No blur: a
+   backdrop blur over the 3D desk is re-run every frame. */
+.staggered-menu-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -36px;
+  z-index: -1;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--bg-base) 94%, transparent) 0%,
+    color-mix(in srgb, var(--bg-base) 72%, transparent) 48%,
+    transparent 100%);
+  pointer-events: none;
+}
+/* Over the desk, dark in either theme, the header (its fade and chips) follows it. */
 :root[data-band='dark'] .staggered-menu-header { color-scheme: dark; }
-:root[data-band='light'] .staggered-menu-header { color-scheme: light; }
+@supports (animation-timeline: scroll()) {
+  .staggered-menu-header::before {
+    animation: sm-scrim linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 180px;
+  }
+}
+@keyframes sm-scrim { from { opacity: 0; } to { opacity: 1; } }
+.staggered-menu-wrapper[data-open] .staggered-menu-header::before { animation: none; opacity: 0; }
 .staggered-menu-header > * {
   pointer-events: auto;
 }
@@ -46,13 +69,14 @@
   gap: 10px;
 }
 
-/* The header controls are solid chips, so nothing scrolling under shows through. */
+/* Both header controls sit on a small dark chip so they stay legible over
+   whatever scrolls underneath. */
 .sm-wordmark,
 .sm-toggle {
   min-height: 44px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: var(--bg-base);
+  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   color: var(--text-primary, #ECF1F3);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
@@ -69,7 +93,7 @@
   padding: 0 14px;
   font-family: var(--font-display);
   font-weight: 800;
-  font-stretch: 84%;
+  font-stretch: 125%;
   font-size: 1rem;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -299,7 +323,7 @@
   transition: transform 0.2s var(--ease-out), background-color 0.2s ease;
 }
 .theme-toggle[aria-checked='true'] .theme-toggle__track { background: var(--accent); border-color: var(--accent); }
-.theme-toggle[aria-checked='true'] .theme-toggle__dot { transform: translateX(16px); background: var(--on-accent); }
+.theme-toggle[aria-checked='true'] .theme-toggle__dot { transform: translateX(16px); background: #062220; }
 
 @media (max-width: 720px) {
   .staggered-menu-wrapper {
@@ -332,7 +356,7 @@
   white-space: nowrap;
   font-family: var(--font-body);
   font-weight: 600;
-  font-stretch: 92%;
+  font-stretch: 100%;
   font-size: 0.875rem;
   letter-spacing: 0;
   color: var(--text-secondary, rgba(230, 236, 238, 0.74));
@@ -340,6 +364,3 @@
 }
 @keyframes sm-where-in { from { opacity: 0; transform: translateY(6px); } }
 @media (max-width: 480px) { .sm-where { display: none; } }
-
-/* The cube that solves itself as the page is read. */
-.sm-cube { width: 34px; height: 34px; margin: 0 -8px; display: block; }

@@ -7,7 +7,6 @@ import { SiGithub, SiOrcid } from 'react-icons/si';
 import { FaLinkedinIn } from 'react-icons/fa6';
 import { PERSON } from '@/lib/content';
 import SplitFlapText from '@/components/SplitFlapText';
-import { BigCube } from '@/components/ui/Cube';
 import './sections.css';
 import './contact.css';
 
@@ -131,33 +130,23 @@ export default function Contact() {
   });
 
   return (
-    <section id="contact" className="section contact ct" data-band="light">
-      <div className="wrap ct-top">
-        <div>
-          <h2 className="ct-title">Write to me.</h2>
-          <p className="ct-point">
-            The cube in the corner took twenty turns to solve itself while you read, and you can
-            check it by looking. Most machines don’t let you. That’s what I work on.
-          </p>
-        </div>
-        <BigCube />
-      </div>
-
+    <section id="contact" className="section contact ct">
       <div className="wrap ct-grid">
         <div className="ct-intro">
+          <div className="ct-status-line">
+            <span>Mumbai</span>
+            {time && (
+              <div className="ct-flap">
+                <SplitFlapText text={time.slice(0, 5)} padTo={5} charset="0123456789:" flipsPerChar={3} flipDuration={0.09} stagger={0.05} fontSize={22} gap={3} tileRadius={4} tileColor="#1C242A" textColor="#E6ECEE" intro loop={false} />
+              </div>
+            )}
+            <span>IST</span>
+          </div>
+          <h2 className="ct-title">Write to me.</h2>
           <p className="lede">
             About research, or a product you want built. The form lands in my inbox,
             or copy the address and use your own mail. {PERSON.replies}
           </p>
-          <div className="ct-status-line">
-            <span>It is</span>
-            {time && (
-              <div className="ct-flap">
-                <SplitFlapText text={time.slice(0, 5)} padTo={5} charset="0123456789:" flipsPerChar={3} flipDuration={0.09} stagger={0.05} fontSize={22} gap={3} tileRadius={4} tileColor="#16130A" textColor="#FFE08A" intro loop={false} />
-              </div>
-            )}
-            <span>in Mumbai</span>
-          </div>
 
           <div className="ct-mail">
             <a className="ct-mail__address" href={`mailto:${PERSON.email}`}>{PERSON.email}</a>

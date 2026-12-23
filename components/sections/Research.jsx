@@ -3,9 +3,8 @@
 import { Fragment, useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 import Link from 'next/link';
-import { PERSON, PROJECTS, EXPERIENCE, PUBLICATION, BIBTEX } from '@/lib/content';
+import { PERSON, PROJECTS, EXPERIENCE, BUOY_PACKET, PUBLICATION, BIBTEX } from '@/lib/content';
 import CopyCite from '@/components/ui/CopyCite';
-import BreakPacket from './BreakPacket';
 import './sections.css';
 import './research.css';
 
@@ -181,6 +180,29 @@ const LAKE = (() => {
   });
 })();
 
+// The 63 bytes, tinted by field; picking one lights its bytes. Tapping a byte picks its
+// field; the buttons do the same from the keyboard.
+const FIELD_OF = BUOY_PACKET.flatMap((f, n) => Array(f.bytes).fill(n));
+function Packet() {
+  const [pick, setPick] = useState(null);
+  const f = pick == null ? null : BUOY_PACKET[pick];
+  return (
+    <div className="rs-packet" data-pick={pick ?? undefined}>
+      <div className="rs-bytes" aria-hidden="true" onClick={(e) => { const k = e.target.dataset?.k; if (k != null) setPick(FIELD_OF[k]); }}>
+        {FIELD_OF.map((n, k) => <i key={k} data-k={k} data-f={n} data-on={pick === n || undefined} style={{ '--k': k }} />)}
+      </div>
+      <div className="rs-packet__fields">
+        {BUOY_PACKET.map((x, n) => (
+          <button key={x.name} type="button" data-f={n} aria-pressed={pick === n} onClick={() => setPick(pick === n ? null : n)}>
+            {x.name} <span className="readout">{x.bytes} B</span>
+          </button>
+        ))}
+      </div>
+      <p className="rs-packet__note" aria-live="polite">{f ? f.text : ''}</p>
+    </div>
+  );
+}
+
 function BuoyFigure() {
   return (
     <figure className="rs-fig">
@@ -190,8 +212,8 @@ function BuoyFigure() {
         </svg>
         <span className="rs-lake__buoy"><i /><i /><i /><b /></span>
       </div>
-      <BreakPacket />
-      <figcaption><b>Fig. 3</b> One packet: 63 bytes every 15 seconds over LoRa, sealed with AES-256-GCM. This one has the same layout and cipher, with a made-up key and reading.</figcaption>
+      <Packet />
+      <figcaption><b>Fig. 3</b> One packet: 63 bytes every 15 seconds over LoRa, sealed with AES-256-GCM. Tap a byte to see what it carries.</figcaption>
     </figure>
   );
 }
@@ -224,23 +246,27 @@ export default function Research() {
   return (
     <section id="research" className="section research">
       <div className="wrap">
-        {/* No split header: the question's three answers are the header. */}
         <header className="rs-head">
-          <h2 className="rs-kicker">Research</h2>
-          <ol className="rs-index">
-            {[
-              ['rs-measure', 'Measure it', hunger.name],
-              ['rs-prove', 'Prove it', mech.name],
-              ['rs-break', 'Break it', BUOY_TITLE],
-            ].map(([id, verb, name]) => (
-              <li key={id}>
-                <a href={`#${id}`}>
-                  <span className="rs-index__verb">{verb}</span>
-                  <span className="rs-index__name">{name}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
+          <h2 className="h-section">Research</h2>
+          <div className="rs-head__side">
+            <p className="lede">
+              Three ways of checking a machine: measure it, prove it, or take it outside and try to break it.
+            </p>
+            <ol className="rs-index">
+              {[
+                ['rs-measure', 'Measure it', hunger.name],
+                ['rs-prove', 'Prove it', mech.name],
+                ['rs-break', 'Break it', BUOY_TITLE],
+              ].map(([id, verb, name]) => (
+                <li key={id}>
+                  <a href={`#${id}`}>
+                    <span className="rs-index__verb">{verb}</span>
+                    <span className="rs-index__name">{name}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
         </header>
 
         <div className="rs-studies">
@@ -252,7 +278,7 @@ export default function Research() {
           >
             <p className="rs-standfirst">{hunger.tagline}</p>
             <p className="rs-body">{hungerBody.slice(1, -1).join(' ')}</p>
-            <p className="not-shown"><b>Not shown yet</b> {hunger.open}</p>
+            <p className="rs-pull">{hungerBody.slice(-1)[0]}</p>
             <ul className="rs-honours">
               <li>Q2, Scopus-indexed journal</li>
               <li>2nd Runner-Up, DJS Sanshodhan</li>
@@ -286,7 +312,6 @@ export default function Research() {
             <p className="rs-standfirst">{mech.tagline}</p>
             <p className="rs-body">{mechBody.slice(0, -2).join(' ')}</p>
             <p className="rs-pull">{mechBody.slice(-2).join(' ')}</p>
-            <p className="not-shown"><b>Not shown yet</b> {mech.open}</p>
             <p className="rs-cite">{mech.research.note}</p>
             <p className="rs-actions">
               <Link className="text-link rs-more" href="/work/mechanism">The full write-up</Link>
@@ -304,7 +329,7 @@ export default function Research() {
               <li><Rich text={buoy.points[2]} /></li>
               <li><Rich text={buoy.points[0]} /></li>
             </ul>
-            <p className="not-shown"><b>Not shown yet</b> {buoy.open}</p>
+            <p className="rs-cite">{buoy.status}</p>
           </Study>
         </div>
       </div>

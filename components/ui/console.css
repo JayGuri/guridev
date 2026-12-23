@@ -8,7 +8,7 @@
   padding: 0 14px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
-  background: var(--bg-base);
+  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   color: var(--text-primary);
   font: 600 0.9375rem/1 var(--font-body);
   cursor: pointer;
@@ -18,8 +18,8 @@
 .con-open kbd {
   padding: 4px 7px;
   border-radius: 6px;
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-tertiary);
   font: 500 0.75rem/1 var(--font-mono);
 }
 /* Touch devices have no Ctrl key: keep the button, drop the shortcut. */

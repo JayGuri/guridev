@@ -79,7 +79,7 @@ function Toolkit({ tab }) {
   );
 }
 
-const tier = (place) => (place === 'Winner' ? 'gold' : place === 'Runner-Up' ? 'silver' : /2nd Runner|3rd/.test(place) ? 'bronze' : 'other');
+const tier = (place) => (place === 'Winner' ? 'gold' : place === 'Runner-Up' ? 'silver' : /2nd Runner/.test(place) ? 'bronze' : 'other');
 
 function Trophies({ tab }) {
   const wins = tab.awards.filter((a) => a.place === 'Winner');

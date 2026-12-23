@@ -54,10 +54,10 @@ const MUG_X = 2.64, MUG_Z = 1.06;
 // Its right end stops short of the wall, clear of the poster above it.
 const SHELF_X = 4.78, SHELF_Z = -1.8, SHELF_LOW = 1.874, SHELF_HIGH = 2.974;
 
-// Canvas text uses the page's own typeface (next/font sets --font-anek).
+// Canvas text uses the page's own typeface (next/font sets --font-mona).
 const fontStack = () =>
-  (typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue('--font-anek').trim())
-  || '"Anek Latin", system-ui, sans-serif';
+  (typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue('--font-mona').trim())
+  || '"Mona Sans", system-ui, sans-serif';
 const monoStack = () =>
   (typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue('--font-geist-mono').trim())
   || '"Geist Mono", ui-monospace, monospace';
@@ -1420,9 +1420,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       c.fillStyle = '#121A1F'; c.fillRect(0, 0, PW, PH);
       c.strokeStyle = 'rgba(230, 236, 238,0.16)'; c.lineWidth = 4;
       c.strokeRect(22, 22, PW - 44, PH - 44);
-      const font = `800 138px ${fontStack()}`;
+      const font = `760 112px ${fontStack()}`;
       c.font = font;
-      if ('fontStretch' in c) c.fontStretch = 'condensed';
+      if ('fontStretch' in c) c.fontStretch = 'expanded';
       const lines = [];
       let line = '';
       PERSON.question.split(' ').forEach((word) => {
@@ -1431,11 +1431,11 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         else line = next;
       });
       lines.push(line);
-      const LH = 132;
+      const LH = 122;
       let y = (PH - lines.length * LH) / 2 + 90;
       c.fillStyle = '#E6ECEE';
       lines.forEach((l) => { c.fillText(l, 72, y); y += LH; });
-      c.fillStyle = '#F6C744';
+      c.fillStyle = '#5CC8C4';
       c.fillRect(74, y - 30, 160, 12);
       if ('fontStretch' in c) c.fontStretch = 'normal';
     };

@@ -1,4 +1,4 @@
-import { Anek_Latin, Mona_Sans, Geist_Mono } from 'next/font/google';
+import { Mona_Sans, Geist_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import Console from '@/components/ui/Console';
@@ -10,12 +10,10 @@ import { SITE_URL } from '@/lib/site';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { SKY_SCRIPT } from '@/lib/mumbai';
 
-// Headings are Anek, drawn in Mumbai by Ek Type for ten Indian scripts. Its width
-// axis runs from condensed to wide, which is what the hero name does under the cursor.
-// Mona Sans is for reading.
+// Mona Sans is GitHub's variable typeface. The width axis is loaded too, because
+// the display type runs wide and the hero name stretches under the cursor.
 // Geist Mono is only for readouts (numbers, coordinates, times).
-const anek = Anek_Latin({ subsets: ['latin'], display: 'swap', axes: ['wdth'], variable: '--font-anek' });
-const mona = Mona_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-mona' });
+const mona = Mona_Sans({ subsets: ['latin'], display: 'swap', axes: ['wdth'], variable: '--font-mona' });
 // Not preloaded: no readout is above the fold, and the hero font needs the bandwidth.
 const mono = Geist_Mono({ subsets: ['latin'], display: 'swap', preload: false, variable: '--font-geist-mono' });
 
@@ -84,8 +82,8 @@ const paperLd = {
 
 export const viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ECEEEA' },
-    { media: '(prefers-color-scheme: dark)', color: '#101214' },
+    { media: '(prefers-color-scheme: light)', color: '#E6ECEE' },
+    { media: '(prefers-color-scheme: dark)', color: '#0F1418' },
   ],
   colorScheme: 'dark light',
 };
@@ -93,7 +91,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     // data-theme is set by the head script before React runs, hence the warning switch.
-    <html lang="en" className={`${anek.variable} ${mona.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${mona.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SKY_SCRIPT }} />

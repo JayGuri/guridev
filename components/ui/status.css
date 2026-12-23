@@ -16,7 +16,7 @@
 .status-code {
   font-family: var(--font-display);
   font-weight: 800;
-  font-stretch: 84%;
+  font-stretch: 125%;
   font-size: clamp(7rem, 26vw, 22rem);
   line-height: 0.8;
   letter-spacing: -0.04em;
@@ -27,7 +27,7 @@
 .status-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-stretch: 84%;
+  font-stretch: 110%;
   font-size: var(--step-3);
   line-height: 1.05;
   letter-spacing: -0.02em;

@@ -1,20 +1,19 @@
 'use client';
 
-// The monitors' screensaver: Jay's own photographs and projects, moving slowly, shown on a
+// The monitors' screensaver: Jay's own photographs, moving slowly, shown on a
 // monitor whenever it is not the screen being read. Three different reels so
 // the desk does not look like one image copied three times.
 //
 //   columns  four columns of portraits drifting up and down
-//   pan      the projects themselves, one screenshot at a time, on the Projects monitor
+//   pan      one photo at a time, panning down the frame, with its caption
 //   strip    two film strips sliding in opposite directions
 //
 // Pure CSS motion (see .reel-* in desk.css), paused under reduced motion.
 
 import { PHOTOS, photoThumb } from '@/lib/photography';
-import { PROJECTS } from '@/lib/content';
 
 const portraits = PHOTOS.filter((p) => p.orientation === 'portrait');
-const shots = PROJECTS.flatMap((p) => (p.gallery ?? []).filter((g) => g.src.startsWith('/photos/projects/')).map((g) => ({ ...g, name: p.name }))).slice(0, 6); // six: reel-fade's keyframes
+const featured  = PHOTOS.filter((p) => p.featured);
 // Every reel takes a different slice, so no photo is on two monitors at once.
 const pick = (list, from, n) => Array.from({ length: n }, (_, i) => list[(from + i) % list.length]);
 
@@ -46,14 +45,15 @@ function Columns() {
 }
 
 function Pan() {
+  const set = pick(featured.length >= 6 ? featured : PHOTOS, 0, 6);
   return (
-    <div className="reel reel--pan" style={{ '--n': shots.length }}>
-      {shots.map((g, i) => (
-        <figure key={g.src} className="reel-slide" style={{ '--i': i }}>
-          <img src={g.src} alt="" draggable="false" decoding="async" loading={i < 2 ? 'eager' : 'lazy'} />
+    <div className="reel reel--pan" style={{ '--n': set.length }}>
+      {set.map((p, i) => (
+        <figure key={p.id} className="reel-slide" style={{ '--i': i }}>
+          <Img p={p} eager={i < 2} />
           <figcaption>
-            <strong>{g.name}</strong>
-            <span>{g.caption}</span>
+            <strong>{p.title}</strong>
+            <span>{p.place}</span>
           </figcaption>
         </figure>
       ))}
@@ -91,7 +91,7 @@ export default function PhotoReel({ kind, hidden, screen }) {
           <em>{screen.blurb}</em>
         </div>
       )}
-      {kind !== 'pan' && <span className="desk-reel__tag">Photographs by Jay</span>}
+      <span className="desk-reel__tag">Photographs by Jay</span>
     </div>
   );
 }

@@ -35,7 +35,7 @@
 .scr--monitor .xp-stats[data-photo] .scr-fig[data-size='l'] .scr-fig__value { font-size: 36px; }
 
 /* ═══ About: shared ═════════════════════════════════════════════════════════ */
-.ab-heading { font-family: var(--display); font-weight: 760; font-stretch: 84%; letter-spacing: -0.02em; line-height: 1.06; text-wrap: balance; }
+.ab-heading { font-family: var(--display); font-weight: 760; font-stretch: 115%; letter-spacing: -0.02em; line-height: 1.06; text-wrap: balance; }
 .ab-prose { display: grid; gap: 12px; color: var(--soft); line-height: 1.6; text-wrap: pretty; }
 
 /* Profile: the portrait, then the story and two ruled rows. */
@@ -79,7 +79,7 @@
 .ab-wins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ab-wins li { display: flex; flex-direction: column; gap: 6px; padding-top: 18px; border-top: 2px solid var(--line); }
 .ab-wins__place { font-weight: 600; color: var(--soft); }
-.ab-wins strong { font-family: var(--display); font-weight: 780; font-stretch: 84%; letter-spacing: -0.02em; line-height: 1; }
+.ab-wins strong { font-family: var(--display); font-weight: 780; font-stretch: 118%; letter-spacing: -0.02em; line-height: 1; }
 .ab-wins__detail { color: var(--soft); }
 .ab-list { display: grid; }
 .ab-list li { display: grid; grid-template-columns: 210px minmax(0, 260px) minmax(0, 1fr); gap: 24px; align-items: baseline; border-top: 2px solid var(--line); }

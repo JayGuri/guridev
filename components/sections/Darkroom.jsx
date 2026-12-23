@@ -1,116 +1,179 @@
 'use client';
 
-// Photography, as the wall calendar the photographs really end up on: twelve
-// of them, one a month, open at this month with today ringed. The sheet turns
-// up over the spiral. Any photograph opens in the lightbox, with all the rest.
-
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
+import { useInView } from 'framer-motion';
 import Lightbox from '@/components/ui/Lightbox';
-import { PHOTOS, photoSrc, photoThumb } from '@/lib/photography';
+import { PHOTOS, FEATURED, photoThumb } from '@/lib/photography';
 import { PHOTOGRAPHY } from '@/lib/content';
 import './sections.css';
-import './calendar.css';
 
-// January to December.
-const MONTHS = [
-  'p_d73f985b38', 'p_ea62371c48', 'p_f6613be033', 'p_3cbba261a6', 'p_d20f53c7aa', 'p_3cd0060db7',
-  'p_9936d38d54', 'p_668ee723e8', 'p_6ad71b24e1', 'p_ad2a6e736b', 'p_4873b0bea8', 'p_9b0b1c59df',
-].map((id) => PHOTOS.find((p) => p.id === id) ?? PHOTOS[0]);
-const NAMES = Array.from({ length: 12 }, (_, m) => new Date(Date.UTC(2026, m, 1)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }));
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const InfiniteMenu = dynamic(() => import('@/components/ui/InfiniteMenu'), { ssr: false });
 
-const mumbaiDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-const never = () => () => {};
+const ACCENT = '#5CC8C4';
+const NO_SPHERE = '(max-width: 640px), (prefers-reduced-motion: reduce)';
 
-const exif = ({ exif: e = {} }) => [e.focalLength && `${e.focalLength}mm`, e.aperture && `f/${e.aperture}`, e.shutter, e.iso && `ISO ${e.iso}`].filter(Boolean).join(', ');
-
-function Sheet({ at, today, className, onOpen, onAnimationEnd }) {
-  const year = Math.floor(at / 12), m = at % 12, p = MONTHS[m];
-  const first = new Date(Date.UTC(year, m, 1)).getUTCDay();
-  const count = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
-  const ring = today[0] === year && today[1] === m ? today[2] : 0;
-  return (
-    <div className={`cal-sheet ${className ?? ''}`} onAnimationEnd={onAnimationEnd} inert={!onOpen}>
-      <button type="button" className="cal-photo" onClick={onOpen} aria-label={`Open ${p.title}, ${p.place}`}>
-        <img
-          src={photoThumb(p)}
-          srcSet={`${photoThumb(p)} 800w, ${photoSrc(p)} 1600w`}
-          sizes="(max-width: 760px) 92vw, 46vw"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          style={{ backgroundImage: `url(${p.blurDataURL})` }}
-        />
-      </button>
-      <div className="cal-month">
-        <h3 className="cal-name">{NAMES[m]}<span>{year}</span></h3>
-        <div className="cal-grid" aria-hidden="true">
-          {DAYS.map((d) => <b key={d}>{d}</b>)}
-          {Array.from({ length: count }, (_, i) => (
-            <span key={i} data-today={i + 1 === ring || undefined} data-sunday={(first + i) % 7 === 0 || undefined} style={i ? undefined : { gridColumnStart: first + 1 }}>{i + 1}</span>
-          ))}
-        </div>
-        <p className="cal-label"><b>{p.title}</b><span>{p.place}</span><span className="readout">{exif(p)}</span></p>
-      </div>
-    </div>
-  );
+function exifParts(p) {
+  const e = p.exif || {};
+  return [
+    e.focalLength ? `${e.focalLength}mm` : null,
+    e.aperture ? `f/${e.aperture}` : null,
+    e.shutter,
+    e.iso ? `ISO ${e.iso}` : null,
+  ].filter(Boolean);
 }
+const exifLine = (p) => exifParts(p).join(', ');
+const frameNo = (n) => String(n).padStart(3, '0');
+
+// 'sphere' needs WebGL2, a screen wider than a small phone and no reduced-motion
+// preference; everyone else gets the strip. 'pending' is the server render.
+let webgl2;
+function hasWebGL2() {
+  if (webgl2 === undefined) {
+    try {
+      webgl2 = Boolean(document.createElement('canvas').getContext('webgl2'));
+    } catch {
+      webgl2 = false;
+    }
+  }
+  return webgl2;
+}
+function subscribeMode(cb) {
+  const mq = window.matchMedia(NO_SPHERE);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+const getMode = () => (!window.matchMedia(NO_SPHERE).matches && hasWebGL2() ? 'sphere' : 'strip');
+const getServerMode = () => 'pending';
 
 export default function Darkroom() {
-  // Known only in the browser; the server draws the empty wall behind it.
-  const day = useSyncExternalStore(never, mumbaiDay, () => null);
-  const today = day ? [+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8)] : null;
-  const now = today && today[0] * 12 + today[1];
-  const [turned, setTurned] = useState(0);     // months from this one
-  const [leaf, setLeaf] = useState(null);      // the sheet in the air: { at, up }
-  const [open, setOpen] = useState(null);      // index into PHOTOS
+  const sectionRef = useRef(null);
+  // Mount the sphere (and start fetching its images) only when it is close.
+  const near = useInView(sectionRef, { once: true, margin: '700px 0px' });
+  const mode = useSyncExternalStore(subscribeMode, getMode, getServerMode);
 
-  const at = now + turned;
-  function go(to) {
-    if (to === turned) return;
-    // Forward, the old sheet lifts away; back, the earlier one comes down over it.
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setLeaf({ at: to > turned ? at : now + to, up: to > turned, under: to > turned ? now + to : at });
-    setTurned(to);
-  }
+  // Lightbox state: which list is open, and where in it.
+  const [open, setOpen] = useState(null);
+  const list = open?.list === 'featured' ? FEATURED : PHOTOS;
   const close = useCallback(() => setOpen(null), []);
-  const next = useCallback(() => setOpen((i) => (i + 1) % PHOTOS.length), []);
-  const prev = useCallback(() => setOpen((i) => (i - 1 + PHOTOS.length) % PHOTOS.length), []);
-  const openMonth = () => setOpen(PHOTOS.indexOf(MONTHS[at % 12]));
+  const step = useCallback(
+    (d) => setOpen((o) => {
+      if (!o) return o;
+      const n = (o.list === 'featured' ? FEATURED : PHOTOS).length;
+      return { ...o, index: (o.index + d + n) % n };
+    }),
+    [],
+  );
+  const next = useCallback(() => step(1), [step]);
+  const prev = useCallback(() => step(-1), [step]);
+
+  const items = useMemo(
+    () => PHOTOS.map((p) => ({
+      image: photoThumb(p),
+      title: p.title,
+      description: [p.place, exifLine(p)].filter(Boolean).join('. '),
+    })),
+    [],
+  );
+  const openFromSphere = useCallback((_, index) => setOpen({ list: 'all', index }), []);
+  // The photograph in front of the sphere, captioned below it like a print label.
+  const [front, setFront] = useState(0);
+  const onFront = useCallback((_, index) => setFront(index), []);
+  const shown = PHOTOS[front] ?? PHOTOS[0];
 
   return (
-    <section id="photography" className="section photo">
-      <div className="wrap cal-wrap">
-        <header className="cal-head">
+    <section id="photography" className="section photo" ref={sectionRef}>
+      <div className="wrap">
+        <header className="rs-head photo-head">
           <h2 className="h-section">Photography</h2>
-          <p className="lede">{PHOTOGRAPHY.line} Here is one more.</p>
+          <p className="lede">{PHOTOGRAPHY.line}</p>
         </header>
-
-        <div className="cal">
-          <div className="cal-spiral" aria-hidden="true" />
-          {today && (
-            <>
-              <Sheet key={`s${leaf ? leaf.under : at}`} at={leaf ? leaf.under : at} today={today} onOpen={openMonth} />
-              {leaf && <Sheet key={`l${leaf.at}${leaf.up}`} at={leaf.at} today={today} className={leaf.up ? 'cal-sheet--up' : 'cal-sheet--down'} onAnimationEnd={() => setLeaf(null)} />}
-            </>
-          )}
-        </div>
-
-        <div className="cal-foot">
-          <div className="cal-tabs" role="group" aria-label="Month">
-            {NAMES.map((n, m) => {
-              const here = today != null && at % 12 === m;
-              return (
-                <button key={n} type="button" aria-pressed={here} disabled={!today} onClick={() => go(turned + m - (at % 12))}>
-                  {n.slice(0, 3)}
-                </button>
-              );
-            })}
-          </div>
-          <button type="button" className="text-link cal-all" disabled={!today} onClick={openMonth}>See all {PHOTOS.length} photographs</button>
-        </div>
       </div>
 
-      {open != null && <Lightbox photos={PHOTOS} index={open} onClose={close} onNext={next} onPrev={prev} />}
+      {mode === 'sphere' && (
+        <>
+          <div className="photo-stage">
+            {/* A viewfinder's corner marks, on the content edges. */}
+            <div className="photo-vf" aria-hidden="true"><i /><i /><i /><i /></div>
+            {near && (
+              <InfiniteMenu
+                items={items}
+                count={160}
+                tileSize={0.63}
+                roundness={0.05}
+                zoom={1.65}
+                pullBack={1}
+                stretch={0.6}
+                inertia={0.6}
+                autoplay={3}
+                grayscale
+                dim={0.5}
+                intro
+                showInfo
+                theme="dark"
+                accentColor={ACCENT}
+                onItemClick={openFromSphere}
+                onActiveChange={onFront}
+              />
+            )}
+          </div>
+          <div className="wrap">
+            {/* Read like the camera's own display: what and where on the left,
+                the exposure and the frame counter on the right. */}
+            <div className="photo-label" aria-live="polite">
+              <div>
+                <p className="photo-label__title">{shown.title}</p>
+                {shown.place && <p className="photo-label__meta">{shown.place}</p>}
+              </div>
+              <p className="photo-label__exif">
+                {exifParts(shown).map((x) => <span key={x}>{x}</span>)}
+                <span className="photo-label__count" aria-label={`Photograph ${front + 1} of ${PHOTOS.length}`}>
+                  {frameNo(front + 1)}/{frameNo(PHOTOS.length)}
+                </span>
+              </p>
+            </div>
+            <p className="photo-hint">Drag to turn the sphere. Click the photograph in front to open it.</p>
+          </div>
+        </>
+      )}
+
+      {mode === 'strip' && (
+        <>
+          <ul className="photo-strip" role="list" tabIndex={0} aria-label="Featured photographs">
+            {FEATURED.map((p, i) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="photo-card"
+                  onClick={() => setOpen({ list: 'featured', index: i })}
+                >
+                  <img
+                    src={photoThumb(p)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    style={{ aspectRatio: String(p.aspect || 1.5), backgroundImage: `url(${p.blurDataURL})` }}
+                  />
+                  <span className="photo-card-title">{p.title}</span>
+                  <span className="photo-card-place">{p.place}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="wrap">
+            <p className="photo-hint">
+              <span>Swipe sideways. Tap a photograph to open it.</span>
+              <span>{FEATURED.length} of {PHOTOS.length} photographs</span>
+            </p>
+          </div>
+        </>
+      )}
+
+      {mode === 'pending' && <div className="photo-stage" />}
+
+      {open && (
+        <Lightbox photos={list} index={open.index} onClose={close} onNext={next} onPrev={prev} />
+      )}
     </section>
   );
 }

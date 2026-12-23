@@ -1,13 +1,13 @@
 'use client';
 
-// The name in the hero. Each letter widens as the cursor comes near, on
-// Anek's own width axis (after React Bits' TextPressure).
+// The name in the hero. Each letter swells in weight and width as the cursor
+// comes near, on Mona Sans's own variable axes (after React Bits' TextPressure).
 // The letters still rise in on load (CSS, .hero-letter in sections.css).
 
 import { useEffect, useRef } from 'react';
 
-const REST = { wght: 800, wdth: 78 };
-const PEAK = { wght: 800, wdth: 125 };
+const REST = { wght: 640, wdth: 96 };
+const PEAK = { wght: 900, wdth: 125 };
 
 export default function HeroName({ name }) {
   const ref = useRef(null);
