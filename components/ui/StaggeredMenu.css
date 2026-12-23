@@ -1,6 +1,8 @@
 /* React Bits StaggeredMenu, restyled for this site. */
 
 .staggered-menu-wrapper {
+  /* The panel's and layers' glide. */
+  --sm-glide: cubic-bezier(0.32, 0.72, 0, 1);
   position: fixed;
   inset: 0;
   height: 100dvh;
@@ -76,7 +78,8 @@
   min-height: 44px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
+  /* Opaque: at 86% the page's text showed through on phones. */
+  background: var(--bg-surface);
   color: var(--text-primary, #ECF1F3);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
@@ -127,7 +130,9 @@
   display: flex;
   flex-direction: column;
   line-height: 1;
+  transition: transform 260ms var(--ease-out);
 }
+[data-open] .sm-toggle-textInner { transform: translateY(-50%); }
 .sm-toggle-line {
   display: block;
   height: 1em;
@@ -143,7 +148,9 @@
   align-items: center;
   justify-content: center;
   will-change: transform;
+  transition: transform 260ms var(--ease-out);
 }
+[data-open] .sm-icon { transform: rotate(45deg); transition-duration: 420ms; }
 .sm-icon-line {
   position: absolute;
   left: 50%;
@@ -154,6 +161,7 @@
   border-radius: 2px;
   transform: translate(-50%, -50%);
 }
+.sm-icon-line-v { transform: translate(-50%, -50%) rotate(90deg); }
 
 .staggered-menu-panel {
   position: absolute;
@@ -169,16 +177,6 @@
   overflow-y: auto;
   z-index: 10;
   pointer-events: auto;
-  /* Off-screen before GSAP takes over the transform, so it can never sit
-     invisibly on top of the page. */
-  transform: translateX(100%);
-}
-[data-position='left'] .staggered-menu-panel {
-  right: auto;
-  left: 0;
-  border-left: 0;
-  border-right: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  transform: translateX(-100%);
 }
 
 .sm-prelayers {
@@ -190,18 +188,40 @@
   pointer-events: none;
   z-index: 5;
 }
-[data-position='left'] .sm-prelayers {
-  right: auto;
-  left: 0;
-}
 .sm-prelayer {
   position: absolute;
   inset: 0;
+}
+
+/* Closed, everything waits off screen. Each state names how to get to it: the
+   closed one in one short move with no delays, the open one in sequence. */
+.sm-prelayer,
+.staggered-menu-panel {
   transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 260ms var(--sm-glide), visibility 0s 260ms;
 }
-[data-position='left'] .sm-prelayer {
-  transform: translateX(-100%);
+[data-open] .sm-prelayer,
+[data-open] .staggered-menu-panel {
+  transform: none;
+  visibility: visible;
+  transition: transform 420ms var(--sm-glide) var(--sm-delay), visibility 0s;
 }
+[data-open] .sm-prelayer { --sm-delay: calc(var(--i) * 60ms); }
+[data-open] .staggered-menu-panel { --sm-delay: 120ms; }
+/* The contents leave with the panel and are put back once it has gone. */
+.sm-panel-itemLabel { transform: translateY(110%) rotate(10deg); transition: transform 0s 260ms; }
+[data-open] .sm-panel-itemLabel {
+  transform: none;
+  transition: transform 420ms var(--ease-out) calc(90ms + var(--i) * 35ms);
+}
+.sm-panel-inner > :not(.sm-panel-list) { opacity: 0; translate: 0 24px; transition: opacity 0s 260ms, translate 0s 260ms; }
+[data-open] .sm-panel-inner > :not(.sm-panel-list) {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 420ms var(--ease-out) 300ms, translate 420ms var(--ease-out) 300ms;
+}
+/* Reduced motion needs nothing here: globals.css turns every transition off. */
 
 .sm-panel-inner {
   flex: 1;

@@ -37,7 +37,9 @@
   object-fit: cover;
   transition: opacity 0.6s ease 0.9s;
 }
-.desk__poster[data-gone] { opacity: 0; }
+/* Keyed to the room being ready, not built: between the two it is still
+   invisible, and dropping the still then showed an empty stage. */
+.desk__stage:has(.desk-mount[data-ready]) .desk__poster { opacity: 0; }
 
 .desk-css { position: absolute; inset: 0; }
 .desk-gl  { position: absolute; inset: 0; display: block; pointer-events: none; }

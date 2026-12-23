@@ -5,7 +5,7 @@ import Console from '@/components/ui/Console';
 import Shortcuts from '@/components/ui/Shortcuts';
 import ScrollDepth from '@/components/effects/ScrollDepth';
 import './globals.css';
-import { PERSON, ABOUT, PUBLICATION } from '@/lib/content';
+import { PERSON } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { SKY_SCRIPT } from '@/lib/mumbai';
@@ -46,40 +46,6 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title: shareTitle, description },
 };
 
-const edu = ABOUT.find((a) => a.id === 'profile')?.education?.[0];
-const personLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: PERSON.name,
-  alternateName: PERSON.fullName,
-  url: SITE_URL,
-  image: `${SITE_URL}/opengraph-image.png`,
-  email: `mailto:${PERSON.email}`,
-  jobTitle: 'Full-stack developer',
-  description: PERSON.intro,
-  address: { '@type': 'PostalAddress', addressLocality: 'Mumbai', addressCountry: 'IN' },
-  affiliation: { '@type': 'Organization', name: 'IIT Bombay' },
-  ...(edu && { alumniOf: { '@type': 'CollegeOrUniversity', name: edu.school } }),
-  sameAs: Object.values(PERSON.links),
-  knowsAbout: ['Full-stack web development', 'Machine learning', 'Federated learning', 'Formal verification', 'IoT', 'Three.js'],
-};
-// The published paper, so search engines can tie it to the person.
-const paperLd = {
-  '@context': 'https://schema.org',
-  '@type': 'ScholarlyArticle',
-  headline: PUBLICATION.title,
-  // Mine carries the ORCID record, so the paper and the person are one entity.
-  author: PUBLICATION.authors.map((name) => ({ '@type': 'Person', name, ...(name.endsWith('Guri') && { sameAs: PERSON.links.orcid }) })),
-  datePublished: String(PUBLICATION.year),
-  pagination: PUBLICATION.pages,
-  url: PUBLICATION.url,
-  isPartOf: {
-    '@type': 'PublicationIssue',
-    issueNumber: PUBLICATION.issue,
-    isPartOf: { '@type': 'PublicationVolume', volumeNumber: PUBLICATION.volume, isPartOf: { '@type': 'Periodical', name: PUBLICATION.journal } },
-  },
-};
-
 export const viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#E6ECEE' },
@@ -97,10 +63,6 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: SKY_SCRIPT }} />
       </head>
       <body className={mona.className}>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify([personLd, paperLd]).replace(/</g, '\\u003c') }}
-        />
         {children}
         {/* On every page, so Ctrl + K searches the site from a write-up too. */}
         <Console />

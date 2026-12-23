@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { track } from '@vercel/analytics';
 import { SiGithub, SiOrcid } from 'react-icons/si';
-import { FaLinkedinIn } from 'react-icons/fa6';
+import { FaLinkedinIn, FaRegFilePdf } from 'react-icons/fa6';
 import { PERSON } from '@/lib/content';
 import SplitFlapText from '@/components/SplitFlapText';
 import './sections.css';
@@ -40,6 +40,7 @@ function CubeMark() {
 }
 
 const LINKS = [
+  { label: 'Resume', href: PERSON.resume, text: 'PDF', Icon: FaRegFilePdf },
   { label: 'GitHub', href: PERSON.links.github, Icon: SiGithub },
   { label: 'LinkedIn', href: PERSON.links.linkedin, Icon: FaLinkedinIn },
   { label: 'ORCID', href: PERSON.links.orcid, Icon: SiOrcid },
@@ -154,17 +155,14 @@ export default function Contact() {
               {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <p className="ct-resume">
-            <a className="text-link" href={PERSON.resume} target="_blank" rel="noopener">Read my resume (PDF)</a>
-          </p>
 
           <ul className="ct-links" role="list">
-            {LINKS.map(({ label, href, Icon }) => (
+            {LINKS.map(({ label, href, text, Icon }) => (
               <li key={label}>
                 <a className="ct-link" href={href} target="_blank" rel="noopener noreferrer">
                   <span className="ct-link__icon" aria-hidden="true"><Icon /></span>
                   <b>{label}</b>
-                  <span className="ct-link__handle readout">{handle(href)}</span>
+                  <span className="ct-link__handle readout">{text ?? handle(href)}</span>
                 </a>
               </li>
             ))}
@@ -204,7 +202,7 @@ export default function Contact() {
 
             <div className="ct-submit">
               <button type="submit" className="btn btn-primary ct-send" disabled={state === 'sending'}>
-                {state === 'sending' ? 'Sending' : 'Send message'}
+                {state === 'sending' ? 'Sending…' : 'Send message'}
               </button>
               <p className="ct-status" role="status" data-state={state}>
                 {state === 'sent' && 'Sent. Thank you, I will reply by email.'}

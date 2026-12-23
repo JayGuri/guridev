@@ -106,10 +106,10 @@ button.scr-light::after { content: ''; position: absolute; inset: -8px -4px; }
 }
 .scr-tab:hover, .scr-tab[aria-selected='true'] { color: var(--text); }
 .scr-tab:focus-visible { outline-offset: -5px; border-radius: 8px; }
-.scr-rail__marker { position: absolute; pointer-events: none; transition: transform 220ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+.scr-rail__marker { position: absolute; pointer-events: none; transition: transform 220ms var(--ease-out); }
 
 @keyframes scr-in { from { opacity: 0; transform: translateY(8px); } }
-.scr-panel { animation: scr-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.scr-panel { animation: scr-in 200ms var(--ease-out) both; }
 
 .scr-fig { display: flex; flex-direction: column; min-width: 0; }
 /* Mona Sans's tabular figures: digits line up like an instrument, but the

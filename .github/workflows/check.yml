@@ -1,10 +1,14 @@
-# On every push and pull request. Vercel builds the site itself; this catches
-# what a build would not.
-#   check  lint and the self-checks: console commands, the Mumbai clock, the
-#          desk's scroll choreography
-#   site   the built site in a browser: every page loads with no console
-#          errors, the console and write-ups work, axe finds nothing, the
-#          screenshots match, and Lighthouse holds its scores
+# On every pull request, and on every push to main. Vercel builds the site
+# itself; this catches what a build would not. Vercel can be told to wait for
+# `check` and `site` before a deployment goes live (README, "Deploying").
+#   check       lint and the self-checks: console commands, the Mumbai clock,
+#               the desk's scroll choreography; known holes in dependencies
+#   site        the built site in a browser: every page loads with no console
+#               errors, the console and write-ups work, axe finds nothing
+#   lighthouse  scores and JavaScript budgets
+#   looks       a pull request is compared with main's screenshots, so an update
+#               that moves something shows. What is pushed to main is the look
+#               that was meant: its screenshots become the new reference.
 name: check
 
 on:
@@ -12,79 +16,105 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      update_screenshots:
-        description: Accept the current look as the new screenshots
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the run before it; main's all finish.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Canonical links and the sitemap name the real site, as on Vercel.
+  NEXT_PUBLIC_SITE_URL: https://guridev.vercel.app
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
-      # The lockfile is written by npm 11 (as on the dev machine); Node 20's npm 10 rejects it.
-      - run: npm install -g npm@11
       - run: npm ci
       - run: npm run check
+      - run: npm audit --omit=dev --audit-level=high
 
   site:
     runs-on: ubuntu-latest
-    permissions:
-      # Only to commit screenshots the first time (or when asked to update them).
-      contents: write
-    env:
-      # Canonical links and the sitemap name the real site, as on Vercel.
-      NEXT_PUBLIC_SITE_URL: https://guridev.vercel.app
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
-      - run: npm install -g npm@11
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
+      - run: npx playwright test --project=smoke
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: site-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
 
-      - name: Smoke and accessibility tests
-        run: npx playwright test --project=smoke
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx lhci autorun
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: lighthouse-report
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 14
 
-      # Screenshots are compared with the committed Linux ones. With none yet
-      # (or when asked), this run's become the reference and are committed.
-      - name: Screenshots
-        id: shots
+  looks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # to commit main's new screenshots
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Compare with main's look
+        if: github.event_name == 'pull_request'
+        run: npx playwright test --project=visual
+      - name: Take the new look as the reference
+        if: github.ref == 'refs/heads/main'
         run: |
-          if [ "${{ inputs.update_screenshots }}" = "true" ] || ! ls tests/__screenshots__/*-linux.png >/dev/null 2>&1; then
-            npx playwright test --project=visual --update-snapshots=all
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          else
-            npx playwright test --project=visual
-          fi
-      - name: Commit the new screenshots
-        if: steps.shots.outputs.new == 'true' && github.event_name != 'pull_request'
-        run: |
+          npx playwright test --project=visual --update-snapshots=changed
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tests/__screenshots__/*-linux.png
           git diff --cached --quiet || { git commit -m "Screenshots for the visual check, made in CI [skip ci]" && git pull --rebase && git push; }
-
-      - name: Lighthouse
-        run: npx lhci autorun
-
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: reports
+          name: looks-report
           path: |
             playwright-report/
             test-results/
-            .lighthouseci/
           retention-days: 14

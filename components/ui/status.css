@@ -22,7 +22,7 @@
   letter-spacing: -0.04em;
   color: var(--text-primary);
   margin: 0 0 0.12em;
-  animation: status-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: status-rise 900ms var(--ease-out) both;
 }
 .status-title {
   font-family: var(--font-display);

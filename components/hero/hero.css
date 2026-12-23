@@ -37,7 +37,7 @@
   margin-top: -0.6px;
   background: linear-gradient(90deg, var(--cable), var(--cable) 60%, color-mix(in srgb, var(--cable) 70%, transparent));
   transform-origin: 0 50%;
-  animation: hs-string 0.62s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: hs-string 0.62s var(--ease-out) both;
   animation-delay: calc(0.25s + var(--i) * 0.062s);
 }
 @keyframes hs-string { from { scale: 0 1; } }
@@ -95,8 +95,7 @@
   display: grid;
 }
 .hero-live > span { grid-area: 1 / 1; }
-.hero-live__size { visibility: hidden; font-variant-numeric: tabular-nums; }
-.hero-live__now { font-variant-numeric: tabular-nums; }
+.hero-live__size { visibility: hidden; }
 .hero-live__hint { color: var(--text-tertiary); }
 .hero-live__wait { color: var(--text-tertiary); }
 .hero:not(:has(.hs[data-ready])) .hero-live__hint, .hero:has(.hs[data-ready], .hs[data-still]) .hero-live__wait { display: none; }
@@ -270,7 +269,7 @@
 .hs-facts > div:nth-child(2) { animation-delay: 0.85s; }
 .hs-facts > div:nth-child(3) { animation-delay: 1s; }
 @keyframes hs-fact { from { opacity: 0; transform: translateY(8px); } }
-.hs-facts dt { font-family: var(--font-display); font-weight: 620; font-size: 1.3rem; line-height: 1.15; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.hs-facts dt { font-family: var(--font-display); font-weight: 620; font-size: 1.3rem; line-height: 1.15; letter-spacing: -0.01em; font-variant-numeric: lining-nums; }
 .hs-facts dd { margin: 3px 0 0; font-size: 0.875rem; line-height: 1.35; color: rgba(238, 243, 244, 0.7); }
 
 /* Labels in the scene: a ring on the thing, a hairline, its name. */
@@ -331,7 +330,7 @@
 
 .hs-action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
 .hs-act { min-height: 44px; }
-.hs-count { font-size: 0.9375rem; color: rgba(238, 243, 244, 0.76); font-variant-numeric: tabular-nums; }
+.hs-count { font-size: 0.9375rem; color: rgba(238, 243, 244, 0.76); font-variant-numeric: lining-nums; }
 .hs-count { flex-basis: 100%; }
 .hs-count b { color: #ff9b8c; font-weight: 700; }
 

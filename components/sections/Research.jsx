@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useRef, useState } from 'react';
-import { useInView } from 'framer-motion';
+import { useInView } from '@/lib/useInView';
 import Link from 'next/link';
 import { PERSON, PROJECTS, EXPERIENCE, BUOY_PACKET, PUBLICATION, BIBTEX } from '@/lib/content';
 import CopyCite from '@/components/ui/CopyCite';
@@ -105,10 +105,11 @@ function SignalFigure({ stat }) {
         <line className="rs-plot__scan" x1="60" x2="60" y1="10" y2="214" />
         {t != null && (
           <g className="rs-plot__cursor" aria-hidden="true">
-            <line x1={cx} x2={cx} y1="6" y2="214" />
+            <line x1={cx} x2={cx} y1="30" y2="214" />
             <circle cx={cx} cy={14 + EEG_Y[i]} r="4" />
             <circle cx={cx} cy={116 + EMG_Y[i]} r="4" data-burst={burst || undefined} />
-            <text x={cx > 520 ? cx - 10 : cx + 10} y="20" textAnchor={cx > 520 ? 'end' : 'start'}>
+            {/* Centred over the cursor, and held inside the plot whatever size the type is. */}
+            <text x={cx} y="22" textAnchor="middle" ref={(el) => { if (el) { const half = el.getComputedTextLength() / 2; el.setAttribute('x', Math.min(680 - half, Math.max(half, cx))); } }}>
               {at(t)}, EMG {burst ? 'burst: a muscle fired' : 'quiet'}
             </text>
           </g>
@@ -249,25 +250,23 @@ export default function Research() {
       <div className="wrap">
         <header className="rs-head">
           <h2 className="h-section">Research</h2>
-          <div className="rs-head__side">
-            <p className="lede">
-              Three ways of checking a machine: measure it, prove it, or take it outside and try to break it.
-            </p>
-            <ol className="rs-index">
-              {[
-                ['rs-measure', 'Measure it', hunger.name],
-                ['rs-prove', 'Prove it', mech.name],
-                ['rs-break', 'Break it', BUOY_TITLE],
-              ].map(([id, verb, name]) => (
-                <li key={id}>
-                  <a href={`#${id}`}>
-                    <span className="rs-index__verb">{verb}</span>
-                    <span className="rs-index__name">{name}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <p className="lede">
+            Three ways of checking a machine: measure it, prove it, or take it outside and try to break it.
+          </p>
+          <ol className="rs-index">
+            {[
+              ['rs-measure', 'Measure it', hunger.name],
+              ['rs-prove', 'Prove it', mech.name],
+              ['rs-break', 'Break it', BUOY_TITLE],
+            ].map(([id, verb, name]) => (
+              <li key={id}>
+                <a href={`#${id}`}>
+                  <span className="rs-index__verb">{verb}</span>
+                  <span className="rs-index__name">{name}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
         </header>
 
         <div className="rs-studies">
@@ -290,7 +289,7 @@ export default function Research() {
                   {i ? ', ' : ''}
                   {a.endsWith('Guri') ? <a className="text-link" href={PERSON.links.orcid} target="_blank" rel="noopener noreferrer" title="ORCID record">{a}</a> : a}
                 </Fragment>
-              ))}. {PUBLICATION.journal}, Vol. {PUBLICATION.volume}, No. {PUBLICATION.issue} ({PUBLICATION.year}), pp. {PUBLICATION.pages}.</p>
+              ))}. {PUBLICATION.journal}, Vol. {PUBLICATION.volume}, No. {PUBLICATION.issue} ({PUBLICATION.year}), <span className="rs-nowrap">pp. {PUBLICATION.pages}</span>.</p>
             <p className="rs-actions">
               {paper && (
                 <a className="btn btn-primary rs-cta" href={paper.href} target="_blank" rel="noopener noreferrer">

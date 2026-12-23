@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import StatusPage from '@/components/ui/StatusPage';
-import { PERSON } from '@/lib/content';
+import { EMAIL } from '@/lib/site';
 
 export default function Error({ error, retry }) {
   useEffect(() => {
@@ -16,7 +16,7 @@ export default function Error({ error, retry }) {
       actions={
         <>
           <button type="button" className="btn btn-primary" onClick={() => retry()}>Try again</button>
-          <a className="btn btn-ghost" href={`mailto:${PERSON.email}?subject=${encodeURIComponent('Site error')}`}>Report it by email</a>
+          <a className="btn btn-ghost" href={`mailto:${EMAIL}?subject=${encodeURIComponent('Site error')}`}>Report it by email</a>
         </>
       }
     >

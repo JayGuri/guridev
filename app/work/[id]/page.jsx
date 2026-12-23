@@ -58,7 +58,8 @@ export default async function WorkPage({ params }) {
     name: p.name,
     description: p.tagline,
     url: `${SITE_URL}/work/${p.id}`,
-    author: { '@type': 'Person', name: PERSON.name, url: SITE_URL },
+    author: { '@type': 'Person', '@id': `${SITE_URL}/#person`, name: PERSON.name, url: SITE_URL },
+    ...(lead && { image: `${SITE_URL}${lead.src}` }),
     keywords: p.stack.join(', '),
     ...(source && { codeRepository: source.href }),
   };
@@ -176,7 +177,8 @@ export default async function WorkPage({ params }) {
             <div className="cs-row">
               <h2 className="cs-h">Cite the paper</h2>
               <div className="cs-cite">
-                <p className="cs-note">{PUBLICATION.cite}</p>
+                {/* Word joiners round the dash, so the page range does not break across lines. */}
+                <p className="cs-note">{PUBLICATION.cite.replace('–', '\u2060–\u2060')}</p>
                 <p className="cs-actions">
                   <CopyCite text={PUBLICATION.cite} label="Copy citation" copied="Citation copied" />
                   <CopyCite text={BIBTEX} label="BibTeX" copied="BibTeX copied" />

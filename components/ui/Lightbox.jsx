@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { photoFull, photoBlur } from '@/lib/photography';
 import { lockScroll, unlockScroll } from '@/lib/scroll';
 
@@ -15,6 +14,10 @@ function exifLine(p) {
     e.iso ? `ISO ${e.iso}` : null,
   ].filter(Boolean).join(', ');
 }
+
+const icon = (d, size) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
 
 function shotDate(p) {
   if (!p.shotAt) return null;
@@ -99,15 +102,15 @@ export default function Lightbox({ photos, index, onClose, onNext, onPrev }) {
 
       <button type="button" className="lb-btn lb-prev" aria-label="Previous photograph"
         onClick={(e) => { e.stopPropagation(); onPrev(); }}>
-        <ChevronLeft size={22} aria-hidden="true" />
+        {icon('M15 6l-6 6 6 6', 22)}
       </button>
       <button type="button" className="lb-btn lb-next" aria-label="Next photograph"
         onClick={(e) => { e.stopPropagation(); onNext(); }}>
-        <ChevronRight size={22} aria-hidden="true" />
+        {icon('M9 6l6 6-6 6', 22)}
       </button>
       <button ref={closeRef} type="button" className="lb-btn lb-close" aria-label="Close"
         onClick={(e) => { e.stopPropagation(); onClose(); }}>
-        <X size={20} aria-hidden="true" />
+        {icon('M6 6l12 12M18 6L6 18', 20)}
       </button>
     </div>
   );

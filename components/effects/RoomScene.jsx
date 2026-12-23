@@ -20,7 +20,7 @@ import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRe
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mumbaiHour, daylight } from '@/lib/mumbai';
-import { gpuPace } from '@/lib/gpu-pace';
+import { gpuPace, IDLE_GAP } from '@/lib/gpu-pace';
 import { SCREEN_ORDER, PERSON } from '@/lib/content';
 
 // ─── Scene Layout ─────────────────────────────────────────────────────────────
@@ -344,6 +344,21 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       });
     };
     computePoses(W, H);
+    const cssEl = cssRenderer.domElement;
+
+    // The room is built a group at a time, giving the page a turn between
+    // groups (the hero may still be on screen, and moving): built in one go it
+    // held a frame for a fifth of a second. Leaving while half built is fine:
+    // the build stops at its next pause, and the cleanup below disposes of
+    // whatever the scene holds by then. `stopRoom` is filled in at the end,
+    // with everything that listens or ticks.
+    const breathe = async () => {
+      await (window.scheduler?.yield?.() ?? new Promise((r) => setTimeout(r, 0)));
+      return !S.disposed;
+    };
+    let stopRoom = () => {};
+    const build = async () => {
+    if (!await breathe()) return; // not in the same task as the renderer
 
     // ══════════════════════════════════════════════════
     // LIGHTING — rebuilt for visibility
@@ -510,6 +525,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     signFrame.position.set(0, MU_Y, -4.565);
     scene.add(signFrame);
 
+    if (!await breathe()) return;
+
     // ══════════════════════════════════════════════════
     // DESK
     // ══════════════════════════════════════════════════
@@ -648,6 +665,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       apply: (hl) => { kbGlowMat.emissiveIntensity = 0.45 + hl * 0.9; kbFnMat.emissiveIntensity = 0.12 + hl * 0.5; },
     });
 
+    if (!await breathe()) return;
+
     // ══════════════════════════════════════════════════
     // FOREGROUND MOUSE + MOUSEPAD
     // ══════════════════════════════════════════════════
@@ -768,6 +787,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('mouse', { center: new THREE.Vector3(MX, deskSurf + 0.05, MZ), size: [0.28, 0.12, 0.3], node: mouse });
     }
 
+    if (!await breathe()) return;
+
     // ══════════════════════════════════════════════════
     // LEFT ZONE: hobbies. A cube tower like the ones at home, the mirror cube,
     // and the table tennis bat (further down).
@@ -809,6 +830,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // ══════════════════════════════════════════════════
     // DESK ACCESSORIES — personality elements
     // ══════════════════════════════════════════════════
+
+    if (!await breathe()) return;
 
     // ══════════════════════════════════════════════════
     // RIGHT ZONE: personal. Fuel (black coffee or a white Monster), the camera,
@@ -997,6 +1020,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       p.life = Math.random() * p.maxLife;
     }
 
+    if (!await breathe()) return;
+
     // Plant (front corner of the right zone). A click makes it rustle.
     const plant = new THREE.Group();
     {
@@ -1113,6 +1138,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('lamp', { center: new THREE.Vector3(LAMP.x - 0.18, DESK_Y + 0.5, LAMP.z + 0.22), size: [0.6, 0.95, 0.7], node: lamp });
     }
 
+    if (!await breathe()) return;
+
     // ══════════════════════════════════════════════════
     // SHELVES (RIGHT WALL)
     // ══════════════════════════════════════════════════
@@ -1162,6 +1189,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // Focus frames both boards of books.
     PICK.books.center.set(SHELF_X - 0.42, 2.45, SHELF_Z);
     PICK.books.radius = 0.75;
+
+    if (!await breathe()) return;
 
     // ══════════════════════════════════════════════════
     // WALL POSTERS (back wall)
@@ -1226,6 +1255,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       cubeNetTex.needsUpdate = true;
       if (still) S.renderStill?.();
     });
+
+    if (!await breathe()) return;
 
     // The Glory Glory scarf, hung on the back wall: the real one, from a photo.
     {
@@ -1321,6 +1352,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         normal: new THREE.Vector3(0, 0, 1), dist: (2 * CR) / (0.36 * 2 * TAN),
       });
     }
+
+    if (!await breathe()) return;
 
     // ══════════════════════════════════════════════════
     // THE WINDOW (back wall, left): Mumbai, at the time it is there
@@ -1738,6 +1771,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       },
     };
 
+    if (!await breathe()) return;
+
     // ══════════════════════════════════════════════════
     // THE SIDE WALLS: a club on each, and the Data-verse and Stan Lee
     // ══════════════════════════════════════════════════
@@ -1781,6 +1816,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         if ('fontStretch' in g) g.fontStretch = stretch;
         do g.font = `${weight} ${px}px ${fontStack()}`; while (g.measureText(text).width > maxW && (px -= 2) > 20);
       };
+
+      if (!await breathe()) return;
 
       // The two footballers: the photo inset on the club's colour, the name
       // set wide under it and the shirt number in the corner.
@@ -1831,6 +1868,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         name: 'RONALDO', sub: 'Manchester United, 2008', num: '7',
         paper: '#c8102e', ink: '#ffffff', soft: 'rgba(255,255,255,0.78)', accent: '#fbe122',
       }));
+
+      if (!await breathe()) return;
 
       // Into the Data-verse: the team's painted wall, as a print on a mount.
       {
@@ -1924,6 +1963,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       }
 
     }
+
+    if (!await breathe()) return;
 
     // ══════════════════════════════════════════════════
     // THINGS THAT ARE ACTUALLY JAY'S
@@ -2053,6 +2094,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('camera', { center: new THREE.Vector3(2.06, deskSurf + 0.13, 1.04), size: [0.56, 0.32, 0.5], node: cam });
     }
 
+    if (!await breathe()) return;
+
     // The DJI Mini 4K, new in December 2026, for photographs from the air.
     // Built in millimetres like the camera, nose (and gimbal) along local +z:
     // grey shell over a darker belly, front arms high on little legs, rear arms
@@ -2177,6 +2220,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       S.envMats.push(gold);
       addPick('trophy', { center: new THREE.Vector3(SHELF_X + 0.14, SHELF_HIGH + 0.21, SHELF_Z), size: [0.36, 0.46, 0.32], node: trophy });
     }
+
+    if (!await breathe()) return;
 
     // A dev board (the buoy runs on an ESP32-S3), scaled up so it reads from the overview. Board-local:
     // x along the long edge, GPIO header at the back (-z), USB + Ethernet on
@@ -2373,6 +2418,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       addPick('bat', { center: new THREE.Vector3(set.position.x - 0.04, deskSurf + 0.2, set.position.z + 0.02), size: [0.62, 0.42, 0.62], node: set });
     }
 
+    if (!await breathe()) return;
+
     // ══════════════════════════════════════════════════
     // MONITORS
     // ══════════════════════════════════════════════════
@@ -2389,7 +2436,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // Things that can stand between the camera and a wall object.
     const occluders = [deskTop];
 
-    MONITORS.forEach((cfg, idx) => {
+    for (const [idx, cfg] of MONITORS.entries()) {
+      if (!await breathe()) return; // one monitor to a task: its note and glass are slow
       const id    = SCREEN_ORDER[idx];
       const color = new THREE.Color(0xffe2c8); // screen light, the same warm white on all three
       const group = new THREE.Group();
@@ -2530,7 +2578,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       scene.add(group);
       S.screens.push({ glowMat, glareMat });
-    });
+    }
+
+    if (!await breathe()) return;
 
     // ══════════════════════════════════════════════════
     // DUST IN THE LAMP'S BEAM
@@ -2584,7 +2634,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     let modelEnv = null;
     let pending = 3;
     const reveal = () => { if (!S.disposed) mount.dataset.ready = 'true'; };
-    const landed = () => { if (--pending === 0) reveal(); };
+    // Not while the pre-upload below is drawing the room a few objects at a time.
+    const landed = () => { if (--pending === 0 && !S.compiling) reveal(); };
     const loadModels = () => {
       if (S.disposed) return;
       if (modelEnv) for (const m of S.envMats) { m.envMap = modelEnv; m.envMapIntensity = 0.55; m.needsUpdate = true; }
@@ -2696,13 +2747,19 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         renderer.initTexture(map);
         if (performance.now() - t > 6) { await rest(); t = performance.now(); }
       }
+      // From where the first frame will look: left at the origin, the camera
+      // culled most of the room, so its geometry all went up in that first
+      // frame instead, as the visitor began to scroll.
+      camera.position.copy(S.overview.pos);
+      camera.lookAt(S.overview.look);
       // Lights stay on throughout: how many there are is part of every shader.
       const lit = (o) => { let l = false; o.traverse((x) => { l ||= x.isLight; }); return l; };
       const things = scene.children.filter((o) => o.visible && !lit(o));
       things.forEach((o) => { o.visible = false; });
-      for (let i = 0; i < things.length && !S.disposed;) {
+      // (The cap may show the room first: then the rest goes up in one frame.)
+      for (let i = 0; i < things.length && !S.disposed && !mount.dataset.ready;) {
         t = performance.now();
-        const some = things.slice(i, i += 12);
+        const some = things.slice(i, i += 4);
         some.forEach((o) => { o.visible = true; });
         renderer.shadowMap.needsUpdate = true;
         renderer.render(scene, camera);
@@ -2719,6 +2776,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       linked(Promise.all([renderer.compileAsync(scene, camera), linkShadows()])).then(upload).then(() => {
         S.compiling = false;
         if (S.disposed) return;
+        if (pending === 0) reveal();
         if (still) renderStill(); else start();
       });
     }, 0);
@@ -2789,6 +2847,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       if (!still) {
         if (!S.running) return;
         S.raf = requestAnimationFrame(tick);
+        // A camera that has settled needs no more than half of 144 Hz; one on the
+        // move (off its target) draws every frame.
+        if (now - S.last < IDLE_GAP && camera.position.distanceToSquared(S.targetPos) < 2.5e-5) return;
         if (!pace.ready()) return;
       }
       const dt = still ? 0 : Math.min((now - S.last) / 1000, 0.1);
@@ -3166,7 +3227,6 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // Focusing something inside a screen can make the browser scroll the
     // clipped DOM layer to "reveal" it, which would slide every monitor's
     // content off its monitor. Pin it back.
-    const cssEl = cssRenderer.domElement;
     const onCssScroll = () => { cssEl.scrollTop = 0; cssEl.scrollLeft = 0; };
     cssEl.addEventListener('scroll', onCssScroll);
 
@@ -3197,10 +3257,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
     onScreens?.(screenEls);
 
-    return () => {
-      S.disposed = true;
+    stopRoom = () => {
       stop();
-      onScreens?.(null);
       io.disconnect();
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
@@ -3219,6 +3277,18 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       clearInterval(dayTimer);
       clearInterval(winTimer);
       modelEnv?.dispose();
+    };
+    };
+    build().catch((e) => {
+      if (S.disposed) return;
+      console.warn(e);
+      onFail?.(); // the flat layout: its cleanup is the one below
+    });
+
+    return () => {
+      S.disposed = true;
+      stopRoom();
+      onScreens?.(null);
       S.steamPuffs.length = 0;
       S.rubiks.length = 0;
       scene.traverse((o) => {

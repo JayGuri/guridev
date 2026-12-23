@@ -8,7 +8,7 @@
   padding: 0 14px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font: 600 0.9375rem/1 var(--font-body);
   cursor: pointer;

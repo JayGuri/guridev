@@ -383,7 +383,9 @@ body.desk-wall .desk-intro {
 }
 @keyframes dt-pop { from { opacity: 0; transform: scale(0.7); } }
 .dt-scramble__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.dt-timer { margin-left: auto; font-size: 1.375rem; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.dt-timer { margin-left: auto; font-size: 1.375rem; font-weight: 600; color: var(--text-primary); font-variant-numeric: lining-nums; }
+/* Tabular only while the clock runs: stopped, its zeros match the card's. */
+.dt-scramble__row [data-on] ~ .dt-timer { font-variant-numeric: lining-nums tabular-nums; }
 
 /* Phones: the desk is a short sticky strip at the top, so the tag pins to the
    bottom of the screen, clear of the object it describes. */

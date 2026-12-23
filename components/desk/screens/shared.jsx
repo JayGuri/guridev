@@ -183,7 +183,7 @@ export function Figure({ value, label }) {
   const size = parts.length > 1 || to.length > 8 ? 'l' : to.length > 5 ? 'm' : 's';
   return (
     <li className="scr-fig" data-size={size}>
-      <strong className="scr-fig__value">
+      <strong className="scr-fig__value" data-counting={shown !== to || undefined}>
         {parts.length > 1 && <span className="scr-fig__from">{parts[0]} → </span>}
         <span aria-hidden="true">{shown}</span>
         <span className="sr-only">{to}</span>

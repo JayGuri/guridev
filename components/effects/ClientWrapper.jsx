@@ -47,7 +47,10 @@ function SectionName() {
       const band = [...under].at(-1)?.dataset.band;
       if (band) root.dataset.band = band; else delete root.dataset.band;
     }, { rootMargin: '0px 0px -92% 0px' });
-    document.querySelectorAll('[data-band]').forEach((el) => top.observe(el));
+    // Only inside main: <html> carries data-band too (lib/mumbai.js SKY_SCRIPT,
+    // for the first paint), and observing it, which never leaves the screen,
+    // kept the header dark over every section.
+    document.querySelectorAll('main [data-band]').forEach((el) => top.observe(el));
     return () => { io.disconnect(); top.disconnect(); delete root.dataset.band; };
   }, []);
   return (
@@ -63,7 +66,6 @@ export default function ClientWrapper({ children }) {
       <a className="skip-link" href="#main">Skip to content</a>
       <SmoothScroll />
       <StaggeredMenu
-        position="right"
         items={MENU_ITEMS}
         socialItems={SOCIALS}
         email={PERSON.email}

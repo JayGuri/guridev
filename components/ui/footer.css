@@ -22,6 +22,8 @@
 .ft-credit { margin-top: 4px; }
 .ft-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--rule); }
 .ft-credit a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
+/* A finger's height, by padding, so the line does not move. */
+@media (pointer: coarse) { .ft-credit a { padding-block: 4px; } }
 
 .ft-list { list-style: none; display: grid; gap: 8px; }
 nav .ft-list { grid-template-columns: repeat(2, max-content); column-gap: 40px; }

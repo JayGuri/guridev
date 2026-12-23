@@ -39,7 +39,7 @@
 .infinite-menu__action {
   transition:
     opacity 0.45s ease,
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.45s var(--ease-out);
 }
 
 .infinite-menu__title {

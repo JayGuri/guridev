@@ -1,7 +1,9 @@
 import { ViewTransition } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { PERSON, PROJECTS } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
+import BLUR from '@/lib/blur.json';
 import PageBar from '@/components/ui/PageBar';
 import ProjectTitle from '@/components/ui/ProjectTitle';
 import './work.css';
@@ -29,7 +31,7 @@ const ld = {
   '@type': 'CollectionPage',
   name: 'Write-ups',
   url: `${SITE_URL}/work`,
-  author: { '@type': 'Person', name: PERSON.name, url: SITE_URL },
+  author: { '@type': 'Person', '@id': `${SITE_URL}/#person`, name: PERSON.name, url: SITE_URL },
   hasPart: PROJECTS.map((p) => ({ '@type': 'CreativeWork', name: p.name, description: p.tagline, url: `${SITE_URL}/work/${p.id}` })),
 };
 
@@ -48,10 +50,11 @@ export default function WorkIndex() {
         </section>
 
         <ul className="cs-index wrap" role="list">
-          {PROJECTS.map((p) => (
+          {PROJECTS.map((p, i) => (
             <li key={p.id}>
               <Link href={`/work/${p.id}`} className="cs-pager__link" style={{ '--c': p.hue }}>
-                <span>{p.kind}</span>
+                <Frame p={p} eager={i < 3} />
+                <span className="cs-index__kind">{p.kind}</span>
                 <ProjectTitle id={p.id}><b>{p.name}</b></ProjectTitle>
                 <span className="cs-index__line">{p.tagline}</span>
               </Link>
@@ -69,5 +72,34 @@ export default function WorkIndex() {
       </footer>
     </div>
     </ViewTransition>
+  );
+}
+
+// What a card opens with: the project's first photograph, or, where there is
+// none to show, its first measured number set large in the same frame.
+function Frame({ p, eager }) {
+  const g = p.gallery?.[0];
+  if (!g) {
+    return (
+      <span className="cs-card__frame cs-card__stat">
+        <b className="readout">{p.stats[0].value}</b>
+        <span>{p.stats[0].label}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="cs-card__frame">
+      {/* alt="" keeps the link's name to the words below it; the photograph is
+          described on the write-up. The sizes are the grid's columns. */}
+      <Image
+        src={g.src}
+        alt=""
+        fill
+        sizes="(max-width: 773px) 100vw, (max-width: 1168px) 50vw, (max-width: 1551px) 33vw, 420px"
+        loading={eager ? 'eager' : 'lazy'}
+        style={{ objectPosition: g.pos ?? '50% 30%' }}
+        {...(BLUR[g.src] && { placeholder: 'blur', blurDataURL: BLUR[g.src] })}
+      />
+    </span>
   );
 }

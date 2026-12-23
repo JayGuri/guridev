@@ -61,7 +61,9 @@
 .hero-name {
   /* Masthead rule above, the name under it, sized off the column but never so
      tall that the question and the buttons leave the first screen. */
-  margin: auto 0 clamp(14px, 3vh, 36px) 0.0225em;
+  /* The y hangs below the name's box, by more the bigger the name is set, so
+     the space under it grows with the type too (the em here). */
+  margin: auto 0 calc(clamp(14px, 3vh, 36px) + 0.06em) 0.0225em;
   padding-top: 20px;
   font-family: var(--font-display);
   font-weight: 640;
@@ -260,6 +262,7 @@
   font-family: var(--font-display);
   font-weight: 500;
   font-size: 1.0625rem;
+  line-height: 1.25;
 }
 .photo-card-place {
   display: block;

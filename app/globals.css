@@ -55,6 +55,7 @@
   --measure: 1680px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* something already on screen, moving */
 }
 
 /* ─── Base ───────────────────────────────────────────────────────────── */
@@ -191,13 +192,13 @@ html.scroll-locked {
   text-wrap: pretty;
 }
 
-/* A measured number: tabular figures, so digits line up and do not jitter
-   while they count, without mono's full-width point and units. */
+/* A measured number. Not tabular: Mona Sans's tabular zero is slashed and
+   would sit beside plain ones. No tracking here either, since many of these
+   are small labels; the display-size ones tighten themselves. */
 .readout {
   font-family: var(--font-display);
   font-variant-numeric: lining-nums;
   font-stretch: 105%;
-  letter-spacing: -0.02em;
 }
 
 .text-link {
@@ -285,7 +286,7 @@ html.scroll-locked {
 ::view-transition-old(.page) { animation: 140ms ease-in both vt-fade reverse; }
 ::view-transition-new(.page) { animation: 240ms var(--ease-out) 80ms both vt-fade; }
 @keyframes vt-fade { from { opacity: 0; } }
-::view-transition-group(.morph) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+::view-transition-group(.morph) { animation-duration: 420ms; animation-timing-function: var(--ease-in-out); }
 ::view-transition-group(site-header) { animation: none; z-index: 100; }
 ::view-transition-old(site-header) { display: none; }
 ::view-transition-new(site-header) { animation: none; }
@@ -298,7 +299,10 @@ html.scroll-locked {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* None, not merely short: with any duration, `visibility` is itself
+       transitioned down to every child, so a dialog that had just opened could
+       not be focused yet (the console then ignored Escape). */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   ::view-transition-group(*),

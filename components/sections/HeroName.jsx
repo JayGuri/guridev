@@ -44,12 +44,19 @@ export default function HeroName({ name }) {
     const onMove = (e) => { cur.x = e.clientX; cur.y = e.clientY; wake(); };
     const onLeave = () => { cur.x = -1e4; cur.y = -1e4; wake(); };
 
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.documentElement.addEventListener('mouseleave', onLeave);
+    // Listen only while the name is on screen: further down, every move of the
+    // mouse would otherwise measure letters nobody can see.
+    const listen = (on) => {
+      const verb = on ? 'addEventListener' : 'removeEventListener';
+      window[verb]('pointermove', onMove, { passive: true });
+      document.documentElement[verb]('mouseleave', onLeave);
+    };
+    const io = new IntersectionObserver((entries) => listen(entries.at(-1).isIntersecting));
+    io.observe(h1);
     return () => {
+      io.disconnect();
+      listen(false);
       cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onMove);
-      document.documentElement.removeEventListener('mouseleave', onLeave);
     };
   }, []);
 

@@ -37,6 +37,8 @@ const nextConfig = {
     ];
   },
   images: {
+    // AVIF first, about a fifth smaller than WebP; slower only on the first request.
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
         protocol: 'https',

@@ -109,3 +109,57 @@ test('the 404 page has the site bar', async ({ page }) => {
   await page.goto(MISSING);
   await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Write-ups' })).toBeVisible();
 });
+
+// The desk is dark in either theme, so the header goes dark over it and only
+// over it. SKY_SCRIPT also marks <html> with data-band, which once kept the
+// header dark over every section below.
+test('the header takes the light theme past the desk', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const root = page.locator('html');
+  const header = page.locator('.staggered-menu-header');
+  const jump = (to) => page.evaluate((t) => window.__lenis.scrollTo(t, { immediate: true, force: true }), to);
+  await page.waitForFunction(() => window.__lenis);
+  await jump('#contact');
+  await expect(root).not.toHaveAttribute('data-band', /./);
+  await expect(header).toHaveCSS('color-scheme', 'light');
+  await jump(0);
+  await expect(root).toHaveAttribute('data-band', 'dark');
+});
+
+// With reduced motion a dialog must still take focus as it opens: the console
+// once did not, and then Escape could not close it.
+test('with reduced motion, the console and menu take focus and Escape closes them', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.waitForFunction(() => window.__lenis);
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#con-input')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Console' })).toBeHidden();
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await expect(page.locator('#staggered-menu-panel a').first()).toBeFocused();
+});
+
+test('the menu survives a quick open and close', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => window.__lenis);
+  const toggle = page.getByRole('button', { name: /menu/i });
+  const panel = page.locator('#staggered-menu-panel');
+  await toggle.click();
+  await page.waitForTimeout(80);
+  await toggle.click();
+  await expect(panel).toHaveAttribute('inert', '');
+  await expect(panel).toBeHidden();
+  await expect(page.locator('html')).not.toHaveClass(/scroll-locked/);
+  await page.mouse.move(400, 400);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+});
+
+test('the home page names the site, the person and the paper for search engines', async ({ page }) => {
+  await page.goto('/');
+  const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph'];
+  expect(graph.map((x) => x['@type'])).toEqual(['WebSite', 'ProfilePage', 'Person', 'ScholarlyArticle']);
+  expect((await page.request.get(new URL(graph[2].image).pathname)).status()).toBe(200);
+});

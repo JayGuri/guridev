@@ -8,7 +8,7 @@ import { getPosition, getMoonPosition, getMoonIllumination } from 'suncalc';
 import { palette, createSky, createClouds } from './sky';
 import { buildMumbai } from './mumbai';
 import { bearingDir, FACING, clamp01, easeInOut } from './kit';
-import { gpuPace } from '../../lib/gpu-pace';
+import { gpuPace, IDLE_GAP } from '../../lib/gpu-pace';
 
 const D2R = Math.PI / 180;
 const MUMBAI = { lat: 19.04, lng: 72.82, facing: FACING };
@@ -415,7 +415,9 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const gap = now - last;
-    if ((last && gap < minGap) || !pace.ready()) return;
+    // With no camera move, story, cloud or trip, the drift needs no more than half of 144 Hz.
+    const calm = !move && !dir.id && !dir.busy && veilA === veilTo;
+    if ((last && gap < (calm ? Math.max(minGap, IDLE_GAP) : minGap)) || !pace.ready()) return;
     const dt = last ? Math.min(0.1, gap / 1000) : 1 / 60;
     last = now;
     tick(dt);

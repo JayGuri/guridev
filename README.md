@@ -13,8 +13,9 @@ search. Desk links keep their place: `/?screen=about#desk`, `/?project=cubepalm#
 ## Stack
 
 - Next.js 16 (App Router), React 19 with the React Compiler
-- three.js for the desk; Lenis and GSAP for scroll
-- react-hook-form, zod and EmailJS for the contact form
+- three.js for the desk and the hero; Lenis for scroll; GSAP only inside the
+  glacial-lake story (`components/hero/buoy-kit.js`)
+- react-hook-form and EmailJS for the contact form
 - Mona Sans for type, Geist Mono for the console and the monitors' file tabs
 
 ## Running it
@@ -42,13 +43,28 @@ On Windows, PowerShell may refuse `npm` ("running scripts is disabled"). Either
 run `npm.cmd run dev`, or allow local scripts once:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
-GitHub Actions (`.github/workflows/check.yml`) runs all of it on every push and
-pull request. Accessibility, best practices and SEO must score 100 in
-Lighthouse; performance below 90 is a warning (the 3D desk costs it on phones).
-The screenshots in `tests/__screenshots__` are Linux ones made in CI: when a
-change to the look is intended, run the workflow by hand with *update
-screenshots* ticked, and it commits the new ones. Dependabot opens weekly
-updates, with Next and React together, and a monthly job opens an issue if a
+## Deploying
+
+A push to `main` goes live at https://guridev.vercel.app; a pull request gets
+its own preview address. Node 24 is what CI and Vercel use (`engines` in
+`package.json`); older ones only warn locally, but Lighthouse needs 22.19.
+
+GitHub Actions (`.github/workflows/check.yml`) checks every push and pull request:
+
+- `check`: lint, the self-checks, and known holes in the dependencies.
+- `site`: the built site in a browser, with axe in both themes.
+- `lighthouse`: accessibility, best practices and SEO must score 100, and the
+  JavaScript each page loads has a budget (`lighthouserc.json`). Performance
+  below 90 is only a warning: the 3D scenes cost it on phones.
+- `looks`: a pull request is compared with the screenshots of `main` in
+  `tests/__screenshots__` (Linux ones, made in CI). On `main` they are renewed,
+  and Vercel skips that commit (`vercel.json`). A pull request meant to change
+  the look fails this one; merge it anyway.
+
+Vercel does not wait for these unless told to: in the project's settings, under
+Deployment Checks, add `check` and `site`.
+
+Dependabot opens updates once a month, and a monthly job opens an issue if a
 link on the site has broken.
 
 On Vercel, page views (Web Analytics) and Core Web Vitals (Speed Insights) are
@@ -77,12 +93,14 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
   every 15 minutes. For screenshots: `?at=21:30&date=2026-06-01&weather=storm`
   (clear, cloudy, rain, storm, fog), `&tier=low`, and `&story=lake&beat=2`.
 - `components/sections/`: the hero, the desk section, research, societies,
-  photography and contact.
+  photography and contact. The photo sphere and strip are in
+  `DarkroomGallery.jsx`, loaded when needed.
 - `components/desk/screens/`: the three monitor screens. On phones and with
   reduced motion they render as a normal page instead of in 3D.
 - `app/work/[id]/`: the write-up pages and their share images (fonts for those
   in `assets/fonts/`). GitHub's last-push date comes from `lib/github.js`.
 - `lib/commands.js`: every console command. `lib/commands.check.mjs` checks them.
+  The console's panel (`components/ui/ConsolePanel.jsx`) loads on first use.
 - `scripts/photos.mjs`: builds the photography manifest. See `PHOTOS.md`.
 
 ## Credits

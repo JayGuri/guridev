@@ -44,6 +44,7 @@
 .cs-crumbs a { color: var(--text-secondary); text-decoration: none; }
 .cs-crumbs a:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 .cs-crumbs [aria-current] { color: var(--cs-ink); }
+@media (pointer: coarse) { .cs-crumbs a { padding-block: 4px; } }
 .cs-head { padding-block: clamp(48px, 9vw, 120px) clamp(32px, 5vw, 64px); }
 .cs-meta {
   display: flex;
@@ -95,7 +96,10 @@
   transition: transform 0.6s var(--ease-out);
 }
 .cs-shot--lead img { aspect-ratio: 16 / 9; max-height: 78svh; }
-.cs-shot:hover img { transform: scale(1.02); }
+/* Lift and zoom only where a pointer can hover: a tap would leave them stuck. */
+@media (hover: hover) and (pointer: fine) {
+  .cs-shot:hover img { transform: scale(1.02); }
+}
 .cs-shot figcaption {
   padding: 12px 16px 14px;
   font-size: 0.875rem;
@@ -150,6 +154,7 @@
   font-size: clamp(2rem, 3.6vw, 3.25rem);
   font-weight: 760;
   line-height: 1;
+  letter-spacing: -0.02em;
   color: var(--cs-ink);
 }
 .cs-stats span { display: block; margin-top: 10px; max-width: 30ch; font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
@@ -218,8 +223,11 @@
 .cs-pager__link b { justify-self: start; }
 .cs-pager__link--next b { justify-self: end; }
 .cs-pager__link span { font-size: 0.875rem; color: var(--text-tertiary); }
-.cs-pager__link b { font-family: var(--font-display); font-weight: 720; font-stretch: 112%; font-size: var(--step-2); }
-.cs-pager__link:hover { border-color: var(--c, var(--border-hover)); transform: translateY(-2px); }
+.cs-pager__link b { font-family: var(--font-display); font-weight: 720; font-stretch: 112%; font-size: var(--step-2); line-height: 1.15; text-wrap: balance; }
+.cs-pager__link:hover { border-color: var(--c, var(--border-hover)); }
+@media (hover: hover) and (pointer: fine) {
+  .cs-pager__link:hover { transform: translateY(-2px); }
+}
 .cs-pager__link:active { transform: scale(0.99); }
 
 /* /work: the same cards, one per write-up. */
@@ -240,12 +248,25 @@
 .cs-index .cs-pager__link {
   height: 100%;
   align-content: start;
-  /* The project's colour at rest too: a rule along the top and a faint wash. */
-  background:
-    linear-gradient(var(--c), var(--c)) top / 100% 2px no-repeat,
-    color-mix(in srgb, var(--c) 5%, transparent);
+  /* The project's colour at rest too: a rule under the picture and a faint wash. */
+  background: color-mix(in srgb, var(--c) 5%, transparent);
 }
-.cs-index .cs-pager__link span:first-child { color: light-dark(color-mix(in oklab, var(--c) 50%, black), var(--c)); font-weight: 600; }
+/* Edge to edge at the top of the card, out past its padding. */
+.cs-card__frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  margin: -24px -24px 12px;
+  overflow: hidden;
+  border-radius: calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px) 0 0;
+  border-bottom: 2px solid var(--c);
+  background: var(--bg-surface);
+}
+.cs-card__frame img { object-fit: cover; }
+.cs-index .cs-card__stat { display: grid; align-content: center; gap: 10px; padding: 24px; }
+.cs-card__stat b { font-size: clamp(2.75rem, 4.4vw, 4rem); font-weight: 760; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; color: light-dark(color-mix(in oklab, var(--c) 50%, black), var(--c)); }
+.cs-pager__link .cs-card__stat span { max-width: 30ch; font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
+.cs-index .cs-pager__link .cs-index__kind { color: light-dark(color-mix(in oklab, var(--c) 50%, black), var(--c)); font-weight: 600; }
 .cs-pager__link .cs-index__line { font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
 
 .cs-foot {
@@ -303,5 +324,5 @@
   .cs-title { animation: none; font-size: 3rem; }
   .cs-head { padding-block: 16px 24px; }
   .cs-row, .cs-shot, .cs-index li { break-inside: avoid; }
-  .cs-index .cs-pager__link span:first-child { color: var(--text-primary); }
+  .cs-index .cs-pager__link .cs-index__kind, .cs-index .cs-card__stat b { color: var(--text-primary); }
 }

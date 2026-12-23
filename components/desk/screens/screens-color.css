@@ -75,12 +75,12 @@
 }
 .scr-gal__frame img[data-on] { opacity: 1; transform: scale(1); }
 .scr-gal__cap { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: var(--soft); }
-.scr-gal__text { min-width: 0; animation: scr-in 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.scr-gal__text { min-width: 0; animation: scr-in 400ms var(--ease-out) both; }
 /* Each dot sits in a 24px target (WCAG 2.2 target size); the dot is drawn inside. */
 .scr-gal__dots { display: flex; flex: none; }
 .scr .scr-gal__dots button {
   position: relative; width: 24px; height: 24px; background: none;
-  transition: width 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: width 300ms var(--ease-out);
 }
 .scr .scr-gal__dots button::before {
   content: ''; position: absolute; inset: 7.5px; border-radius: 99px; background: rgba(230, 236, 238, 0.28);
@@ -146,7 +146,7 @@
   animation: pj-pulse 3.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
 }
 @keyframes pj-pulse { from { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } to { transform: translateY(var(--run, 300px)); opacity: 0; } }
-.pj-flow li { position: relative; display: grid; gap: 4px; padding-left: 36px; animation: scr-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--n) * 90ms) both; }
+.pj-flow li { position: relative; display: grid; gap: 4px; padding-left: 36px; animation: scr-in 500ms var(--ease-out) calc(var(--n) * 90ms) both; }
 .pj-flow li::before {
   content: ''; position: absolute; left: 0; top: 0.28em; width: 16px; height: 16px; border-radius: 50%;
   background: #121A1F; border: 2px solid var(--hue); box-shadow: 0 0 0 5px var(--hue-soft);
@@ -216,21 +216,23 @@
   animation: scr-caret 0.5s steps(1) infinite;
 }
 @keyframes scr-caret { 50% { opacity: 0; } }
-.desk-screen__content[data-awake] .scr-boot { animation: scr-boot 0.95s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.desk-screen__content[data-awake] .scr-boot { animation: scr-boot 0.95s var(--ease-out) both; }
 .desk-screen__content[data-awake] .scr-boot span { animation: scr-type 0.4s steps(var(--len)) 0.06s both; }
 @keyframes scr-boot { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes scr-type { from { width: 0; } }
-.desk-screen__content[data-awake] .scr--monitor .scr-body { animation: scr-wake 0.45s cubic-bezier(0.23, 1, 0.32, 1) 0.5s both; }
+.desk-screen__content[data-awake] .scr--monitor .scr-body { animation: scr-wake 0.45s var(--ease-out) 0.5s both; }
 @keyframes scr-wake { from { opacity: 0; transform: translateY(10px) scale(0.995); } }
 
 /* Points arrive in order, like lines landing in a log. */
-.scr--monitor :is(.xp-points, .pj-points) li { animation: scr-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.scr--monitor :is(.xp-points, .pj-points) li { animation: scr-in 0.4s var(--ease-out) both; }
 .scr--monitor :is(.xp-points, .pj-points) li:nth-child(1) { animation-delay: 60ms; }
 .scr--monitor :is(.xp-points, .pj-points) li:nth-child(2) { animation-delay: 110ms; }
 .scr--monitor :is(.xp-points, .pj-points) li:nth-child(3) { animation-delay: 155ms; }
 .scr--monitor :is(.xp-points, .pj-points) li:nth-child(4) { animation-delay: 195ms; }
 .scr--monitor :is(.xp-points, .pj-points) li:nth-child(n + 5) { animation-delay: 230ms; }
-.scr .scr-fig__value { font-variant-numeric: tabular-nums; }
+/* Tabular only while it counts up, so it does not jitter; at rest the zero is
+   the same plain one as everywhere else. */
+.scr .scr-fig__value[data-counting] { font-variant-numeric: lining-nums tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   .desk-screen__content[data-awake] .scr-boot, .desk-screen__content[data-awake] .scr-boot span,

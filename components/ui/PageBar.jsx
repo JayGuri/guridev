@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Mark from '@/components/ui/Mark';
 import { ConsoleButton } from '@/components/ui/Console';
-import { PERSON } from '@/lib/content';
+import { NAME } from '@/lib/site';
 import './pagebar.css';
 
 // The bar on every page but the home page (which has the menu): the name, the
@@ -17,7 +17,7 @@ export default function PageBar({ desk = '/#desk', current, overlay = false }) {
   return (
     // Named, so it stays put while the page under it slides (view transitions).
     <header className={`pb wrap${overlay ? ' pb--overlay' : ''}`} style={{ viewTransitionName: 'site-header' }}>
-      <Link href="/" className="pb-home"><Mark />{PERSON.name}</Link>
+      <Link href="/" className="pb-home"><Mark />{NAME}</Link>
       <nav className="pb-nav" aria-label="Site">
         {links.map((l) => (
           <Link

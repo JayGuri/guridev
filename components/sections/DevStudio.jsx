@@ -12,22 +12,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
-import { useInView } from 'framer-motion';
 import { track } from '@vercel/analytics';
 import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK } from '@/lib/content';
 import { useReducedMotion } from '@/lib/useReducedMotion';
+import { useInView } from '@/lib/useInView';
 import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
 import ExperienceScreen from '@/components/desk/screens/ExperienceScreen';
 import ProjectsScreen from '@/components/desk/screens/ProjectsScreen';
 import AboutScreen from '@/components/desk/screens/AboutScreen';
-import PhotoReel from '@/components/desk/PhotoReel';
-import WallPanel from '@/components/desk/WallPanel';
-import DeskTag from '@/components/desk/DeskTag';
 import { DeskContext } from '@/components/desk/deskContext';
 import { mumbaiHour, mumbaiClock, daylight } from '@/lib/mumbai';
 import '@/components/desk/desk.css';
+// The stage's buttons and hint are styled here too, so it cannot wait for WallPanel.
+import '@/components/desk/wall.css';
 
 const RoomScene = dynamic(() => import('@/components/effects/RoomScene'), { ssr: false });
+// The first two bring the photo manifest with them: fetched with the scene, not with the page.
+const PhotoReel = dynamic(() => import('@/components/desk/PhotoReel'), { ssr: false });
+const DeskTag = dynamic(() => import('@/components/desk/DeskTag'), { ssr: false });
+const WallPanel = dynamic(() => import('@/components/desk/WallPanel'), { ssr: false });
 
 const SCREEN_COMPONENTS = { experience: ExperienceScreen, projects: ProjectsScreen, about: AboutScreen };
 const COUNTS = [EXPERIENCE.length, PROJECTS.length, ABOUT.length];
@@ -482,13 +485,13 @@ export default function DevStudio() {
         <Switcher active={active} items={scrollItems} showCount={pinned} onJump={onJump} />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="desk__poster" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" data-gone={screenEls ? true : undefined} />
+      <img className="desk__poster" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" />
       {sceneReady && <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
       <div className="desk__fade" ref={fadeRef} aria-hidden="true" />
       {pinned && <Intro innerRef={introRef} pinned />}
       <WallHint wall={wall} />
-      <WallPanel id={wall.open} onClose={closeWall} />
-      <DeskTag id={wall.focus} onClose={closeWall} />
+      {screenEls && <WallPanel id={wall.open} onClose={closeWall} />}
+      {screenEls && <DeskTag id={wall.focus} onClose={closeWall} />}
       {mode !== 'still' && <DeskKeys />}
     </div>
   );
