@@ -1,4 +1,4 @@
-# On every pull request, and on every push to main. Vercel builds the site
+# On every push and pull request. Vercel builds the site
 # itself; this catches what a build would not. Vercel can be told to wait for
 # `check` and `site` before a deployment goes live (README, "Deploying").
 #   check       lint and the self-checks: console commands, the Mumbai clock,
@@ -6,24 +6,25 @@
 #   site        the built site in a browser: every page loads with no console
 #               errors, the console and write-ups work, axe finds nothing
 #   lighthouse  scores and JavaScript budgets
-#   looks       a pull request is compared with main's screenshots, so an update
-#               that moves something shows. What is pushed to main is the look
+#   looks       a branch is compared with main's screenshots, so an update that
+#               moves something shows. What is pushed to main is the look
 #               that was meant: its screenshots become the new reference.
 name: check
 
 on:
   push:
-    branches: [main]
+    # Dependabot's branches are checked through their pull requests.
+    branches-ignore: ['dependabot/**']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a pull request replaces the run before it; main's all finish.
+# A newer push to a branch replaces the run before it; main's all finish.
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   # Canonical links and the sitemap name the real site, as on Vercel.
@@ -106,7 +107,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Compare with main's look
-        if: github.event_name == 'pull_request'
+        if: github.ref != 'refs/heads/main'
         run: npx playwright test --project=visual
       - name: Take the new look as the reference
         if: github.ref == 'refs/heads/main'

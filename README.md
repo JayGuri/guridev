@@ -56,10 +56,10 @@ GitHub Actions (`.github/workflows/check.yml`) checks every push and pull reques
 - `lighthouse`: accessibility, best practices and SEO must score 100, and the
   JavaScript each page loads has a budget (`lighthouserc.json`). Performance
   below 90 is only a warning: the 3D scenes cost it on phones.
-- `looks`: a pull request is compared with the screenshots of `main` in
+- `looks`: a branch is compared with the screenshots of `main` in
   `tests/__screenshots__` (Linux ones, made in CI). On `main` they are renewed,
-  and Vercel skips that commit (`vercel.json`). A pull request meant to change
-  the look fails this one; merge it anyway.
+  and Vercel skips that commit (`vercel.json`). A branch meant to change the
+  look fails this one; merge it anyway.
 
 Vercel does not wait for these unless told to: in the project's settings, under
 Deployment Checks, add `check` and `site`.

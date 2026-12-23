@@ -33,6 +33,8 @@ export const metadata = {
   keywords: [PERSON.name, PERSON.fullName, 'full-stack developer', 'machine learning', 'IIT Bombay', 'Next.js', 'Three.js', 'Mumbai', 'portfolio'],
   alternates: { canonical: '/' },
   robots: { index: true, follow: true },
+  // Google Search Console checks for this from time to time: keep it.
+  verification: { google: 'aIalKqpwotVziEU3dGJtVLI1uQ7Ob9j8TS5VKEV-NOg' },
   openGraph: {
     title: shareTitle,
     description,
