@@ -116,7 +116,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
 
   // ── Worlds ──
   const sky = createSky({ stars: tier === 'high' ? 1800 : 900 });
-  const mumbai = await buildMumbai({ tier, width: W * dpr, height: H * dpr });
+  const mumbai = await buildMumbai({ tier, width: W * dpr, height: H * dpr, unstrung: overrides.still });
   const mClouds = createClouds({ max: tier === 'high' ? 40 : 20 });
   mumbai.scene.add(mClouds.group, sky.group);
   const sizeWorlds = () => { mumbai.resize(W, H, dpr); lake?.resize(W * dpr, H * dpr); };
@@ -413,9 +413,20 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   ro.observe(host);
 
   // Compile every shader before the first frame, off the main thread where the browser can.
-  try { await renderer.compileAsync(mumbai.scene, camera); } catch { /* compiles on first use instead */ }
+  // For the screen and for the water's mirror, whose target changes the variant.
   tick(1 / 60);
+  try {
+    renderer.setRenderTarget(mumbai.water.mesh.getRenderTarget());
+    const mirror = renderer.compileAsync(mumbai.scene, camera);
+    renderer.setRenderTarget(null);
+    await Promise.race([Promise.all([mirror, renderer.compileAsync(mumbai.scene, camera)]), new Promise((r) => setTimeout(r, 6000))]);
+  } catch { /* compiles on first use instead */ }
   render();
+  // Where each missing cable runs, as fractions of the picture (scripts/hero-stills.mjs).
+  if (overrides.still) {
+    const on = (p) => { _v.copy(p).project(camera); return [(_v.x + 1) / 2, (1 - _v.y) / 2]; };
+    window.__heroCables = mumbai.loose.map((c) => [c.i, ...on(c.a), ...on(c.b)]);
+  }
   wake();
 
   return {

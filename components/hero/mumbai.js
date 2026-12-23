@@ -318,7 +318,7 @@ function satelliteMaterial() {
 // the page stays responsive while the scene assembles.
 const idle = () => new Promise((r) => setTimeout(r, 0));
 
-export async function buildMumbai({ tier = 'high', width = 1280, height = 720 }) {
+export async function buildMumbai({ tier = 'high', width = 1280, height = 720, unstrung = false }) {
   const low = tier === 'low';
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x000000, 0.0018);
@@ -393,7 +393,9 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
   scene.add(piers);
 
   // Cables: a semi-fan from the upper mast to the deck's centre line, both ways.
-  const cableList = [];
+  // `unstrung` leaves the near tower without its cables, for the stills the
+  // page opens on (scripts/hero-stills.mjs): there the page strings them.
+  const cableList = [], loose = [];
   pylons.forEach((t, ti) => {
     const top = t.H - 0.5, bottom = t.H * 0.66;
     t.cables.forEach((n, dirIdx) => {
@@ -402,7 +404,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
         const f = (i + 1) / n;
         const a = new THREE.Vector3(t.p.x, THREE.MathUtils.lerp(bottom, top, f), t.p.z);
         const b = at(t.s + dir * THREE.MathUtils.lerp(1.6, t.reach, f)).setY(DECK_Y + 0.05);
-        cableList.push({ a, b, tower: ti });
+        (unstrung && ti === 0 ? loose : cableList).push({ a, b, i, tower: ti });
       }
     });
   });
@@ -948,7 +950,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720 })
   };
 
   return {
-    scene, water, update, story, shots, anchors, summit, pickers, PICK,
+    scene, water, update, story, shots, anchors, summit, pickers, PICK, loose,
     satellite: () => state.satPos,
     /** CSS size and pixel ratio: the mirror renders in device pixels, line widths are in CSS pixels. */
     resize(w, h, dpr) { water.resize(w * dpr, h * dpr); cableMat.resolution.set(w, h); cableMirrorMat.resolution.set(w, h); },

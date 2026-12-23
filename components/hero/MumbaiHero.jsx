@@ -1,14 +1,15 @@
 'use client';
 
 // The live Mumbai scene behind the hero, the four things in it you can open,
-// and the story each one tells. The 3D engine loads after the page has, so
-// the name and the ways in never wait for it; until then (and without WebGL)
-// a CSS sky for the hour stands in. Each story replaces the hero's text with
+// and the story each one tells. The page opens on a picture of the scene
+// (HeroStill.jsx) and strings the bridge while the 3D engine loads; the live
+// scene then fades in over it, in the same place. Without WebGL the picture stays. Each story replaces the hero's text with
 // a caption that reads itself aloud on request, a beat at a time.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HERO_SCENE } from '@/lib/content';
 import { mumbaiNow } from './live';
+import HeroStill from './HeroStill';
 import './hero.css';
 
 const STORIES = HERO_SCENE.stories;
@@ -57,30 +58,36 @@ export default function MumbaiHero() {
   }, []);
   useEffect(() => { handlers.current = { openStory }; }, [openStory]);
 
-  // The engine: after load and a quiet moment, never in the way of the first paint.
+  // The engine: fetched at once, started in the first quiet moment after the paint.
   useEffect(() => {
-    let cancelled = false, engine = null, timer = 0;
+    let cancelled = false, engine = null;
+    const idle = (fn) => ('requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 900 }) : setTimeout(fn, 100));
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const q = new URLSearchParams(window.location.search);
-    const overrides = { at: q.get('at'), date: q.get('date'), weather: q.get('weather') };
+    const overrides = { at: q.get('at'), date: q.get('date'), weather: q.get('weather'), still: q.has('still') };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
     const tier = q.get('tier') ?? (coarse || weak ? 'low' : 'high');
     const data = mumbaiNow();
 
     const go = async () => {
-      const { createEngine } = await import('./engine');
+      const [{ createEngine }] = await Promise.all([import('./engine'), new Promise((r) => { idle(r); })]);
       if (cancelled) return;
       setReduced(mq.matches);
       setCanSpeak('speechSynthesis' in window);
       engine = await createEngine({
         canvas: canvasRef.current, veil: veilRef.current, tier, reduced: mq.matches, overrides,
-        onReady: () => !cancelled && setReady(true),
+        // The last cable goes up before the water starts to move.
+        onReady: async () => {
+          const strung = [...rootRef.current?.querySelectorAll('.hs-pic i') ?? []].flatMap((el) => el.getAnimations());
+          await Promise.race([Promise.allSettled(strung.map((a) => a.finished)), new Promise((r) => setTimeout(r, 2500))]);
+          if (!cancelled) setReady(true);
+        },
         onPick: (id) => handlers.current.openStory?.(id),
         onHover: (id) => !cancelled && setHover(id),
         onRejected: (n) => !cancelled && setRejected(n),
       });
-      if (!engine) return;
+      if (!engine) { rootRef.current?.setAttribute('data-still', ''); return; }
       if (cancelled) { engine.destroy(); return; }
       engineRef.current = engine;
       engine.setMarkers(new Map(Object.entries(markerEls.current)));
@@ -88,15 +95,12 @@ export default function MumbaiHero() {
       const s = q.get('story');
       if (BY_ID[s]) handlers.current.openStory?.(s, Math.min(Number(q.get('beat')) || 0, BY_ID[s].beats.length - 1));
     };
-    const schedule = () => {
-      timer = setTimeout(() => ('requestIdleCallback' in window ? window.requestIdleCallback(go, { timeout: 2500 }) : go()), tier === 'low' ? 1600 : 300);
-    };
-    if (document.readyState === 'complete') schedule();
-    else window.addEventListener('load', schedule, { once: true });
+    // A phone gets the page's own files first.
+    if (tier === 'high' || document.readyState === 'complete') go();
+    else window.addEventListener('load', go, { once: true });
     return () => {
       cancelled = true;
-      clearTimeout(timer);
-      window.removeEventListener('load', schedule);
+      window.removeEventListener('load', go);
       engine?.destroy();
       engineRef.current = null;
     };
@@ -152,6 +156,7 @@ export default function MumbaiHero() {
 
   return (
     <div ref={rootRef} className="hs" data-ready={ready || undefined}>
+      <HeroStill />
       <canvas ref={canvasRef} className="hs-canvas" aria-hidden="true" />
       <div ref={veilRef} className="hs-veil" aria-hidden="true" />
 

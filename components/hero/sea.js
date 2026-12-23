@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { rng } from './kit';
 
-/** A tileable wave normal map, made once: wave trains with whole-number wave counts. */
+/** A tileable wave normal map, made once: wave trains with whole-number wave counts. `size` is a power of two. */
 function waveNormals(size = 256, seed = 5) {
   const r = rng(seed);
   const waves = [];
@@ -16,16 +16,17 @@ function waveNormals(size = 256, seed = 5) {
     const kx = Math.round((r() - 0.5) * 9);
     const ky = Math.max(1, Math.round(1 + r() * 11)) * (r() < 0.5 ? -1 : 1);
     const k = Math.hypot(kx, ky);
-    waves.push({ kx, ky, amp: 1 / Math.pow(k, 1.25), ph: r() * Math.PI * 2 });
+    const amp = 1 / Math.pow(k, 1.25), ph = r() * Math.PI * 2;
+    // Whole-number wave counts repeat every `size` steps: one table per wave.
+    const cos = Float32Array.from({ length: size }, (_, n) => Math.cos((Math.PI * 2 * n) / size + ph) * amp * Math.PI * 2);
+    waves.push({ kx, ky, cos });
   }
   const data = new Uint8Array(size * size * 4);
-  const TAU = Math.PI * 2;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const u = x / size, v = y / size;
       let du = 0, dv = 0;
       for (const w of waves) {
-        const c = Math.cos(TAU * (w.kx * u + w.ky * v) + w.ph) * w.amp * TAU;
+        const c = w.cos[(w.kx * x + w.ky * y) & (size - 1)];
         du += c * w.kx; dv += c * w.ky;
       }
       const s = 0.018;

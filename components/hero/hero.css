@@ -1,8 +1,8 @@
 /* The live Mumbai hero: the scene, the things in it you can open, and the
    story panel. The hero is dark in either theme (it is a view of the sky). */
 
-/* Until the scene is drawn, and without WebGL: a CSS sky for the hour,
-   chosen by the head script in app/layout.js (lib/mumbai.js, SKY_SCRIPT). */
+/* Under everything, until the picture arrives: a CSS sky for the hour, chosen
+   by the head script in app/layout.js (lib/mumbai.js, SKY_SCRIPT). */
 .hero {
   --sky-z: #04060d; --sky-h: #0b1222; --sea: #03050a; --horizon: 44%;
   color-scheme: dark;
@@ -11,12 +11,38 @@
   background:
     linear-gradient(to bottom, var(--sky-z) 0%, var(--sky-h) calc(var(--horizon) - 0.5%), color-mix(in srgb, var(--sky-h) 55%, var(--sea)) var(--horizon), var(--sea) 100%);
 }
+.hero { --cable: rgba(243, 236, 220, 0.62); }
+:root[data-sky='day'] .hero { --cable: rgba(236, 242, 246, 0.55); }
+:root[data-sky='dusk'] .hero { --cable: rgba(214, 186, 176, 0.5); }
 :root[data-sky='dawn'] .hero { --sky-z: #1b2c5e; --sky-h: #8d5f74; --sea: #0e121b; }
 :root[data-sky='day'] .hero { --sky-z: #3b72b8; --sky-h: #c3d2dc; --sea: #1e3848; }
 :root[data-sky='dusk'] .hero { --sky-z: #28457f; --sky-h: #e39a6a; --sea: #16202b; }
 @media (max-aspect-ratio: 112 / 100) { .hero { --horizon: 42.5%; } }
 
 .hs { position: absolute; inset: 0; overflow: hidden; }
+.hs-still { position: absolute; inset: 0; container-type: size; overflow: hidden; }
+/* Sized and placed as the live camera frames the scene (homeView in engine.js):
+   the horizon stays 44% down (42.5% on a tall screen) at any shape of window. */
+.hs-pic { position: absolute; left: 50%; background: var(--hero-still) 0 0 / 100% 100% no-repeat; }
+.hs-pic--wide { top: 44%; width: max(100cqw, 147.35cqh); aspect-ratio: 1920 / 1303; transform: translate(-50%, -44%); }
+.hs-pic--tall { top: 42.1%; width: max(100cqw, 47.78cqh); aspect-ratio: 430 / 900; transform: translate(-50%, -42.1%); display: none; }
+@media (max-aspect-ratio: 112 / 100) {
+  .hs-pic--wide { display: none; }
+  .hs-pic--tall { display: block; }
+}
+/* A cable: from the mast, down to the deck. */
+.hs-pic i {
+  position: absolute;
+  height: 1.2px;
+  margin-top: -0.6px;
+  background: linear-gradient(90deg, var(--cable), var(--cable) 60%, color-mix(in srgb, var(--cable) 70%, transparent));
+  transform-origin: 0 50%;
+  animation: hs-string 0.62s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation-delay: calc(0.25s + var(--i) * 0.062s);
+}
+@keyframes hs-string { from { scale: 0 1; } }
+/* Once the live scene covers it, it is put away. */
+.hs[data-ready] .hs-still { visibility: hidden; transition: visibility 0s 1.6s; }
 .hs-canvas {
   position: absolute;
   inset: 0;
@@ -72,7 +98,8 @@
 .hero-live__size { visibility: hidden; font-variant-numeric: tabular-nums; }
 .hero-live__now { font-variant-numeric: tabular-nums; }
 .hero-live__hint { color: var(--text-tertiary); }
-.hero:not(:has(.hs[data-ready])) .hero-live__hint { visibility: hidden; }
+.hero-live__wait { color: var(--text-tertiary); }
+.hero:not(:has(.hs[data-ready])) .hero-live__hint, .hero:has(.hs[data-ready], .hs[data-still]) .hero-live__wait { display: none; }
 .hero-live__tap { display: none; }
 @media (hover: none) { .hero-live__tap { display: inline; } .hero-live__click { display: none; } }
 
@@ -294,7 +321,7 @@
   .hs-more { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hs-dot::after { animation: none; }
+  .hs-dot::after, .hs-pic i { animation: none; }
   .hs-say span { animation: none; }
   .hs-story { animation: none; }
 }

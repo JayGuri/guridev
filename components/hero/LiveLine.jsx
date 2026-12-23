@@ -29,6 +29,7 @@ export default function LiveLine() {
       <span className="hero-live__size" aria-hidden="true">{LONGEST} Click the mountain, the bridge, the boats or the satellite.</span>
       <span>
         <span className="hero-live__now">{text}</span>{' '}
+        <span className="hero-live__wait" aria-hidden="true">Stringing the Sea Link, cable by cable.</span>
         <span className="hero-live__hint"><span className="hero-live__click">Click</span><span className="hero-live__tap">Tap</span> the mountain, the bridge, the boats or the satellite.</span>
       </span>
     </p>
