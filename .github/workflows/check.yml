@@ -84,6 +84,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx lhci autorun
+      # Names what failed on the run's own page, not only in the log.
+      - if: failure()
+        run: |
+          jq -r '.[] | select(.passed == false) | "::\(if .level == "warn" then "warning" else "error" end)::\(.url) \(.auditId // .name) \(.auditProperty // ""): \(.actual), wanted \(.operator) \(.expected)"' .lighthouseci/assertion-results.json
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
