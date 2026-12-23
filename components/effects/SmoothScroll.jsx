@@ -19,7 +19,7 @@ export default function SmoothScroll() {
     // drops the smoothing, and programmatic scrolls jump instead of gliding.
     const lenis = new Lenis({
       smoothWheel: !reduce,
-      lerp: 0.1,
+      lerp: 0.18, // enough to round off a wheel's steps; at 0.1 the page trailed the hand by half a second
       anchors: false,
     });
     if (reduce) {

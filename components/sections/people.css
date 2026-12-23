@@ -1,4 +1,4 @@
-/* Societies and hackathons: justified photo rows, captions set like Research's. */
+/* Societies and hackathons: one list, one wall of justified photo rows. */
 
 /* The rooms where the work was done with other people. Dark like the rest of
    the site (it used to be a light band, and the flash from black to white and
@@ -19,35 +19,25 @@
   margin-bottom: clamp(40px, 6vw, 80px);
 }
 
-.pp-group + .pp-group {
-  margin-top: clamp(56px, 8vw, 120px);
-  padding-top: clamp(40px, 5vw, 72px);
-  border-top: 1px solid var(--rule);
-}
-.pp-top {
+/* What they were: one row of four, hairline on top like Research's index. */
+.pp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: clamp(28px, 4vw, 64px);
-  align-items: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(24px, 2.6vw, 44px);
 }
-/* Every second group faces the other way. */
-.pp-group:nth-of-type(even) .pp-top { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
-.pp-group:nth-of-type(even) .pp-text { order: 1; }
+.pp-list li { border-top: 1px solid var(--rule); padding-top: 20px; transition: border-color 0.2s ease; }
+.pp-name { font-family: var(--font-display); font-size: clamp(1.25rem, 1.7vw, 1.5rem); font-weight: 760; font-stretch: 112%; letter-spacing: -0.015em; line-height: 1.15; }
+.pp-role { margin-top: 8px; font-size: 0.9375rem; font-weight: 600; color: var(--accent-text, var(--accent)); }
+.pp-line { margin-top: 14px; font-size: 0.9375rem; color: var(--text-secondary); line-height: 1.6; max-width: 44ch; text-wrap: pretty; }
 
-.pp-text { position: sticky; top: 112px; }
-.pp-name { font-family: var(--font-display); font-size: clamp(1.625rem, 2.6vw, 2.25rem); font-weight: 760; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
-.pp-role { margin-top: 10px; font-size: 0.9375rem; font-weight: 600; color: var(--accent-text, var(--accent)); }
-.pp-line { margin-top: 18px; color: var(--text-secondary); line-height: 1.6; max-width: 44ch; text-wrap: pretty; }
-.pp-figures { margin: 28px 0 0; display: grid; border-top: 1px solid var(--rule); }
-.pp-figures > div { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 16px; padding-block: 12px; border-bottom: 1px solid var(--rule); }
-.pp-figures dt { font-size: 0.875rem; color: var(--text-tertiary); }
-.pp-figures dd { margin: 0; flex: 0 0 7.2em; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
-
-.pp-row { display: flex; gap: clamp(12px, 1.6vw, 24px); align-items: flex-start; }
-.pp-row--more { margin-top: clamp(24px, 3vw, 44px); }
+.pp-row { display: flex; gap: clamp(12px, 1.6vw, 24px); align-items: flex-start; margin-top: clamp(24px, 3vw, 44px); }
+.pp-list + .pp-row { margin-top: clamp(40px, 5vw, 72px); }
 
 /* Grow by aspect ratio: equal heights across a row, no cropping. */
-.pp-shot { flex: var(--ar) 1 0%; min-width: 0; }
+.pp-shot { flex: var(--ar) 1 0%; min-width: 0; transition: opacity 0.2s ease; }
 .pp-shot img {
   display: block;
   width: 100%;
@@ -59,41 +49,58 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -20px rgba(0, 0, 0, 0.8);
 }
 .pp-shot figcaption {
-  margin-top: 12px;
+  margin-top: 14px;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--text-tertiary);
-  max-width: 52ch;
   text-wrap: pretty;
 }
-.pp-shot figcaption b { color: var(--text-primary); font-weight: 600; }
+.pp-shot figcaption b { color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; }
+.pp-tag {
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent-text, var(--accent)) 45%, transparent);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-text, var(--accent));
+}
 
-/* The one motion here: each photo develops in as it scrolls into view. */
+/* Point at one of the four and its photographs stand out from the wall. */
+@media (hover: hover) {
+  .pp-list li:hover { border-color: var(--accent); }
+  .people:has(.pp-list [data-org='s4ds']:hover) .pp-shot:not([data-org='s4ds']),
+  .people:has(.pp-list [data-org='devhacks']:hover) .pp-shot:not([data-org='devhacks']),
+  .people:has(.pp-list [data-org='munsoc']:hover) .pp-shot:not([data-org='munsoc']),
+  .people:has(.pp-list [data-org='aavishkar']:hover) .pp-shot:not([data-org='aavishkar']) { opacity: 0.25; }
+}
+
+/* The one motion here: each photo comes up as it scrolls into view. Opacity
+   only, which costs the page nothing while it scrolls. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .pp-shot img {
       animation: pp-develop linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 70%;
+      animation-range: entry 0% entry 60%;
     }
   }
 }
-@keyframes pp-develop {
-  from { opacity: 0.15; filter: grayscale(1) brightness(0.7); clip-path: inset(6% 0 0 0 round 4px); }
-  to { opacity: 1; filter: none; clip-path: inset(0 round 4px); }
-}
+@keyframes pp-develop { from { opacity: 0.15; } to { opacity: 1; } }
 
+@media (max-width: 1024px) {
+  .pp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
   .pp-head { grid-template-columns: 1fr; }
-  .pp-top, .pp-group:nth-of-type(even) .pp-top { grid-template-columns: 1fr; }
-  .pp-group:nth-of-type(even) .pp-text { order: 0; }
-  .pp-text { position: static; }
 }
 @media (max-width: 640px) {
-  .pp-row--lead { flex-direction: column; gap: 24px; }
-  .pp-row--lead .pp-shot { flex: none; width: 100%; }
+  .pp-list { grid-template-columns: 1fr; }
   /* A strip to swipe, edge to edge: one height, each photo its own width. */
-  .pp-row--more {
+  .pp-row {
     margin-inline: calc(var(--gutter, 20px) * -1);
     padding-inline: var(--gutter, 20px);
     overflow-x: auto;
@@ -102,6 +109,6 @@
     scroll-padding-inline: var(--gutter, 20px);
     scrollbar-width: none;
   }
-  .pp-row--more::-webkit-scrollbar { display: none; }
-  .pp-row--more .pp-shot { flex: none; width: calc(220px * var(--ar)); scroll-snap-align: start; }
+  .pp-row::-webkit-scrollbar { display: none; }
+  .pp-shot { flex: none; width: calc(184px * var(--ar)); scroll-snap-align: start; }
 }

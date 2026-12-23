@@ -223,8 +223,9 @@ const BUOY_TITLE = 'A flood-warning buoy for glacial lakes';
 function Study({ id, meta, title, flip, figure, children }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.2 });
+  const live = useInView(ref); // its drawings move only while someone can see them
   return (
-    <article id={id} ref={ref} className={`rs-study${flip ? ' rs-study--flip' : ''}`} data-inview={inView || undefined}>
+    <article id={id} ref={ref} className={`rs-study${flip ? ' rs-study--flip' : ''}`} data-inview={inView || undefined} data-live={live || undefined}>
       <div className="rs-study__copy">
         <p className="rs-kicker">{meta}</p>
         <h3 className="rs-title">{title}</h3>

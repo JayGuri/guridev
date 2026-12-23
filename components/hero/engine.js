@@ -401,7 +401,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   }
 
   // ── The loop: paused off screen and in hidden tabs; a still frame under reduced motion ──
-  let raf = 0, running = false, last = 0, onScreen = true, frames = 0, slow = 0, readyFired = false;
+  let raf = 0, running = false, linked = false, last = 0, onScreen = true, frames = 0, slow = 0, readyFired = false;
   const minGap = tier === 'high' ? 0 : 1000 / 31;
   const pace = gpuPace(renderer.getContext());
   const render = () => {
@@ -432,6 +432,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   // Under reduced motion the view holds still, except while a story plays.
   const shouldRun = () => onScreen && !document.hidden && (!reduced || !!dir.id || !!move || veilA !== veilTo || world === 'lake');
   function wake() {
+    if (!linked) return; // a frame before the shaders are ready makes the page wait for all of them
     if (shouldRun()) {
       if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); }
     } else {
@@ -450,9 +451,11 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     sizeWorlds();
     if (!dir.id && !move && world === 'mumbai') Object.assign(view, homeOf());
     applyView(view);
-    if (!running) { tick(0); render(); }
+    if (!running && linked) { tick(0); render(); }
   }
-  const ro = new ResizeObserver(() => resize());
+  // It reports once on observing, too: resizing then drew a frame before the shaders below
+  // were ready, and the page stood still while they all linked at once.
+  const ro = new ResizeObserver(() => { if (host.clientWidth !== W || host.clientHeight !== H) resize(); });
   ro.observe(host);
 
   // Compile every shader before the first frame, off the main thread where the browser can.
@@ -464,6 +467,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     renderer.setRenderTarget(null);
     await Promise.race([Promise.all([mirror, renderer.compileAsync(mumbai.scene, camera)]), new Promise((r) => setTimeout(r, 6000))]);
   } catch { /* compiles on first use instead */ }
+  linked = true;
   render();
   // Where each missing cable runs, as fractions of the picture (scripts/hero-stills.mjs).
   if (overrides.still) {

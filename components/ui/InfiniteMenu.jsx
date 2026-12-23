@@ -278,18 +278,11 @@ const InfiniteMenu = ({
     gl.vertexAttribDivisor(tileLocation, 1);
     gl.bindVertexArray(null);
 
-    const atlasTexture = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+    let atlasTexture = null;
     gl.uniform1i(uniforms.uAtlas, 0);
 
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const atlas = { canvas: document.createElement('canvas'), cells: 1, cell: 512, request: 0, dirty: false };
+    const atlas = { canvas: document.createElement('canvas'), cells: 1, cell: 512, request: 0, queue: [], raf: 0 };
     const drag = { active: false, id: -1, x: 0, y: 0, dx: 0, dy: 0, moved: 0, start: 0 };
     const state = {
       width: 1,
@@ -361,59 +354,80 @@ const InfiniteMenu = ({
       state.target = first;
     };
 
-    const uploadAtlas = () => {
-      atlas.dirty = false;
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas.canvas);
-      gl.generateMipmap(gl.TEXTURE_2D);
-    };
-
+    // One sheet holds every picture. Each goes up alone into its own cell, one a
+    // frame, and the sheet's smaller sizes are made once, when all are in (nothing
+    // shows before then). Sending the whole sheet for each one froze the page.
     const loadItems = list => {
       const request = ++atlas.request;
       const total = Math.max(1, list.length);
       atlas.cells = Math.ceil(Math.sqrt(total));
-      atlas.cell = clamp(Math.floor(4096 / atlas.cells), 64, 512);
-      atlas.canvas.width = atlas.cells * atlas.cell;
-      atlas.canvas.height = atlas.cells * atlas.cell;
+      const size = (atlas.cell = clamp(Math.floor(4096 / atlas.cells), 64, 512));
+      atlas.canvas.width = atlas.canvas.height = size;
       const ctx = atlas.canvas.getContext('2d');
-      ctx?.clearRect(0, 0, atlas.canvas.width, atlas.canvas.height);
-      uploadAtlas();
+      const side = atlas.cells * size;
+      gl.deleteTexture(atlasTexture);
+      atlasTexture = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(side)) + 1, gl.RGBA8, side, side);
       state.count = 0;
       layout();
       let pending = list.length;
       if (!pending) state.started = true;
+      const stale = () => !alive || request !== atlas.request;
+      const done = () => {
+        pending -= 1;
+        if (pending > 0) return;
+        gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        state.started = true;
+        wake();
+      };
+      atlas.queue.length = 0;
+      // An upload while the GPU is still busy starting up holds the page until it is
+      // done: a fence says when, and until then the pictures wait (two seconds at most).
+      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const since = performance.now();
+      let free = false;
+      const pump = () => {
+        atlas.raf = 0;
+        if (stale()) return;
+        free ||= gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - since > 2000;
+        if (!free) {
+          atlas.raf = requestAnimationFrame(pump);
+          return;
+        }
+        const next = atlas.queue.shift();
+        if (!next) return;
+        const [image, index] = next;
+        const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+        const width = image.naturalWidth * scale;
+        const height = image.naturalHeight * scale;
+        ctx.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+        gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, (index % atlas.cells) * size, Math.floor(index / atlas.cells) * size, gl.RGBA, gl.UNSIGNED_BYTE, atlas.canvas);
+        done();
+        if (atlas.queue.length) atlas.raf = requestAnimationFrame(pump);
+      };
       list.forEach((item, index) => {
         const image = new Image();
         image.crossOrigin = 'anonymous';
-        image.decoding = 'async';
-        const done = () => {
-          pending -= 1;
-          if (pending <= 0) state.started = true;
-          wake();
-        };
-        image.onload = () => {
-          if (!alive || request !== atlas.request || !ctx) return;
-          const size = atlas.cell;
-          const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
-          const width = image.naturalWidth * scale;
-          const height = image.naturalHeight * scale;
-          const x = (index % atlas.cells) * size;
-          const y = Math.floor(index / atlas.cells) * size;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x, y, size, size);
-          ctx.clip();
-          ctx.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height);
-          ctx.restore();
-          atlas.dirty = true;
-          done();
-        };
-        image.onerror = () => {
-          if (!alive || request !== atlas.request) return;
-          done();
-        };
         image.src = item?.image ?? '';
+        // Decoded off the main thread before it is drawn.
+        image.decode().then(
+          () => {
+            if (stale() || !ctx) return;
+            atlas.queue.push([image, index]);
+            atlas.raf ||= requestAnimationFrame(pump);
+          },
+          () => { if (!stale()) done(); }
+        );
       });
     };
 
@@ -538,7 +552,6 @@ const InfiniteMenu = ({
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       layout();
-      if (atlas.dirty) uploadAtlas();
       if (state.started) state.reveal = Math.min(1, state.reveal + dt / (reduce ? 0.01 : 0.7));
       const minSide = Math.min(state.width, state.height);
 
@@ -617,7 +630,6 @@ const InfiniteMenu = ({
         Math.abs((state.layout === 'stacked' ? Math.min(0.3, 72 / state.height) : 0) - state.shift) > 0.0005 ||
         Math.abs((moving ? 0 : 1) - state.settle) > 0.002 ||
         state.reveal < 1 ||
-        atlas.dirty ||
         !state.started;
       if (busy) raf = requestAnimationFrame(frame);
       else {
@@ -798,6 +810,7 @@ const InfiniteMenu = ({
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(atlas.raf);
       clearTimeout(timer);
       engineRef.current = null;
       canvas.removeEventListener('pointerdown', onPointerDown);

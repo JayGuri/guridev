@@ -224,7 +224,7 @@ export function Gallery({ items }) {
       <div className="scr-gal__frame">
         {items.map((x, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={x.src} src={x.src} alt={i === n ? x.alt : ''} aria-hidden={i !== n || undefined} data-on={i === n || undefined} style={x.pos ? { objectPosition: x.pos } : undefined} loading={i === n ? undefined : 'lazy'} decoding="async" />
+          <img key={x.src} src={x.src} alt={i === n ? x.alt : ''} aria-hidden={i !== n || undefined} data-on={i === n || undefined} style={x.pos ? { objectPosition: x.pos } : undefined} loading="lazy" fetchPriority="low" decoding="async" />
         ))}
       </div>
       <figcaption className="scr-gal__cap">

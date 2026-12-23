@@ -248,7 +248,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    const W = mount.clientWidth || 1, H = mount.clientHeight || 1;
+    let W = mount.clientWidth || 1, H = mount.clientHeight || 1;
     const still = mode === 'still';
     const lite  = mode !== 'pinned' || (navigator.hardwareConcurrency || 8) <= 4;
 
@@ -2684,17 +2684,33 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       scene.fog = fog;
       return done;
     };
-    // Every picture goes up to the GPU a few at a time, while the still covers the room: the
-    // first frame would send them all at once.
+    // Every picture, then every object, goes up to the GPU a few at a time, while the still
+    // covers the room: the first frame would send them all at once.
     const upload = async () => {
+      const rest = () => new Promise((r) => setTimeout(r, 16));
       const maps = new Set();
       scene.traverse((o) => [o.material].flat().forEach((m) => m && Object.values(m).forEach((v) => v?.isTexture && maps.add(v))));
       let t = performance.now();
       for (const map of maps) {
         if (S.disposed) return;
         renderer.initTexture(map);
-        if (performance.now() - t > 6) { await new Promise((r) => setTimeout(r, 16)); t = performance.now(); }
+        if (performance.now() - t > 6) { await rest(); t = performance.now(); }
       }
+      // Lights stay on throughout: how many there are is part of every shader.
+      const lit = (o) => { let l = false; o.traverse((x) => { l ||= x.isLight; }); return l; };
+      const things = scene.children.filter((o) => o.visible && !lit(o));
+      things.forEach((o) => { o.visible = false; });
+      for (let i = 0; i < things.length && !S.disposed;) {
+        t = performance.now();
+        const some = things.slice(i, i += 12);
+        some.forEach((o) => { o.visible = true; });
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(scene, camera);
+        some.forEach((o) => { o.visible = false; });
+        await rest();
+      }
+      things.forEach((o) => { o.visible = true; });
+      renderer.shadowMap.needsUpdate = true;
     };
     const modelsTimer = setTimeout(async () => {
       modelEnv = await loadRoomEnv().catch(() => null); // without it the metals are only a little plainer
@@ -3156,7 +3172,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
     const ro = new ResizeObserver(() => {
       const w = mount.clientWidth, h = mount.clientHeight;
-      if (!w || !h) return;
+      if (!w || !h || (w === W && h === H)) return; // it reports once on observing, too
+      W = w; H = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);

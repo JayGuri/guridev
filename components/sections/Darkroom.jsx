@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useInView } from 'framer-motion';
 import Lightbox from '@/components/ui/Lightbox';
@@ -48,14 +48,26 @@ const getServerMode = () => 'pending';
 
 export default function Darkroom() {
   const sectionRef = useRef(null);
-  // Mount the sphere (and start fetching its images) only when it is close.
-  const near = useInView(sectionRef, { once: true, margin: '700px 0px' });
+  // The sphere is built (and its images fetched) on the way to it: at the first pause
+  // in the scrolling, when its start-up costs nobody a frame, or at the latest when it is close.
+  const close = useInView(sectionRef, { once: true, margin: '700px 0px' });
+  const coming = useInView(sectionRef, { once: true, margin: '2600px 0px' });
+  const [paused, setPaused] = useState(false);
+  const near = close || paused;
+  useEffect(() => {
+    if (!coming || near) return undefined;
+    let t = 0;
+    const wait = () => { clearTimeout(t); t = setTimeout(() => setPaused(true), 250); };
+    wait();
+    window.addEventListener('scroll', wait, { passive: true });
+    return () => { clearTimeout(t); window.removeEventListener('scroll', wait); };
+  }, [coming, near]);
   const mode = useSyncExternalStore(subscribeMode, getMode, getServerMode);
 
   // Lightbox state: which list is open, and where in it.
   const [open, setOpen] = useState(null);
   const list = open?.list === 'featured' ? FEATURED : PHOTOS;
-  const close = useCallback(() => setOpen(null), []);
+  const shut = useCallback(() => setOpen(null), []);
   const step = useCallback(
     (d) => setOpen((o) => {
       if (!o) return o;
@@ -172,7 +184,7 @@ export default function Darkroom() {
       {mode === 'pending' && <div className="photo-stage" />}
 
       {open && (
-        <Lightbox photos={list} index={open.index} onClose={close} onNext={next} onPrev={prev} />
+        <Lightbox photos={list} index={open.index} onClose={shut} onNext={next} onPrev={prev} />
       )}
     </section>
   );
