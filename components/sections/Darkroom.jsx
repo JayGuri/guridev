@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PHOTOGRAPHY } from '@/lib/content';
-import { hasWebGL2 } from '@/lib/webgl';
+import { askWebGL2, maybeWebGL2 } from '@/lib/webgl';
 import './sections.css';
 
 const NO_SPHERE = '(max-width: 640px), (prefers-reduced-motion: reduce)';
@@ -12,9 +12,10 @@ const NO_SPHERE = '(max-width: 640px), (prefers-reduced-motion: reduce)';
 function subscribeMode(cb) {
   const mq = window.matchMedia(NO_SPHERE);
   mq.addEventListener('change', cb);
+  askWebGL2().then((yes) => { if (!yes) cb(); });
   return () => mq.removeEventListener('change', cb);
 }
-const getMode = () => (!window.matchMedia(NO_SPHERE).matches && hasWebGL2() ? 'sphere' : 'strip');
+const getMode = () => (!window.matchMedia(NO_SPHERE).matches && maybeWebGL2() ? 'sphere' : 'strip');
 const getServerMode = () => 'pending';
 
 // Holds the gallery's place, exactly as tall (the same boxes with blank lines

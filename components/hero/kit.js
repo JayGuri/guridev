@@ -49,6 +49,17 @@ export function ridged(x, y, oct = 6) {
   return f;
 }
 
+// Building a world is a lot of small work. Called between pieces of it, this
+// hands the page back once a few milliseconds are used up, so a tap or a
+// scroll never waits, on a slow phone either.
+const SLICE = 5; // ms
+let since = 0;
+export async function breathe() {
+  if (performance.now() - since < SLICE) return;
+  await (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+  since = performance.now();
+}
+
 /** A soft round light, white, for sprites and points. */
 let glowTex;
 export function glowTexture() {

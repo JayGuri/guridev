@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HERO_SCENE } from '@/lib/content';
-import { hasWebGL2 } from '@/lib/webgl';
+import { askWebGL2 } from '@/lib/webgl';
 import { mumbaiNow } from './live';
 import HeroStill from './HeroStill';
 import './hero.css';
@@ -69,7 +69,7 @@ export default function MumbaiHero() {
 
   // The engine: fetched at once, started in the first quiet moment after the paint.
   useEffect(() => {
-    let cancelled = false, engine = null;
+    let cancelled = false, engine = null, start = 0;
     const idle = (fn) => ('requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 900 }) : setTimeout(fn, 100));
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const q = new URLSearchParams(window.location.search);
@@ -80,7 +80,7 @@ export default function MumbaiHero() {
     const data = mumbaiNow();
 
     const go = async () => {
-      const [code] = hasWebGL2() ? await Promise.all([import('./engine'), new Promise((r) => { idle(r); })]) : [];
+      const [code] = await askWebGL2() ? await Promise.all([import('./engine'), new Promise((r) => { idle(r); })]) : [];
       if (cancelled) return;
       setReduced(mq.matches);
       setCanSpeak('speechSynthesis' in window);
@@ -88,7 +88,7 @@ export default function MumbaiHero() {
         canvas: canvasRef.current, veil: veilRef.current, tier, reduced: mq.matches, overrides,
         // The last cable goes up before the water starts to move.
         onReady: async () => {
-          const strung = [...rootRef.current?.querySelectorAll('.hs-pic i') ?? []].flatMap((el) => el.getAnimations());
+          const strung = rootRef.current?.querySelector('.hs-still').getAnimations({ subtree: true }) ?? [];
           await Promise.race([Promise.allSettled(strung.map((a) => a.finished)), new Promise((r) => setTimeout(r, 2500))]);
           if (!cancelled) setReady(true);
         },
@@ -104,12 +104,14 @@ export default function MumbaiHero() {
       const s = q.get('story');
       if (BY_ID[s]) handlers.current.openStory?.(s, Math.min(Number(q.get('beat')) || 0, BY_ID[s].beats.length - 1));
     };
-    // A phone gets the page's own files first.
-    if (tier === 'high' || document.readyState === 'complete') go();
-    else window.addEventListener('load', go, { once: true });
+    // In a task of its own, and on a phone after the page's own files.
+    const soon = () => { start = setTimeout(go, 0); };
+    if (tier === 'high' || document.readyState === 'complete') soon();
+    else window.addEventListener('load', soon, { once: true });
     return () => {
       cancelled = true;
-      window.removeEventListener('load', go);
+      clearTimeout(start);
+      window.removeEventListener('load', soon);
       engine?.destroy();
       engineRef.current = null;
     };

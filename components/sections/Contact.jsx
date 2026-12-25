@@ -51,8 +51,8 @@ const LINKS = [
 function useMumbaiTime() {
   const [now, setNow] = useState(null);
   useEffect(() => {
-    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const tick = () => setNow(fmt.format(new Date()));
+    // India keeps one offset all year, so no Intl formatter: building one is slow on a phone.
+    const tick = () => setNow(new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 19));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);

@@ -16,7 +16,7 @@ import { track } from '@vercel/analytics';
 import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK } from '@/lib/content';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useInView } from '@/lib/useInView';
-import { hasWebGL2 } from '@/lib/webgl';
+import { askWebGL2, maybeWebGL2 } from '@/lib/webgl';
 import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
 import ExperienceScreen from '@/components/desk/screens/ExperienceScreen';
 import ProjectsScreen from '@/components/desk/screens/ProjectsScreen';
@@ -45,10 +45,11 @@ const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 
 // ─── Layout: which of the four modes fits this device ────────────────────────
 function subscribeLayout(cb) {
   window.addEventListener('resize', cb);
+  askWebGL2().then((yes) => { if (!yes) cb(); });
   return () => window.removeEventListener('resize', cb);
 }
 function getLayout() {
-  if (!hasWebGL2()) return 'flat';
+  if (!maybeWebGL2()) return 'flat';
   const w = window.innerWidth, h = window.innerHeight;
   return w >= 900 && w / h >= 1.2 ? 'pinned' : 'compact';
 }

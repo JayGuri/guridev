@@ -8,7 +8,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng, fbm, ridged, polar, sweepBox, bearingDir, FACING, clamp01, smooth } from './kit';
+import { rng, fbm, ridged, polar, sweepBox, bearingDir, FACING, clamp01, smooth, breathe } from './kit';
 import { createWater } from './sea';
 
 export const DECK_Y = 2.1;
@@ -317,9 +317,6 @@ function satelliteMaterial() {
 }
 
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-// Building takes a few frames' worth of work, so it yields between parts and
-// the page stays responsive while the scene assembles.
-const idle = () => new Promise((r) => setTimeout(r, 0));
 
 export async function buildMumbai({ tier = 'high', width = 1280, height = 720, unstrung = false }) {
   const low = tier === 'low';
@@ -333,9 +330,9 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   scene.add(key, key.target, hemi);
 
   // ── The sea ──
-  const water = createWater({ resolution: low ? 0.35 : 0.5, samples: low ? 0 : 2, width, height });
+  const water = await createWater({ resolution: low ? 0.35 : 0.5, samples: low ? 0 : 2, width, height });
   scene.add(water.mesh);
-  await idle();
+  await breathe();
 
   // ── The Sea Link ──
   const deckPts = [[46, 95], [30, 80], [12, 76], [-2, 86], [-9, 122], [-14, 200], [-19, 320], [-23, 450], [-26, 600]]
@@ -366,6 +363,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   const deckMat = new THREE.MeshStandardMaterial({ color: '#8f9192', roughness: 0.86 });
   const deck = new THREE.Mesh(sweepBox(curve, { width: 3.4, height: 0.34, samples: 420 }), deckMat);
   scene.add(deck);
+  await breathe();
 
   const towers = [
     { s: arcOf(deckPts[2]), H: 12.8, u: concrete, cables: [20, 19], reach: 25 },
@@ -379,6 +377,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
     scene.add(m);
     return { ...t, p, side, mesh: m };
   });
+  await breathe();
 
   // Piers under the viaduct, every 5 units, clear of the cable-stayed spans.
   const pierS = [];
@@ -394,6 +393,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
     piers.setMatrixAt(i, _m);
   });
   scene.add(piers);
+  await breathe();
 
   // Cables: a semi-fan from the upper mast to the deck's centre line, both ways.
   // `unstrung` leaves the near tower without its cables, for the stills the
@@ -464,7 +464,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   const lanternStart = li;
   li += 8;
 
-  await idle();
+  await breathe();
 
   // ── Worli and the shore ──
   const city = new THREE.Group();
@@ -505,7 +505,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   scene.add(city);
   scene.add(lights.points);
 
-  await idle();
+  await breathe();
 
   // ── The far mountain ──
   const mtU = {
@@ -519,6 +519,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   // running down toward the viewer and a little fine relief on top.
   const peaks = [[-500, 255, 175], [-80, 450, 240], [300, 330, 200], [690, 215, 185], [-860, 170, 190]];
   for (let i = 0; i < mp.count; i++) {
+    if (i % mx === 0) await breathe();
     const x = mp.getX(i), z = mp.getZ(i);
     const wx = x + fbm(x * 0.0025, z * 0.004 + 9, 3) * 170;
     let env = 0;
@@ -529,7 +530,9 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
     const fine = ridged(x * 0.022 + 7, z * 0.022, 2);
     mp.setY(i, Math.max(0, (env * (0.6 + 0.4 * back) * (0.76 + 0.34 * spur) + spur * 24 + fine * 7) * edge - 20));
   }
+  await breathe();
   mGeo.computeVertexNormals();
+  await breathe();
   const mountain = new THREE.Mesh(mGeo, mountainMaterial(mtU));
   mountain.position.copy(polar(-3.5, 4300));
   mountain.rotation.y = THREE.MathUtils.degToRad(3.5);
@@ -540,8 +543,6 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   const summit = new THREE.Vector3(mp.getX(topI), top, mp.getZ(topI)).applyMatrix4(mountain.matrixWorld);
   mtU.uPeak.value = top;
 
-  await idle();
-
   // ── Boats ──
   const boatSpots = [[-7, 46, '#2f6fb5', '#f4c430'], [1, 31, '#c0392b', '#f5f1e6'], [7, 40, '#1f8a70', '#f4c430'], [14, 27, '#f2a33a', '#2f6fb5'], [21, 50, '#6b3fa0', '#f5f1e6']];
   // After dark their work lamps light the paint, so a boat is still a boat.
@@ -549,15 +550,18 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   boatMat.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;');
   };
-  const boats = boatSpots.slice(0, low ? 4 : 5).map(([rel, d, paint, stripe], i) => {
+  const boats = [];
+  for (const [i, [rel, d, paint, stripe]] of boatSpots.slice(0, low ? 4 : 5).entries()) {
+    await breathe();
     const m = new THREE.Mesh(boatGeometry(paint, stripe), boatMat);
     const p = polar(rel, d);
     m.position.copy(p);
     m.rotation.y = (i * 1.7 + 0.4) % (Math.PI * 2);
     m.scale.setScalar(1.25);
     scene.add(m);
-    return { m, base: p, ph: i * 1.9, lantern: lanternStart + i, yaw: m.rotation.y };
-  });
+    boats.push({ m, base: p, ph: i * 1.9, lantern: lanternStart + i, yaw: m.rotation.y });
+  }
+  await breathe();
   const lantern = new THREE.Color('#ffd38a').multiplyScalar(1.3);
   boats.forEach((b) => lights.set(b.lantern, b.base, lantern, 4.2));
   lights.commit();
@@ -579,6 +583,8 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
     const rel = THREE.MathUtils.lerp(-36, 36, f), el = 8 + Math.sin(f * Math.PI) * 13;
     return bearingDir(FACING + rel, el, out).multiplyScalar(dist);
   };
+
+  await breathe();
 
   // ── Rain ──
   const RAIN = low ? 1200 : 2800;
@@ -616,6 +622,8 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   rain.frustumCulled = false;
   rain.layers.set(NOT_REFLECTED);
   scene.add(rain);
+
+  await breathe();
 
   // ── Story pieces ──
   // Federated learning: light leaves each boat for a model above the fleet.
@@ -687,6 +695,7 @@ export async function buildMumbai({ tier = 'high', width = 1280, height = 720, u
   beam.frustumCulled = false;
   beam.layers.set(NOT_REFLECTED);
   scene.add(beam);
+  await breathe();
   // Still reachable: a route of light along the deck, Bandra to Worli. Points,
   // not a ribbon: a flat strip seen this low is thinner than a pixel.
   const ROUTE_N = low ? 90 : 150;

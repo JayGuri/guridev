@@ -6,10 +6,10 @@
 
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { rng } from './kit';
+import { rng, breathe } from './kit';
 
 /** A tileable wave normal map, made once: wave trains with whole-number wave counts. `size` is a power of two. */
-function waveNormals(size = 256, seed = 5) {
+async function waveNormals(size = 256, seed = 5) {
   const r = rng(seed);
   const waves = [];
   for (let i = 0; i < 22; i++) {
@@ -23,6 +23,7 @@ function waveNormals(size = 256, seed = 5) {
   }
   const data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
+    await breathe();
     for (let x = 0; x < size; x++) {
       let du = 0, dv = 0;
       for (const w of waves) {
@@ -128,7 +129,7 @@ const WaterShader = {
 };
 
 let normals;
-export function createWater({ size = 8000, resolution = 0.5, samples = 0, width = 1024, height = 640 } = {}) {
+export async function createWater({ size = 8000, resolution = 0.5, samples = 0, width = 1024, height = 640 } = {}) {
   normals ??= waveNormals();
   const mirror = new Reflector(new THREE.PlaneGeometry(size, size), {
     shader: WaterShader,
@@ -139,7 +140,7 @@ export function createWater({ size = 8000, resolution = 0.5, samples = 0, width 
   });
   mirror.rotation.x = -Math.PI / 2;
   const u = mirror.material.uniforms;
-  u.tNormal.value = normals;
+  u.tNormal.value = await normals;
   return {
     mesh: mirror,
     uniforms: u,

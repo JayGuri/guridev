@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fbm, ridged, clamp01, smooth, glowTexture, rng } from './kit';
+import { fbm, ridged, clamp01, smooth, glowTexture, rng, breathe } from './kit';
 import { createWater } from './sea';
 import { colored, createInside, createPacket, createGhost, createRelay, createPipeline } from './buoy-kit';
 
@@ -76,7 +76,7 @@ function lowerValley(low) {
   return { g, river };
 }
 
-function terrain(res) {
+async function terrain(res) {
   // A grid that is finest round the lake, where the camera comes close, and
   // coarse out at the peaks.
   const g = new THREE.PlaneGeometry(2, 2, res, res).rotateX(-Math.PI / 2);
@@ -84,6 +84,7 @@ function terrain(res) {
   const spread = (t) => 0.35 * t + 0.65 * t * Math.abs(t);
   const mask = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
+    if (i % 64 === 0) await breathe();
     const x = spread(p.getX(i)) * 700, tz = p.getZ(i), z = -20 + spread(tz) * (tz < 0 ? 980 : 420);
     let h = ground(x, z);
     const gl = glacierAt(x, z);
@@ -93,6 +94,7 @@ function terrain(res) {
     mask[i * 2] = gl.mask;
     mask[i * 2 + 1] = Math.exp(-((z - DAM_Z) ** 2) / 260) * clamp01(h + 1);
   }
+  await breathe();
   g.computeVertexNormals();
   g.setAttribute('mask', new THREE.BufferAttribute(mask, 2));
   g.deleteAttribute('uv');
@@ -173,7 +175,7 @@ function receiverGeometry() {
   ]);
 }
 
-export function buildLake({ tier = 'high', width = 1280, height = 720, onRejected }) {
+export async function buildLake({ tier = 'high', width = 1280, height = 720, onRejected }) {
   const low = tier === 'low';
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x000000, 0.0011);
@@ -182,7 +184,7 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   scene.add(key, key.target, hemi);
 
   const landMat = terrainMaterial();
-  scene.add(new THREE.Mesh(terrain(low ? 170 : 300), landMat));
+  scene.add(new THREE.Mesh(await terrain(low ? 170 : 300), landMat));
 
   // Boulders: the moraine is made of them, and the shores are strewn with more.
   {
@@ -195,6 +197,7 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
     let placed = 0;
     for (let tries = 0; placed < n && tries < n * 12; tries++) {
+      if (tries % 32 === 0) await breathe();
       const onDam = rr() < 0.55;
       const x = onDam ? (rr() - 0.5) * 220 : (rr() - 0.5) * 190, z = onDam ? DAM_Z + (rr() - 0.5) * 40 : -110 + rr() * 200;
       const y = ground(x, z);
@@ -211,7 +214,7 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   }
 
   // The lake: milky turquoise from glacial flour, calm enough to hold the peaks.
-  const water = createWater({ size: 200, resolution: low ? 0.35 : 0.5, samples: low ? 0 : 2, width, height });
+  const water = await createWater({ size: 200, resolution: low ? 0.35 : 0.5, samples: low ? 0 : 2, width, height });
   water.mesh.material.transparent = true;
   water.mesh.position.set(0, 0, -35);
   // Drawn before the other see-through things, so the link and the lights
@@ -222,6 +225,7 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   scene.add(water.mesh);
   const LAKE = new THREE.Color('#2f9a96');
 
+  await breathe();
   // The buoy and what hangs under it.
   const buoy = new THREE.Group();
   buoy.position.copy(BUOY);
@@ -240,6 +244,7 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   buoy.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.06, 12).translate(0, -2.55, 0), new THREE.MeshStandardMaterial({ color: '#444444', roughness: 0.8 })));
   scene.add(buoy);
 
+  await breathe();
   const RX = -28, RZ = DAM_Z - 2;
   const receiver = new THREE.Mesh(receiverGeometry(), kitMat);
   receiver.scale.setScalar(3.2);
@@ -251,6 +256,7 @@ export function buildLake({ tier = 'high', width = 1280, height = 720, onRejecte
   const rxAntenna = new THREE.Vector3(0, 0.62, 0.1).applyMatrix4(receiver.matrixWorld);
   const txAntenna = BUOY.clone().add(new THREE.Vector3(0.02, 0.57, 0));
 
+  await breathe();
   // Small lights: the buoy's LED, the receiver's, a packet in flight and its trail.
   const glow = (hex) => new THREE.Sprite(new THREE.SpriteMaterial({ color: new THREE.Color(hex), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, map: glowTexture() }));
   const led = glow('#ffb04a');

@@ -3,6 +3,7 @@
 // (Mumbai and the glacial lake) use it.
 
 import * as THREE from 'three';
+import { breathe } from './kit';
 
 const C = (hex) => new THREE.Color(hex);
 
@@ -230,7 +231,7 @@ export function createSky({ stars: starCount = 1600, haze = 1 } = {}) {
 // Cards with a painted cloud on each, lit by the sky: bright tops by day, a
 // gold rim with the sun behind, and orange undersides at night over the city,
 // as Mumbai's clouds are.
-function cloudTexture(seed) {
+async function cloudTexture(seed) {
   // Raw bytes, not a canvas: a canvas premultiplies alpha, which scrambles the
   // data in the colour channels where a cloud thins out and rims every edge.
   const W = 256, H = 128, data = new Uint8Array(W * H * 4);
@@ -253,6 +254,7 @@ function cloudTexture(seed) {
     heaps.push({ cx: 0.22 + rnd() * 0.56, cy: BASE - r * (0.35 + rnd() * 0.5), rx: r, ry: r });
   }
   for (let y = 0; y < H; y++) {
+    await breathe();
     for (let x = 0; x < W; x++) {
       const u = x / W, v = y / H, Y = v * 0.5;
       const f = fAt(u, v);
@@ -282,9 +284,17 @@ function cloudTexture(seed) {
   return t;
 }
 
-export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3600, -900], y: [140, 380] }, seed = 97 } = {}) {
+// Both worlds' skies share them.
+let paintings;
+const paint = async () => {
+  const all = [];
+  for (const seed of [11, 23, 37, 51, 67, 83]) all.push(await cloudTexture(seed));
+  return all;
+};
+
+export async function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3600, -900], y: [140, 380] }, seed = 97 } = {}) {
   const group = new THREE.Group();
-  const textures = [11, 23, 37, 51, 67, 83].map(cloudTexture);
+  const textures = await (paintings ??= paint());
   const geo = new THREE.PlaneGeometry(1, 0.5);
   const shared = {
     uTop: { value: new THREE.Color() }, uBase: { value: new THREE.Color() }, uRim: { value: new THREE.Color() },
@@ -334,7 +344,7 @@ export function createClouds({ max = 26, area = { x: [-2600, 2600], z: [-3600, -
     items.push({ m, mat, rank: rnd(), speed: 0.6 + rnd() * 0.8 });
   }
   return {
-    group,
+    group, textures,
     update({ pal, sunDir, cloud, rain = 0, wind = 10, camera, flash = 0, dt = 0 }) {
       const night = pal.night;
       // Tops take the sky's light, bases the horizon's, and a rim of sun.

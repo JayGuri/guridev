@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { getPosition, getMoonPosition, getMoonIllumination } from 'suncalc';
 import { palette, createSky, createClouds } from './sky';
 import { buildMumbai } from './mumbai';
-import { bearingDir, FACING, clamp01, easeInOut } from './kit';
+import { bearingDir, FACING, clamp01, easeInOut, breathe } from './kit';
 import { gpuPace, IDLE_GAP } from '../../lib/gpu-pace';
 
 const D2R = Math.PI / 180;
@@ -75,9 +75,16 @@ function homeView(aspect) {
 }
 
 export async function createEngine({ canvas, veil, tier = 'high', reduced = false, overrides = {}, onReady, onPick, onHover, onRejected, onError }) {
+  const host = canvas.parentElement;
+  let W = Math.max(1, host.clientWidth), H = Math.max(1, host.clientHeight);
+  // A phone's screen is dense but small: it gets the sharper picture and smooth
+  // edges too, up to as many pixels as a small laptop. The loop steps the
+  // pixels down if that is too much.
+  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  if (tier !== 'high') dpr = Math.max(1, Math.min(dpr, Math.sqrt(800_000 / (W * H))));
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', powerPreference: 'high-performance', alpha: false, stencil: false });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high' || dpr > 1, powerPreference: 'high-performance', alpha: false, stencil: false });
     renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'; // asking after each one holds the page up
   } catch (e) {
     onError?.(e);
@@ -86,11 +93,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
-  let dpr = Math.min(window.devicePixelRatio || 1, tier === 'high' ? 1.5 : 1);
   renderer.setPixelRatio(dpr);
-
-  const host = canvas.parentElement;
-  let W = Math.max(1, host.clientWidth), H = Math.max(1, host.clientHeight);
   renderer.setSize(W, H, false);
 
   const camera = new THREE.PerspectiveCamera(36, W / H, 0.05, 12000);
@@ -115,24 +118,53 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   };
   Object.assign(view, homeOf());
   applyView(view);
+  await breathe(); // starting WebGL took a while by itself
 
   // ── Worlds ──
   const sky = createSky({ stars: tier === 'high' ? 1800 : 900 });
   const mumbai = await buildMumbai({ tier, width: W * dpr, height: H * dpr, unstrung: overrides.still });
-  const mClouds = createClouds({ max: tier === 'high' ? 40 : 20 });
+  const mClouds = await createClouds({ max: tier === 'high' ? 40 : 20 });
   mumbai.scene.add(mClouds.group, sky.group);
   const sizeWorlds = () => { mumbai.resize(W, H, dpr); lake?.resize(W * dpr, H * dpr); };
   let lake = null, lClouds = null, lakeLoading = null;
   sizeWorlds();
-  const loadLake = () => (lakeLoading ??= import('./lake').then(({ buildLake }) => {
-    lake = buildLake({ tier, width: W * dpr, height: H * dpr, onRejected });
-    lClouds = createClouds({ max: tier === 'high' ? 18 : 10, area: { x: [-1600, 1600], z: [-2400, -500], y: [220, 520] }, seed: 41 });
+  const loadLake = () => (lakeLoading ??= import('./lake').then(async ({ buildLake }) => {
+    lake = await buildLake({ tier, width: W * dpr, height: H * dpr, onRejected });
+    lClouds = await createClouds({ max: tier === 'high' ? 18 : 10, area: { x: [-1600, 1600], z: [-2400, -500], y: [220, 520] }, seed: 41 });
     lake.scene.add(lClouds.group);
     lake.resize(W * dpr, H * dpr);
     return lake;
   }));
   let world = 'mumbai';
   const scene = () => (world === 'lake' ? lake.scene : mumbai.scene);
+
+  /**
+   * Gets a world's shaders ready before it is drawn, a few at a time: compiled
+   * for the screen and for the water's mirror (whose target changes the shader),
+   * each only where it is seen, linked off the main thread where the browser
+   * can, then read back once. Gives up waiting after `secs`: a lost context may
+   * never say it is done, and what is missing compiles on first use.
+   */
+  const drawn = (of) => {
+    const list = [];
+    of.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material.visible) list.push(o); });
+    return list;
+  };
+  async function prepare(of, secs) {
+    const mirror = of.water.mesh;
+    for (const o of drawn(of)) {
+      for (const [target, eye] of [[mirror.getRenderTarget(), mirror.camera], [null, camera]]) {
+        if (!o.layers.test(eye.layers) || (target && o === mirror)) continue;
+        renderer.setRenderTarget(target);
+        renderer.compile(o, camera, of.scene);
+        renderer.setRenderTarget(null);
+        await breathe();
+      }
+    }
+    const until = performance.now() + secs * 1000;
+    while (renderer.info.programs.some((p) => !p.isReady()) && performance.now() < until) await new Promise((r) => setTimeout(r, 10));
+    for (const p of [...renderer.info.programs]) { p.getUniforms(); await breathe(); }
+  }
 
   // ── Weather and the clock ──
   let weather = weatherFrom(null, overrides.weather);
@@ -192,15 +224,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     // Behind the cloud: the sky moves over and every lake shader links off the main thread,
     // so the cloud clears on a moving picture instead of a stalled one.
     lake.scene.add(sky.group);
-    try {
-      // Twice: for the screen, and for the water's mirror, whose target changes the variant.
-      const rt = renderer.getRenderTarget();
-      renderer.setRenderTarget(lake.water.mesh.getRenderTarget());
-      const mirror = renderer.compileAsync(lake.scene, camera);
-      renderer.setRenderTarget(rt);
-      // At most 4 s: a lost context never reports its programs ready, and the cloud must lift.
-      await Promise.race([Promise.all([mirror, renderer.compileAsync(lake.scene, camera)]), wait(4)]);
-    } catch { /* compiles on first use instead */ }
+    try { await prepare(lake, 4); } catch { /* compiles on first use instead */ }
     world = 'lake';
     lake.story.reset();
     const a = lake.ARRIVE;
@@ -402,7 +426,10 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
 
   // ── The loop: paused off screen and in hidden tabs; a still frame under reduced motion ──
   let raf = 0, running = false, linked = false, last = 0, onScreen = true, frames = 0, slow = 0, readyFired = false;
-  const minGap = tier === 'high' ? 0 : 1000 / 31;
+  // At rest the scene only drifts: a phone saves its battery at 30 frames a second.
+  // Anything that moves the camera runs as fast as the screen.
+  const restGap = tier === 'high' ? IDLE_GAP : 1000 / 31;
+  const late = tier === 'high' ? 26 : 42;
   const pace = gpuPace(renderer.getContext());
   const render = () => {
     renderer.render(scene(), camera);
@@ -415,9 +442,8 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const gap = now - last;
-    // With no camera move, story, cloud or trip, the drift needs no more than half of 144 Hz.
     const calm = !move && !dir.id && !dir.busy && veilA === veilTo;
-    if ((last && gap < (calm ? Math.max(minGap, IDLE_GAP) : minGap)) || !pace.ready()) return;
+    if ((last && calm && gap < restGap) || !pace.ready()) return;
     const dt = last ? Math.min(0.1, gap / 1000) : 1 / 60;
     last = now;
     tick(dt);
@@ -426,7 +452,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     // Too slow at this pixel density: step it down.
     // Not on a trip between worlds, where loading makes any frame slow.
     if (++frames > 20 && !dir.busy && veilA === 0) {
-      slow = slow * 0.95 + (gap > 26 ? 0.05 : 0);
+      slow = slow * 0.95 + (gap > late ? 0.05 : 0);
       if (slow > 0.5 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); resize(); slow = 0; frames = 0; }
     }
     if (!shouldRun()) wake();
@@ -453,22 +479,24 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     sizeWorlds();
     if (!dir.id && !move && world === 'mumbai') Object.assign(view, homeOf());
     applyView(view);
-    if (!running && linked) { tick(0); render(); }
+    if (linked) { tick(0); render(); } // resizing cleared the canvas: never show it empty
   }
   // It reports once on observing, too: resizing then drew a frame before the shaders below
   // were ready, and the page stood still while they all linked at once.
   const ro = new ResizeObserver(() => { if (host.clientWidth !== W || host.clientHeight !== H) resize(); });
   ro.observe(host);
 
-  // Compile every shader before the first frame, off the main thread where the browser can.
-  // For the screen and for the water's mirror, whose target changes the variant.
+  // Before the first frame: every shader, every texture, then each thing drawn
+  // once by itself, so that frame finds it all on the graphics chip already.
   tick(1 / 60);
+  const parts = drawn(mumbai).filter((o) => o.visible);
   try {
-    renderer.setRenderTarget(mumbai.water.mesh.getRenderTarget());
-    const mirror = renderer.compileAsync(mumbai.scene, camera);
-    renderer.setRenderTarget(null);
-    await Promise.race([Promise.all([mirror, renderer.compileAsync(mumbai.scene, camera)]), new Promise((r) => setTimeout(r, 6000))]);
-  } catch { /* compiles on first use instead */ }
+    await prepare(mumbai, 6);
+    for (const t of [...mClouds.textures, mumbai.water.uniforms.tNormal.value]) { renderer.initTexture(t); await breathe(); }
+    parts.forEach((o) => { o.visible = false; });
+    for (const o of parts) { o.visible = true; renderer.render(mumbai.scene, camera); o.visible = false; await breathe(); }
+  } catch { /* gets ready on first use instead */ }
+  parts.forEach((o) => { o.visible = true; });
   linked = true;
   render();
   // Where each missing cable runs, as fractions of the picture (scripts/hero-stills.mjs).
