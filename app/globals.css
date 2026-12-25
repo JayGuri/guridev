@@ -8,10 +8,10 @@
    next/font in app/layout.js. */
 /* Every colour is a light-dark() pair, so the light theme is one color-scheme
    switch (html[data-theme], below). Light is a cool paper palette. Browsers settle light-dark() where the token is declared, so a
-   part with its own color-scheme (the desk and the console stay dark, the
+   part with its own color-scheme (the desk, the photographs and the console stay dark, the
    header follows the band under it) is listed here to get the tokens again. */
 :root,
-.hero, .desk, .con, .keys, .staggered-menu-header {
+.hero, .desk, .photo, .lb, .con, .keys, .staggered-menu-header {
   --bg-base: light-dark(#E6ECEE, #0F1418);
   --bg-surface: light-dark(#D9E1E4, #141A1F);
   --bg-elevated: light-dark(#CDD7DB, #1C242A);

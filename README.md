@@ -101,7 +101,10 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
   in `assets/fonts/`). GitHub's last-push date comes from `lib/github.js`.
 - `lib/commands.js`: every console command. `lib/commands.check.mjs` checks them.
   The console's panel (`components/ui/ConsolePanel.jsx`) loads on first use.
-- `scripts/photos.mjs`: builds the photography manifest. See `PHOTOS.md`.
+- `components/ui/dust.js`: the dots a photograph breaks into, as the globe turns
+  (`InfiniteMenu.jsx`) and as one opens (`Lightbox.jsx`).
+- `scripts/photos.mjs`: builds the photography manifest, and
+  `scripts/photo-depth.py` the depth behind the dots. See `PHOTOS.md`.
 
 ## Credits
 
@@ -119,5 +122,8 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME   # optional, for full-size photographs
   [SunCalc](https://github.com/mourner/suncalc) (BSD 2-Clause).
 - From [React Bits](https://reactbits.dev): StaggeredMenu, InfiniteMenu,
   SplitFlapText, and the hero name after TextPressure.
+- The photographs' depth from [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf)
+  (Apache 2.0), run once on my computer. The idea of photographs as dust from
+  [Gather](https://gather.be-of-dao.com) by DAO; the code here is its own.
 - Typefaces: Mona Sans (GitHub) and Geist Mono (Vercel), both under the SIL Open
   Font License.

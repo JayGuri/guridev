@@ -163,3 +163,28 @@ test('the home page names the site, the person and the paper for search engines'
   expect(graph.map((x) => x['@type'])).toEqual(['WebSite', 'ProfilePage', 'Person', 'ScholarlyArticle']);
   expect((await page.request.get(new URL(graph[2].image).pathname)).status()).toBe(200);
 });
+
+// The dots have to give way to the real photograph, and the viewer has to be
+// over the header, whose buttons once covered its Close.
+test('a photograph on the globe opens, steps and closes', async ({ page }) => {
+  test.slow(); // the globe is drawn on the CPU in headless runs
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.waitForFunction(() => window.__lenis);
+  await page.evaluate(() => window.__lenis.scrollTo('#photography', { immediate: true, force: true }));
+  const globe = page.locator('.infinite-menu');
+  await expect(globe).toBeVisible({ timeout: 30_000 });
+  await globe.focus();
+  await page.keyboard.press('Enter');
+  const viewer = page.locator('.lb');
+  await expect(viewer).toBeVisible();
+  await expect(page.locator('.lb-img')).toHaveAttribute('data-real', 'true', { timeout: 30_000 });
+  const first = await viewer.getAttribute('aria-label');
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer).not.toHaveAttribute('aria-label', first);
+  await expect(page.locator('.lb-img')).toHaveAttribute('data-real', 'true', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(viewer).toBeHidden({ timeout: 30_000 });
+  await expect(globe).toBeFocused();
+  expect(errors).toEqual([]);
+});

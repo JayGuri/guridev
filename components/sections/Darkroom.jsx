@@ -53,7 +53,7 @@ function Placeholder({ mode }) {
             </div>
             <p className="photo-label__exif"><span>&nbsp;</span></p>
           </div>
-          <p className="photo-hint">Drag to turn the sphere. Click the photograph in front to open it.</p>
+          <p className="photo-hint">Drag to turn the globe. Click any photograph and its dots come together.</p>
         </div>
       )}
     </div>
@@ -91,7 +91,7 @@ export default function Darkroom() {
   }, []);
 
   return (
-    <section id="photography" className="section photo" ref={sectionRef}>
+    <section id="photography" className="section photo" data-band="dark" ref={sectionRef}>
       <div className="wrap">
         <header className="rs-head photo-head">
           <h2 className="h-section">Photography</h2>

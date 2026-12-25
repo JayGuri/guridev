@@ -2,90 +2,165 @@
 
 // React Bits InfiniteMenu (JS + CSS variant, https://reactbits.dev/r/InfiniteMenu-JS-CSS).
 // Local changes: refs are synced in a layout effect (React Compiler lint), the
-// action button shows an expand icon, and the title is an h3.
+// action button shows an expand icon, and the title is an h3. As the sphere turns
+// its pictures break into dots with depth (dust.js); as it stops the dots close
+// up and the pictures are back, sharp. Any tile opens with one click.
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { gpuPace, IDLE_GAP } from '@/lib/gpu-pace';
+import { DEPTH_URL, DUST_GLSL, depthCell, loadPicture, makeProgram, pictureTexture } from './dust';
 
 import './InfiniteMenu.css';
 
-const VERTEX = `#version 300 es
-in vec2 aCorner;
-in vec4 aTile;
+// Where a tile is, for the picture and for its dots, so that the two line up.
+const TILE_GLSL = `
+uniform vec4 uTile;          // its place on the sphere, and its picture
 uniform vec4 uOrientation;
 uniform mat4 uProjection;
 uniform float uCamera;
 uniform float uRadius;
 uniform float uTileRadius;
-uniform vec4 uSpin;
-uniform float uStretch;
 uniform float uShift;
-out vec2 vUv;
-out float vFront;
-out float vItem;
-
+uniform float uSolid;        // 0: all dots, 1: all picture
 vec3 rotate(vec4 q, vec3 v) {
   vec3 t = 2.0 * cross(q.xyz, v);
   return v + q.w * t + cross(q.xyz, t);
 }
-
-void main() {
-  vec3 center = normalize(rotate(uOrientation, aTile.xyz));
+float tileSize(vec3 center) { return uTileRadius * mix(0.5, 1.0, max(center.z, 0.0)); }
+vec3 onSphere(vec3 center, vec2 corner) {
   vec3 reference = abs(center.y) > 0.999 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
   vec3 tangent = normalize(cross(reference, center));
   vec3 bitangent = cross(center, tangent);
-  float front = max(center.z, 0.0);
-  vec3 offset = (tangent * aCorner.x + bitangent * aCorner.y) * uTileRadius * mix(0.5, 1.0, front);
-  vec3 motion = cross(uSpin.xyz, center);
-  float sweep = length(motion);
-  if (sweep > 0.0001) {
-    vec3 direction = motion / sweep;
-    float amount = min(0.9, uSpin.w * uStretch * 0.12) * sweep;
-    offset += direction * dot(offset, direction) * amount;
-  }
-  vec3 world = normalize(center * uRadius + offset) * uRadius * (1.0 + 0.003 * center.z);
-  gl_Position = uProjection * vec4(world.xy, world.z - uCamera, 1.0);
-  gl_Position.y += uShift * gl_Position.w;
-  vUv = aCorner;
-  vFront = center.z;
-  vItem = aTile.w;
+  return normalize(center * uRadius + (tangent * corner.x + bitangent * corner.y) * tileSize(center)) * uRadius;
+}
+vec4 toScreen(vec3 world) {
+  vec4 p = uProjection * vec4(world.xy, world.z - uCamera, 1.0);
+  p.y += uShift * p.w;
+  return p;
+}`;
+
+const VERTEX = `#version 300 es
+precision highp float;
+${TILE_GLSL}
+uniform vec4 uDepthCell;
+uniform vec4 uSpin;
+uniform sampler2D uAtlas;
+uniform sampler2D uDepth;
+uniform float uCells;
+uniform float uInset;
+uniform float uCrop;         // the photo's width over its height
+uniform float uCount;
+uniform float uDot;
+uniform float uTime;
+uniform float uLoose;
+uniform float uGrayscale;
+uniform float uDim;
+uniform float uReveal;
+uniform vec3 uTone;
+out vec4 vColor;
+${DUST_GLSL}
+void main() {
+  uint id = uint(gl_VertexID);
+  vec2 uv = spot(id);
+  vec3 h = dice(id + uint(uTile.w) * 7919u);
+  vec3 center = normalize(rotate(uOrientation, uTile.xyz));
+  float focus = smoothstep(0.93, 0.997, center.z);
+
+  vec2 cell = vec2(mod(uTile.w, uCells), floor(uTile.w / uCells));
+  float level = max(0.0, log2(1.0 / (uInset * sqrt(uCount))) - 0.5);
+  vec3 color = textureLod(uAtlas, (cell + uInset * 2.0 + uv * (1.0 - 4.0 * uInset)) / uCells, level).rgb;
+  // The tile is the middle of the photo, the depth sheet has all of it.
+  float near = depthAt(uDepth, uDepthCell, 0.5 + (uv - 0.5) * vec2(min(1.0, 1.0 / uCrop), min(1.0, uCrop))) - 0.5;
+
+  float size = tileSize(center);
+  vec3 world = onSphere(center, vec2(uv.x, 1.0 - uv.y) * 2.0 - 1.0);
+  // Near parts stand off the sphere, until the dots lie down into the picture.
+  float up = 1.0 - uSolid;
+  world += center * near * size * 0.34 * up;
+
+  // Turning drags them behind, unevenly.
+  float loose = 0.004 * up + uLoose * (0.03 + 0.4 * h.x * h.x * h.x);
+  world += swirl(world * 1.6 + h * 0.9, uTime * 0.5) * loose;
+  world -= cross(uSpin.xyz, center) * uSpin.w * h.y * h.y * 0.12;
+
+  // And a few are always blowing away, off to the right, from where they belong.
+  float fly = step(0.93, h.z);
+  float life = fract(uTime * (0.07 + 0.1 * h.y) + h.x);
+  float gust = fly * life * life * smoothstep(0.35, 1.0, uv.x + h.y * 0.3);
+  world += (vec3(0.75, 0.1, 0.12) + swirl(world * 2.0, uTime * 0.6) * 0.3) * gust * size * 1.5;
+
+  gl_Position = toScreen(world);
+
+  float gray = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color = mix(color, vec3(gray), uGrayscale * (1.0 - focus));
+  color = mix(color, uTone, uDim * (1.0 - focus));
+  float alpha = smoothstep(0.02, 0.4, center.z) * uReveal * (1.0 - gust);
+  alpha *= clamp((uCount - float(id)) / (uCount * 0.15), 0.0, 1.0); // the last few fade, so the number can change unseen
+  // Closing up, they swell until no gap is left; then the picture is there, and
+  // of the dots only those in the wind stay, off the one in front.
+  float wind = smoothstep(0.02, 0.12, gust) * focus;
+  alpha *= mix(1.0, wind, smoothstep(0.75, 1.0, uSolid));
+  float loosely = uDot * (0.72 + 0.5 * smoothstep(0.02, 0.6, gray)) * (0.85 + 0.3 * h.y);
+  gl_PointSize = mix(loosely, uDot * 1.8, smoothstep(0.1, 0.7, uSolid) * (1.0 - wind));
+  if (alpha < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // not drawn
+  vColor = vec4(color * alpha, alpha);
 }`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
+in vec4 vColor;
+out vec4 outColor;
+void main() {
+  float a = 1.0 - smoothstep(0.7, 1.0, length(gl_PointCoord * 2.0 - 1.0));
+  if (a * vColor.a < 0.01) discard;
+  outColor = vColor * a;
+}`;
+
+// The picture itself: a patch of the sphere, in GRID squares each way.
+const GRID = 12;
+const PICTURE_VERTEX = `#version 300 es
+precision highp float;
+${TILE_GLSL}
+out vec2 vUv;
+out float vFront;
+void main() {
+  int square = gl_VertexID / 6, k = gl_VertexID % 6;
+  vec2 at = vec2(square % ${GRID}, square / ${GRID}) + vec2(k == 1 || k == 2 || k == 4, k == 2 || k == 4 || k == 5);
+  vec2 corner = at / ${GRID}.0 * 2.0 - 1.0;
+  vec3 center = normalize(rotate(uOrientation, uTile.xyz));
+  gl_Position = toScreen(onSphere(center, corner));
+  vUv = corner;
+  vFront = center.z;
+}`;
+const PICTURE_FRAGMENT = `#version 300 es
+precision highp float;
+uniform highp vec4 uTile;
+uniform highp float uSolid;
 uniform sampler2D uAtlas;
 uniform float uCells;
 uniform float uInset;
-uniform float uRoundness;
 uniform float uGrayscale;
 uniform float uDim;
 uniform float uReveal;
-uniform vec3 uPlaceholder;
 uniform vec3 uTone;
 in vec2 vUv;
 in float vFront;
-in float vItem;
 out vec4 outColor;
-
 void main() {
-  float corner = clamp(uRoundness, 0.0, 1.0);
+  const float corner = 0.05;
   vec2 q = abs(vUv) - (1.0 - corner);
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
   float aa = max(fwidth(d), 0.0001);
-  float mask = 1.0 - smoothstep(-aa, aa, d);
-  float alpha = mask * smoothstep(0.02, 0.4, vFront) * uReveal;
-  if (alpha < 0.002) discard;
-  vec2 cell = vec2(mod(vItem, uCells), floor(vItem / uCells));
+  float alpha = (1.0 - smoothstep(-aa, aa, d)) * smoothstep(0.02, 0.4, vFront) * uReveal * smoothstep(0.45, 0.85, uSolid);
+  vec2 cell = vec2(mod(uTile.w, uCells), floor(uTile.w / uCells));
   vec2 local = vec2(vUv.x, -vUv.y) * 0.5 + 0.5;
-  vec4 sampled = texture(uAtlas, (cell + uInset + local * (1.0 - 2.0 * uInset)) / uCells);
-  vec3 color = mix(uPlaceholder, sampled.rgb, sampled.a);
+  vec3 color = texture(uAtlas, (cell + uInset * 2.0 + local * (1.0 - 4.0 * uInset)) / uCells).rgb;
   float focus = smoothstep(0.93, 0.997, vFront);
-  float gray = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = mix(color, vec3(gray), uGrayscale * (1.0 - focus));
+  color = mix(color, vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), uGrayscale * (1.0 - focus));
   color = mix(color, uTone, uDim * (1.0 - focus));
   outColor = vec4(color * alpha, alpha);
 }`;
 
-const GRID = 12;
 const RADIUS = 2;
 const FOV = (30 * Math.PI) / 180;
 const FRONT = [0, 0, 1];
@@ -134,16 +209,6 @@ const luminance = hex => {
   return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
 };
 
-const compile = (gl, type, source) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
-};
-
 const ArrowIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path
@@ -160,10 +225,8 @@ const InfiniteMenu = ({
   items = [],
   count = 160,
   tileSize = 0.63,
-  roundness = 0.2,
   zoom = 1.65,
   pullBack = 1,
-  stretch = 0.6,
   inertia = 0.6,
   autoplay = 3,
   grayscale = true,
@@ -176,6 +239,8 @@ const InfiniteMenu = ({
   backgroundColor,
   onActiveChange,
   onItemClick,
+  paused = false, // something covers it: no drifting, no moving on by itself
+  handleRef, // { show(index), rect() }
   className = '',
   style
 }) => {
@@ -188,15 +253,14 @@ const InfiniteMenu = ({
   const settings = {
     count: clamp(Math.round(count), 6, 400),
     tileSize: clamp(tileSize, 0.2, 1.2),
-    roundness: clamp(roundness, 0, 1),
     zoom: clamp(zoom, 0.2, 4),
     pullBack: clamp(pullBack, 0, 3),
-    stretch: clamp(stretch, 0, 3),
     inertia: clamp(inertia, 0, 1),
     autoplay: Math.max(0, autoplay),
     grayscale,
     dim: clamp(dim, 0, 1),
     intro,
+    paused,
     theme: theme === 'light' ? 'light' : 'dark'
   };
   const settingsRef = useRef(settings);
@@ -211,75 +275,23 @@ const InfiniteMenu = ({
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
+    const gl = canvas?.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!root || !canvas || !gl) return undefined;
 
-    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    const program = gl.createProgram();
-    if (!vertex || !fragment || !program) return undefined;
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return undefined;
-    gl.useProgram(program);
-
-    const uniforms = {};
-    for (const name of [
-      'uOrientation',
-      'uProjection',
-      'uCamera',
-      'uRadius',
-      'uTileRadius',
-      'uSpin',
-      'uStretch',
-      'uShift',
-      'uAtlas',
-      'uCells',
-      'uInset',
-      'uRoundness',
-      'uGrayscale',
-      'uDim',
-      'uReveal',
-      'uPlaceholder',
-      'uTone'
-    ]) {
-      uniforms[name] = gl.getUniformLocation(program, name);
-    }
-
-    const corners = [];
-    const indices = [];
-    for (let y = 0; y <= GRID; y++) {
-      for (let x = 0; x <= GRID; x++) corners.push((x / GRID) * 2 - 1, (y / GRID) * 2 - 1);
-    }
-    for (let y = 0; y < GRID; y++) {
-      for (let x = 0; x < GRID; x++) {
-        const i = y * (GRID + 1) + x;
-        indices.push(i, i + 1, i + GRID + 1, i + 1, i + GRID + 2, i + GRID + 1);
-      }
-    }
-
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const cornerBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(corners), gl.STATIC_DRAW);
-    const cornerLocation = gl.getAttribLocation(program, 'aCorner');
-    gl.enableVertexAttribArray(cornerLocation);
-    gl.vertexAttribPointer(cornerLocation, 2, gl.FLOAT, false, 0, 0);
-    const indexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
-    const tileBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, tileBuffer);
-    const tileLocation = gl.getAttribLocation(program, 'aTile');
-    gl.enableVertexAttribArray(tileLocation);
-    gl.vertexAttribPointer(tileLocation, 4, gl.FLOAT, false, 0, 0);
-    gl.vertexAttribDivisor(tileLocation, 1);
-    gl.bindVertexArray(null);
+    const made = makeProgram(gl, VERTEX, FRAGMENT);
+    const picture = makeProgram(gl, PICTURE_VERTEX, PICTURE_FRAGMENT);
+    if (!made || !picture) return undefined;
+    const vao = gl.createVertexArray(); // empty: the dots need no data
+    const pace = gpuPace(gl);
 
     let atlasTexture = null;
-    gl.uniform1i(uniforms.uAtlas, 0);
+    const depthTexture = pictureTexture(gl, 1);
+    loadPicture(DEPTH_URL).then((image) => {
+      if (!alive) return;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, depthTexture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    }, () => {}); // flat, then
 
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const atlas = { canvas: document.createElement('canvas'), cells: 1, cell: 512, request: 0, queue: [], raf: 0 };
@@ -306,10 +318,14 @@ const InfiniteMenu = ({
       tilePx: 0,
       layout: 'side',
       shift: 0,
-      started: false
+      started: false,
+      time: 0,
+      loose: 1,
+      solid: 0, // how far the dots have closed up into pictures
+      coarse: 1, // over 1 on a slow chip: fewer, larger dots
+      slow: 0
     };
     let raf = 0;
-    let timer = 0;
     let last = 0;
     let visible = true;
     let alive = true;
@@ -338,10 +354,6 @@ const InfiniteMenu = ({
         state.assign[i] = pick;
         usage[pick] += 1;
       });
-      const data = new Float32Array(s.count * 4);
-      state.tiles.forEach((tile, i) => data.set([tile[0], tile[1], tile[2], state.assign[i]], i * 4));
-      gl.bindBuffer(gl.ARRAY_BUFFER, tileBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       let first = -1;
       let firstZ = -2;
       state.tiles.forEach((tile, i) => {
@@ -525,13 +537,34 @@ const InfiniteMenu = ({
       return best;
     };
 
+    // Where a tile is in the window, as a square.
+    const tileRect = index => {
+      const box = canvas.getBoundingClientRect();
+      const c = rotate(state.orientation, state.tiles[index]);
+      const scale = state.height / 2 / ((state.camera - c[2] * RADIUS) * Math.tan(FOV / 2));
+      const half = tileRadius() * (0.5 + 0.5 * Math.max(0, c[2])) * scale;
+      const x = box.left + state.width / 2 + c[0] * RADIUS * scale;
+      const y = box.top + (state.height / 2) * (1 - state.shift) - c[1] * RADIUS * scale;
+      return { left: x - half, top: y - half, width: half * 2, height: half * 2 };
+    };
+
+    const show = item => {
+      let best = -1;
+      let bestZ = -2;
+      state.assign.forEach((assigned, i) => {
+        const z = rotate(state.orientation, state.tiles[i])[2];
+        if (assigned === item && z > bestZ) { bestZ = z; best = i; }
+      });
+      if (best !== state.front) goTo(best);
+    };
+
     const activate = index => {
       const list = itemsRef.current;
       if (!list.length) return;
       const itemIndex = (state.assign[index] ?? 0) % list.length;
       const item = list[itemIndex];
       const handler = callbacksRef.current.onItemClick;
-      if (handler) handler(item, itemIndex);
+      if (handler) handler(item, itemIndex, tileRect(index));
       else if (item?.link) window.open(item.link, item.link.startsWith('http') ? '_blank' : '_self', 'noopener');
     };
 
@@ -549,10 +582,27 @@ const InfiniteMenu = ({
       raf = 0;
       if (!alive || !visible) return;
       const s = settingsRef.current;
+      // Only drifting, it needs no more than about 72 frames a second.
+      const calm = !state.moving && state.settle > 0.99;
+      if ((last && calm && now - last < IDLE_GAP) || !pace.ready()) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      if (last && state.reveal === 1 && !document.hidden) {
+        // A chip that cannot keep up draws fewer dots, not fewer frames.
+        state.slow += ((now - last > 24 ? 1 : 0) - state.slow) * 0.03;
+        if (state.slow > 0.6 && state.coarse < 2.2) { state.coarse *= 1.25; state.slow = 0; }
+      }
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       layout();
       if (state.started) state.reveal = Math.min(1, state.reveal + dt / (reduce ? 0.01 : 0.7));
+      if (!reduce) state.time += dt;
+      const shaken = reduce ? 0 : Math.max(clamp(state.speed / 3, 0, 1), state.moving ? 0.12 : 0, state.started ? 0 : 1);
+      state.loose += (shaken - state.loose) * (1 - Math.exp(-dt * (shaken > state.loose ? 7 : 2.2)));
+      // Pictures only once the dots are nearly home; the moment it moves, dots again.
+      const close = reduce || (!state.moving && state.reveal === 1 && state.loose < 0.12);
+      state.solid = clamp(state.solid + (close ? dt / 0.55 : -dt / 0.16), 0, 1);
       const minSide = Math.min(state.width, state.height);
 
       if (drag.active) {
@@ -609,7 +659,7 @@ const InfiniteMenu = ({
       if (!state.camera) state.camera = target + RADIUS;
       state.camera += (target - state.camera) * (1 - Math.exp(-dt * 4.5));
 
-      if (s.autoplay > 0 && !moving && !state.hovered && !state.focused && !reduce) {
+      if (s.autoplay > 0 && !moving && !state.hovered && !state.focused && !s.paused && !reduce) {
         state.idle += dt;
         if (state.idle >= s.autoplay) {
           state.idle = 0;
@@ -625,20 +675,16 @@ const InfiniteMenu = ({
       render();
 
       const busy =
+        !(s.paused || reduce) ||
         moving ||
         Math.abs(target - state.camera) > 0.001 ||
         Math.abs((state.layout === 'stacked' ? Math.min(0.3, 72 / state.height) : 0) - state.shift) > 0.0005 ||
         Math.abs((moving ? 0 : 1) - state.settle) > 0.002 ||
         state.reveal < 1 ||
+        state.solid < 1 ||
         !state.started;
       if (busy) raf = requestAnimationFrame(frame);
-      else {
-        last = 0;
-        if (s.autoplay > 0 && !state.hovered && !state.focused && !reduce) {
-          clearTimeout(timer);
-          timer = window.setTimeout(wake, Math.max(16, (s.autoplay - state.idle) * 1000));
-        }
-      }
+      else last = 0;
     };
 
     const render = () => {
@@ -667,42 +713,72 @@ const InfiniteMenu = ({
       ]);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(program);
-      const [qx, qy, qz, qw] = state.orientation;
-      gl.uniform4f(uniforms.uOrientation, qx, qy, qz, qw);
-      gl.uniformMatrix4fv(uniforms.uProjection, false, projection);
-      gl.uniform1f(uniforms.uCamera, state.camera);
-      gl.uniform1f(uniforms.uRadius, RADIUS);
-      gl.uniform1f(uniforms.uTileRadius, tileRadius());
-      gl.uniform4f(uniforms.uSpin, state.axis[0], state.axis[1], state.axis[2], reduce ? 0 : state.speed);
-      gl.uniform1f(uniforms.uStretch, s.stretch);
-      gl.uniform1f(uniforms.uShift, state.shift);
-      gl.uniform1f(uniforms.uCells, atlas.cells);
-      gl.uniform1f(uniforms.uInset, 2 / atlas.cell);
-      gl.uniform1f(uniforms.uRoundness, s.roundness);
-      gl.uniform1f(uniforms.uGrayscale, s.grayscale ? 0.55 : 0); // partial: the front photo is full colour, the rest muted, not grey
-      gl.uniform1f(uniforms.uDim, s.dim * (0.45 + 0.55 * state.settle));
-      gl.uniform1f(uniforms.uReveal, state.reveal);
-      if (s.theme === 'light') {
-        gl.uniform3f(uniforms.uPlaceholder, 0.9, 0.9, 0.91);
-        gl.uniform3f(uniforms.uTone, 1, 1, 1);
-      } else {
-        gl.uniform3f(uniforms.uPlaceholder, 0.13, 0.12, 0.15);
-        gl.uniform3f(uniforms.uTone, 0.04, 0.035, 0.05);
+      const tone = s.theme === 'light' ? [1, 1, 1] : [0.04, 0.035, 0.05];
+      for (const { program, uniforms: u } of [picture, made]) {
+        gl.useProgram(program);
+        gl.uniform4fv(u.uOrientation, state.orientation);
+        gl.uniformMatrix4fv(u.uProjection, false, projection);
+        gl.uniform1f(u.uCamera, state.camera);
+        gl.uniform1f(u.uRadius, RADIUS);
+        gl.uniform1f(u.uTileRadius, tileRadius());
+        gl.uniform1f(u.uShift, state.shift);
+        gl.uniform1f(u.uSolid, state.solid);
+        gl.uniform1i(u.uAtlas, 0);
+        gl.uniform1f(u.uCells, atlas.cells);
+        gl.uniform1f(u.uInset, 1 / atlas.cell);
+        gl.uniform1f(u.uGrayscale, s.grayscale ? 0.55 : 0); // partial: the front photo is full colour, the rest muted, not grey
+        gl.uniform1f(u.uDim, s.dim * (0.45 + 0.55 * state.settle));
+        gl.uniform1f(u.uReveal, state.reveal);
+        gl.uniform3fv(u.uTone, tone);
       }
+      const { program, uniforms } = made; // in use from here on
+      gl.uniform1i(uniforms.uDepth, 1);
+      gl.uniform4f(uniforms.uSpin, state.axis[0], state.axis[1], state.axis[2], reduce ? 0 : state.speed);
+      gl.uniform1f(uniforms.uTime, state.time);
+      gl.uniform1f(uniforms.uLoose, state.loose);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, depthTexture);
       gl.bindVertexArray(vao);
-      gl.drawElementsInstanced(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0, state.tiles.length);
+      const list = itemsRef.current;
+      const span = Math.tan(FOV / 2);
+      const dpr = canvas.width / state.width;
+      state.tiles.forEach((tile, i) => {
+        const c = rotate(state.orientation, tile);
+        if (c[2] < 0.03) return; // on the far side
+        const scale = 1 / ((state.camera - c[2] * RADIUS) * span);
+        const half = tileRadius() * (0.5 + 0.5 * c[2]) * scale;
+        const [x, y] = [(c[0] * RADIUS * scale) / aspect, c[1] * RADIUS * scale + state.shift];
+        if (Math.abs(x) > 1 + (half * 1.6) / aspect || Math.abs(y) > 1 + half * 1.6) return;
+        // As many dots as its size on screen needs, closest together in the middle.
+        const side = half * state.height;
+        const focus = clamp((c[2] - 0.93) / 0.067, 0, 1);
+        const gap = (3.1 - 1.2 * focus) * state.coarse;
+        const dots = Math.round(Math.max(60, (side * side * (0.35 + 0.65 * c[2])) / (gap * gap)));
+        if (state.solid > 0.45) {
+          gl.useProgram(picture.program);
+          gl.uniform4f(picture.uniforms.uTile, tile[0], tile[1], tile[2], state.assign[i]);
+          gl.drawArrays(gl.TRIANGLES, 0, GRID * GRID * 6);
+          gl.useProgram(program);
+        }
+        if (reduce || (state.solid === 1 && i !== state.front)) return; // no dots left to draw
+        const item = list[state.assign[i]];
+        gl.uniform4f(uniforms.uTile, tile[0], tile[1], tile[2], state.assign[i]);
+        gl.uniform4fv(uniforms.uDepthCell, item?.depth ?? [0, 0, 0, 0]);
+        gl.uniform1f(uniforms.uCrop, item?.aspect ?? 1);
+        gl.uniform1f(uniforms.uCount, dots);
+        gl.uniform1f(uniforms.uDot, gap * dpr);
+        gl.drawArrays(gl.POINTS, 0, dots);
+      });
       gl.bindVertexArray(null);
+      pace.sent();
     };
 
     const wake = () => {
-      clearTimeout(timer);
       if (raf || !alive || !visible) return;
       raf = requestAnimationFrame(frame);
     };
@@ -740,8 +816,7 @@ const InfiniteMenu = ({
       canvas.releasePointerCapture?.(event.pointerId);
       if (drag.moved < 6 && performance.now() - drag.start < 450) {
         const index = pick(event.clientX, event.clientY);
-        if (index >= 0 && index === state.front) activate(index);
-        else if (index >= 0) goTo(index);
+        if (index >= 0) { goTo(index); activate(index); }
       }
       wake();
     };
@@ -757,8 +832,8 @@ const InfiniteMenu = ({
       }
     };
 
-    const onEnter = () => {
-      state.hovered = true;
+    const onEnter = event => {
+      state.hovered = event.pointerType === 'mouse'; // a finger leaves no pointer behind
     };
     const onLeave = () => {
       state.hovered = false;
@@ -783,7 +858,7 @@ const InfiniteMenu = ({
       wake();
     };
 
-    engineRef.current = { loadItems, wake };
+    engineRef.current = { loadItems, wake, show, rect: () => tileRect(state.front) };
 
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
@@ -811,7 +886,6 @@ const InfiniteMenu = ({
       alive = false;
       cancelAnimationFrame(raf);
       cancelAnimationFrame(atlas.raf);
-      clearTimeout(timer);
       engineRef.current = null;
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
@@ -825,15 +899,17 @@ const InfiniteMenu = ({
       resizeObserver.disconnect();
       visibility.disconnect();
       gl.deleteTexture(atlasTexture);
-      gl.deleteBuffer(cornerBuffer);
-      gl.deleteBuffer(indexBuffer);
-      gl.deleteBuffer(tileBuffer);
+      gl.deleteTexture(depthTexture);
       gl.deleteVertexArray(vao);
-      gl.deleteProgram(program);
-      gl.deleteShader(vertex);
-      gl.deleteShader(fragment);
+      gl.deleteProgram(made.program);
+      gl.deleteProgram(picture.program);
     };
   }, []);
+
+  useImperativeHandle(handleRef, () => ({
+    show: index => engineRef.current?.show(index),
+    rect: () => engineRef.current?.rect() ?? null
+  }), []);
 
   useEffect(() => {
     engineRef.current?.loadItems(items);
@@ -852,7 +928,7 @@ const InfiniteMenu = ({
   const handleAction = event => {
     if (!current) return;
     if (onItemClick) {
-      onItemClick(current, active % items.length);
+      onItemClick(current, active % items.length, engineRef.current?.rect());
       if (!current.link) event.preventDefault();
     }
   };

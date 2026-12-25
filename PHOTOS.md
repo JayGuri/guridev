@@ -13,7 +13,16 @@ The gallery in the Photography section is driven entirely by
    npm run photos
    ```
 
-3. Commit the updated `lib/photos.manifest.json` (and `lib/photos.curated.json`
+3. Give the new photos depth for the globe's dots (optional; without it they lie flat):
+
+   ```bash
+   pip install torch transformers pillow   # once
+   python scripts/photo-depth.py
+   ```
+
+   It writes `public/photos/depth.webp` and `lib/photos.depth.json`; commit both.
+
+4. Commit the updated `lib/photos.manifest.json` (and `lib/photos.curated.json`
    if you edited it).
 
 `lib/Images/` is **gitignored** — originals never go into the repo. Keep your
