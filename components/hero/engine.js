@@ -278,6 +278,9 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   let markers = new Map();
   const _v = new THREE.Vector3();
   const placeMarkers = () => {
+    // On a narrow screen the satellite flies level with the logo and the buttons:
+    // its marker keeps to the clear strip just under them (padding, 44px of button, half a label).
+    const top = W / H < 1.12 ? Math.max(14, W * 0.022) + 44 + 18 : 0;
     for (const [id, el] of markers) {
       const p = world === 'mumbai' && !dir.id ? mumbai.anchors[id]?.() : null;
       let on = false;
@@ -285,7 +288,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
         _v.copy(p).project(camera);
         on = _v.z < 1 && Math.abs(_v.x) < 0.96 && _v.y < 0.94 && _v.y > -0.9;
         if (on) {
-          const x = Math.round(((_v.x + 1) / 2) * W), y = Math.round(((1 - _v.y) / 2) * H);
+          const x = Math.round(((_v.x + 1) / 2) * W), y = Math.round(Math.max(top, ((1 - _v.y) / 2) * H));
           if (el._x !== x || el._y !== y) {
             el.style.transform = `translate3d(${x}px, ${y}px, 0)`; el._x = x; el._y = y;
             el.toggleAttribute('data-flip', x > W * 0.66);
