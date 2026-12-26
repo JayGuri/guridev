@@ -1,0 +1,174 @@
+/* The desk on a phone (PocketDesk.jsx). The stage is as tall as the screen gets
+   once the browser's bar has gone, so the room never resizes mid-scroll; what
+   sits at its foot keeps clear of the bar by --bar. */
+.desk--pocket .desk__stage { --bar: calc(100lvh - 100svh); height: 100lvh; }
+.desk--pocket .desk-mount { touch-action: pan-y pinch-zoom; }
+.desk--pocket .desk-gl { pointer-events: auto; }
+.pocket-card { touch-action: pan-y pinch-zoom; }
+
+.desk--pocket .desk-intro { right: var(--gutter); bottom: calc(var(--bar) + 78px); }
+.desk--pocket .desk-intro__title { font-size: 2.125rem; }
+.desk--pocket .desk-switch { bottom: calc(var(--bar) + 12px); }
+.desk--pocket .desk-switch__item { height: 44px; padding: 0 15px; font-size: 14px; }
+.desk--pocket .desk-switch__count { display: none; } /* the card counts */
+
+.pocket-card {
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--bar) + 72px);
+  max-width: 560px;
+  max-height: calc(100svh - var(--mon-b, 300px) - 88px);
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-panel);
+  background: rgba(15, 20, 24, 0.94);
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.4s var(--ease-out);
+}
+.pocket-card[data-show] { opacity: 1; transform: none; pointer-events: auto; }
+body.desk-wall .pocket-card { opacity: 0; pointer-events: none; }
+.pocket-card__in { min-height: 0; overflow: hidden; animation: pocket-in 0.35s var(--ease-out) both; }
+@keyframes pocket-in { from { opacity: 0; transform: translateY(8px); } }
+.pocket-card__meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.8125rem; color: var(--text-secondary); }
+.pocket-card__meta span:first-child { color: var(--hue); font-weight: 600; }
+.pocket-card__name {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 112%;
+  font-size: 1.625rem;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.pocket-card__line {
+  margin-top: 8px;
+  font-size: 1rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.pocket-card__stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.pocket-card__stats b { display: block; font: 700 1.1875rem/1.2 var(--font-display); color: var(--hue); }
+.pocket-card__stats span { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.35; color: var(--text-secondary); }
+.pocket-card__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pocket-card__open {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hue);
+  color: #0F1418;
+  font: 600 1rem var(--font-body);
+}
+.pocket-card__open:active { transform: scale(0.97); }
+.pocket-card__step { display: flex; align-items: center; gap: 2px; font-size: 0.875rem; color: var(--text-secondary); }
+.pocket-card__step button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--text-primary); }
+.pocket-card__step button:disabled { opacity: 0.3; }
+.pocket-card__step svg,
+.pocket-sheet__close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The whole monitor, to read: it starts where the 3D one ends. */
+.pocket-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 700px; /* under the width where the cards go to two columns */
+  height: calc(100dvh - var(--mon-b, 300px) - 8px);
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: #121A1F;
+  color: var(--text-primary);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 -20px 60px rgba(5, 8, 10, 0.7);
+}
+.pocket-sheet::backdrop { background: transparent; }
+.pocket-sheet[open] { animation: pocket-up 0.42s var(--ease-out); }
+@keyframes pocket-up { from { transform: translateY(100%); } }
+.pocket-sheet .scr { border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.pocket-sheet .scr-bar { padding-right: 64px; }
+.pocket-sheet__close {
+  position: sticky;
+  z-index: 4;
+  top: 8px;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 8px 8px -52px 0;
+  border: 1px solid var(--border-hover);
+  border-radius: 8px;
+  background: #1A242A;
+  color: var(--text-primary);
+}
+
+/* A desk object's card and the wall's panel: along the foot, the object above. */
+.desk--pocket .desk-tag,
+.desk--pocket .wall-panel {
+  position: absolute;
+  top: auto;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--bar) + 12px);
+  width: auto;
+  max-width: 560px;
+  max-height: 50svh;
+  margin: 0 auto;
+  transform: translateY(28px);
+}
+.desk--pocket .wall-panel { opacity: 0; pointer-events: none; transition: opacity 0.3s ease, transform 0.45s var(--ease-out); }
+.desk--pocket .desk-tag[data-open],
+.desk--pocket .wall-panel[data-open] { opacity: 1; pointer-events: auto; transform: none; }
+.desk--pocket .wall-panel { max-height: 60svh; }
+.desk--pocket .wall-ticket { flex: none; }
+.desk--pocket .desk-tag__card { max-height: 50svh; }
+.desk--pocket .desk-tag__photo { width: auto; max-width: 100%; height: min(18svh, 170px); }
+
+/* A short upright phone: the numbers go first. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .pocket-card__stats, .desk--pocket .desk-intro__time { display: none; }
+  .desk--pocket .desk-intro__title { font-size: 1.75rem; }
+}
+
+/* On its side: the monitor on the left, the words on the right. */
+@media (orientation: landscape) {
+  .pocket-card,
+  .pocket-sheet,
+  .desk--pocket .desk-tag,
+  .desk--pocket .wall-panel { left: calc(var(--mon-r, 52vw) + 12px); right: 12px; max-width: none; margin: 0; width: auto; }
+  .pocket-card { top: 82px; bottom: auto; max-height: calc(100svh - 146px); }
+  .desk--pocket .desk-switch { left: auto; right: 12px; transform: none; }
+  .desk--pocket .desk-intro { bottom: calc(var(--bar) + 16px); max-width: 55%; }
+  .pocket-sheet { height: calc(100dvh - 66px); }
+  .desk--pocket .desk-tag,
+  .desk--pocket .wall-panel { top: 12px; bottom: auto; max-height: calc(100svh - 24px); }
+  .desk--pocket .desk-tag__card { max-height: calc(100svh - 24px); }
+  .desk--pocket .desk-switch__item { height: 40px; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .pocket-card { gap: 8px; padding: 12px 14px 10px; }
+  .pocket-card__stats { display: none; }
+  .pocket-card__name { font-size: 1.25rem; }
+  .desk--pocket .desk-intro { display: none; } /* the header names the section, the monitors the rest */
+  .pocket-card__line { font-size: 0.9375rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pocket-card, .pocket-card__in, .pocket-sheet[open] { animation: none; transition: none; }
+}

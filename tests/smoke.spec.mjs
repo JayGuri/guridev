@@ -188,3 +188,33 @@ test('a photograph on the globe opens, steps and closes', async ({ page }) => {
   await expect(globe).toBeFocused();
   expect(errors).toEqual([]);
 });
+
+// On a phone the desk is still the desk: a full screen of it, each monitor a tap away,
+// and what is on it a second tap away. It was once a list of cards under a picture.
+test.describe('the desk on a phone', () => {
+  test.use({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true });
+
+  test('sits down at a monitor, opens it and closes it again', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    await page.goto('/');
+    const desk = page.locator('#desk.desk--pocket');
+    await expect(desk).toBeAttached();
+    await page.evaluate(() => window.scrollTo(0, document.getElementById('desk').offsetTop + 4));
+    await expect(desk.locator('.desk-mount')).toBeAttached();
+    await desk.getByRole('button', { name: 'Projects', exact: true }).tap();
+    const card = desk.locator('.pocket-card[data-show]');
+    await expect(card.getByRole('heading', { name: 'CubePalm' })).toBeVisible({ timeout: 30_000 });
+    await card.getByRole('button', { name: 'Next' }).tap();
+    await expect(card.getByRole('heading', { name: 'Safarnama' })).toBeVisible({ timeout: 30_000 });
+    await card.getByRole('button', { name: 'Read more' }).tap();
+    const sheet = page.getByRole('dialog', { name: 'Projects' });
+    await expect(sheet.getByRole('heading', { name: 'Safarnama' })).toBeVisible();
+    await sheet.getByRole('tab', { name: 'CubePalm' }).tap();
+    await expect(sheet.getByRole('heading', { name: 'CubePalm' })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Close, back to the desk' }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(card.getByRole('heading', { name: 'CubePalm' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

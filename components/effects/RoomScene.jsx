@@ -22,6 +22,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mumbaiHour, daylight } from '@/lib/mumbai';
 import { gpuPace, IDLE_GAP } from '@/lib/gpu-pace';
 import { SCREEN_ORDER, PERSON } from '@/lib/content';
+import { FACE, drawFace, faceImage, pocketRect } from '@/components/desk/pocket';
 
 // ─── Scene Layout ─────────────────────────────────────────────────────────────
 const DESK_Y = 0.80;
@@ -225,6 +226,8 @@ function makeRubiks(type) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 // mode      'pinned'  full-viewport stage, screens dock near 1:1
+//           'pocket'  phones and tablets: the same room, its monitors drawn as pictures
+//                     (no DOM layer), looked round by swiping
 //           'still'   one static frame of the overview (reduced motion)
 // frameRef  ref to () => ({ w: [left, centre, right], lift }) read every frame
 // onScreens called with { [screenId]: HTMLElement } once the monitors exist, and
@@ -235,6 +238,7 @@ function makeRubiks(type) {
 //             'hover'   id or null, on change only
 //             'focus'   first click: the camera flies to the object
 //             'open'    click on the focused object again
+//             'sit'     pocket: a tap on monitor number `index`
 //             'release' id null: camera back to the scroll pose (click
 //                       elsewhere, Escape, 'desk:wall-release' window event,
 //                       or the scroll frame moving)
@@ -249,6 +253,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     if (!mount) return;
     let W = mount.clientWidth || 1, H = mount.clientHeight || 1;
     const still = mode === 'still';
+    const pocket = mode === 'pocket';
     const lite  = mode !== 'pinned' || (navigator.hardwareConcurrency || 8) <= 4;
 
     let renderer;
@@ -286,11 +291,21 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     // DOM layer first so it sits under the canvas.
-    const cssRenderer = new CSS3DRenderer();
-    cssRenderer.setSize(W, H);
-    cssRenderer.domElement.className = 'desk-css';
-    mount.appendChild(cssRenderer.domElement);
+    const cssRenderer = pocket ? null : new CSS3DRenderer();
+    if (cssRenderer) {
+      cssRenderer.setSize(W, H);
+      cssRenderer.domElement.className = 'desk-css';
+      mount.appendChild(cssRenderer.domElement);
+    }
     mount.appendChild(renderer.domElement);
+
+    // Everything printed in the room is drawn on canvases sized for a big monitor. On a
+    // phone they are smaller, about a texel to a pixel up close: a third of the memory.
+    const PAPER = pocket ? 0.6 : 1;
+    const paper = (cv, w, h) => {
+      cv.width = Math.round(w * PAPER); cv.height = Math.round(h * PAPER);
+      if (pocket) cv.getContext('2d').scale(cv.width / w, cv.height / h);
+    };
 
     const scene  = new THREE.Scene();
     scene.fog    = new THREE.FogExp2(0x0a0e11, 0.026);
@@ -316,6 +331,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       dustGeo: null, lampHalo: null,
       snap: true, inView: true,
       hover: null, focus: null, focusLift: 0, docked: 0,
+      // pocket: how far the view was swiped sideways, and where in the frame its subject sits
+      look: 0, lookMax: 0, overShift: 0, swiped: false, shift: new THREE.Vector2(), shiftTo: new THREE.Vector2(), dockShift: new THREE.Vector2(),
       disposed: false, raf: 0, running: false, last: 0, t: 0,
     };
 
@@ -324,6 +341,26 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const computePoses = (w, h) => {
       const aspect = w / h;
       S.overview.pos.set(0, 2.45, THREE.MathUtils.clamp(MON_Z + 8.6 / (2 * TAN * aspect), 6.6, 9.6));
+
+      if (pocket) {
+        // Upright, one monitor and half of each neighbour: a swipe brings in the rest.
+        const z = THREE.MathUtils.clamp(MON_Z + (aspect < 1 ? 4.5 : 8.6) / (2 * TAN * aspect), aspect < 1 ? 6.6 : 4.9, 9.6);
+        S.overview.pos.set(0, 2.6, z);
+        // The heading is along the foot: the desk moves up for it on a short
+        // screen or a wide one. A phone on its side has no heading: down, clear of the header.
+        S.overShift = aspect < 1 ? -Math.max(0, 0.07 * (760 - h) / 160) : h < 480 ? 0.05 : -0.06;
+        S.lookMax = Math.max(0, 5.2 - (z - MON_Z) * TAN * aspect);
+        const r = pocketRect(w, h);
+        const d = (BEZEL_W * w) / (r.w * 2 * TAN * aspect);
+        S.dockShift.set((r.x + r.w / 2) / w - 0.5, (r.y + r.h / 2) / h - 0.5);
+        // From a little above, as you would sit, so the desk shows below the monitor.
+        MONITORS.forEach((cfg, i) => {
+          const nx = Math.sin(cfg.rotY), nz = Math.cos(cfg.rotY);
+          S.docks[i].look.set(...cfg.pos);
+          S.docks[i].pos.set(cfg.pos[0] + nx * d, cfg.pos[1] + d * 0.16, cfg.pos[2] + nz * d);
+        });
+        return;
+      }
 
       const pinned = mode === 'pinned';
       const fitW = pinned ? SCREEN_W : BEZEL_W;
@@ -343,7 +380,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       });
     };
     computePoses(W, H);
-    const cssEl = cssRenderer.domElement;
+    const cssEl = cssRenderer?.domElement;
 
     // The room is built a group at a time, giving the page a turn between
     // groups (the hero may still be on screen, and moving): built in one go it
@@ -677,9 +714,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       // coordinates printed in the corner. It runs under the keyboard and mouse.
       const MAT_W = 3.0, MAT_D = 0.92, MAT_X = 0.36, MAT_Z = 0.96;
       const pc = document.createElement('canvas');
-      pc.width = 2048; pc.height = Math.round(2048 * (MAT_D / MAT_W));
+      const MAT_PX = [2048, Math.round(2048 * (MAT_D / MAT_W))];
+      paper(pc, ...MAT_PX);
       const drawMat = () => {
-        const c = pc.getContext('2d'), w = pc.width, h = pc.height;
+        const c = pc.getContext('2d'), [w, h] = MAT_PX;
         c.fillStyle = '#0b0a0a'; c.fillRect(0, 0, w, h);
         // Stands: tiers of seats rising to a roof line, lit red from the pitch.
         const sky = c.createLinearGradient(0, 0, 0, h);
@@ -881,7 +919,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       // The printed wall wraps 360°: 1024 px is the 208 mm circumference.
       const cc = document.createElement('canvas');
-      cc.width = 1024; cc.height = 480;
+      paper(cc, 1024, 480);
       const c = cc.getContext('2d');
       const drawCan = () => {
         const g = c.createLinearGradient(0, 0, 0, 480);
@@ -1049,7 +1087,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // It stands on the trophy shelf, beside the cup.
     {
       const pc = document.createElement('canvas');
-      pc.width = 512; pc.height = 512;
+      paper(pc, 512, 512);
       const drawPin = () => {
         const c = pc.getContext('2d');
         c.clearRect(0, 0, 512, 512);
@@ -1200,7 +1238,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const PW = 768, PH = 960;
     const posterTex = (draw) => {
       const pc = document.createElement('canvas');
-      pc.width = PW; pc.height = PH;
+      paper(pc, PW, PH);
       const pctx = pc.getContext('2d');
       pctx.fillStyle = '#121218'; pctx.fillRect(0, 0, PW, PH);
       pctx.strokeStyle = 'rgba(255,255,255,0.18)'; pctx.lineWidth = 4;
@@ -1368,7 +1406,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     {
       const W = WIN.cw, H = WIN.ch;
       const wc = document.createElement('canvas');
-      wc.width = W; wc.height = H;
+      paper(wc, W, H);
       const g = wc.getContext('2d');
       const winTex = new THREE.CanvasTexture(wc);
       winTex.colorSpace = THREE.SRGBColorSpace;
@@ -1786,7 +1824,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const SIDE_X = 5.6 - 0.02;
       const sheet = (w, h) => {
         const c = document.createElement('canvas');
-        c.width = w; c.height = h;
+        paper(c, w, h);
         const t = new THREE.CanvasTexture(c);
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -1990,7 +2028,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       };
       const tex = (w, h, draw) => {
         const c = document.createElement('canvas');
-        c.width = w; c.height = h;
+        paper(c, w, h);
         draw(c.getContext('2d'));
         const t = new THREE.CanvasTexture(c);
         t.colorSpace = THREE.SRGBColorSpace;
@@ -2236,9 +2274,9 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       };
 
       const pcv = document.createElement('canvas');
-      pcv.width = 768; pcv.height = 500;
+      paper(pcv, 768, 500);
       {
-        const c = pcv.getContext('2d'), W = pcv.width, H = pcv.height;
+        const c = pcv.getContext('2d'), W = 768, H = 500;
         const X = (x) => ((x + BL / 2) / BL) * W, Y = (z) => ((z + BD / 2) / BD) * H;
         c.fillStyle = '#16673a'; c.fillRect(0, 0, W, H);
         // Traces and vias, seeded so the board is the same every load.
@@ -2432,6 +2470,32 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       color: 0x000000, opacity: 0, transparent: false, blending: THREE.NoBlending, fog: false, toneMapped: false,
     });
     const screenEls = {};
+    // pocket: a monitor's picture. The old one stays until the new one has loaded.
+    const makeFace = (idx) => {
+      const cv = document.createElement('canvas');
+      cv.width = FACE.w; cv.height = FACE.h;
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+      let shown;
+      const show = (n) => {
+        if (n === shown) return;
+        shown = n;
+        const draw = (img) => {
+          if (S.disposed || shown !== n) return;
+          drawFace(cv.getContext('2d'), idx, n, img, { sans: fontStack(), mono: monoStack() });
+          tex.needsUpdate = true;
+        };
+        const src = faceImage(idx, n);
+        if (!src) { draw(null); return; }
+        const img = new Image();
+        img.src = src;
+        img.decode().then(() => draw(img), () => draw(null));
+      };
+      show(-1);
+      whenFonts(() => { const n = shown; shown = undefined; show(n); });
+      return { mat: new THREE.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false }), show };
+    };
     // Things that can stand between the camera and a wall object.
     const occluders = [deskTop];
 
@@ -2449,27 +2513,31 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       const ib = new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.34, 0.058), innerBezelMat);
       ib.position.z = 0.031; group.add(ib);
 
-      const hole = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), holeMat);
+      const face = pocket ? makeFace(idx) : null;
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), face?.mat ?? holeMat);
       hole.position.z = SCREEN_Z;
+      if (pocket) bezel.userData.sit = hole.userData.sit = idx;
       group.add(hole);
       occluders.push(bezel, hole);
 
       // The DOM screen, in a parallel scene with the same transform.
-      const el = document.createElement('div');
-      el.className = 'desk-screen';
-      el.dataset.screen = id;
-      el.style.width  = `${SCREEN_PX.w}px`;
-      el.style.height = `${SCREEN_PX.h}px`;
-      const cssObj = new CSS3DObject(el);
-      el.style.userSelect = '';
-      cssObj.scale.setScalar(SCREEN_W / SCREEN_PX.w);
-      cssObj.position.z = SCREEN_Z;
-      const holder = new THREE.Group();
-      holder.position.copy(group.position);
-      holder.rotation.copy(group.rotation);
-      holder.add(cssObj);
-      cssScene.add(holder);
-      screenEls[id] = el;
+      if (!pocket) {
+        const el = document.createElement('div');
+        el.className = 'desk-screen';
+        el.dataset.screen = id;
+        el.style.width  = `${SCREEN_PX.w}px`;
+        el.style.height = `${SCREEN_PX.h}px`;
+        const cssObj = new CSS3DObject(el);
+        el.style.userSelect = '';
+        cssObj.scale.setScalar(SCREEN_W / SCREEN_PX.w);
+        cssObj.position.z = SCREEN_Z;
+        const holder = new THREE.Group();
+        holder.position.copy(group.position);
+        holder.rotation.copy(group.rotation);
+        holder.add(cssObj);
+        cssScene.add(holder);
+        screenEls[id] = el;
+      }
 
       // Faint window glare, faded out as the camera docks so text stays clean.
       const glareMat = new THREE.MeshBasicMaterial({
@@ -2501,7 +2569,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       {
         const NOTE = [['buoy', 'glacial lakes'], ['CubePalm', 'hand signs'], ['mech design', 'paper']][idx];
         const nc = document.createElement('canvas');
-        nc.width = 512; nc.height = 512;
+        paper(nc, 512, 512);
         // The title in marker, then lines of scrawl under it: loops of a
         // prolate cycloid, a few letters a word, some tall, so from across
         // the room it reads as a note full of writing.
@@ -2576,7 +2644,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       S.monLights.push(ml);
 
       scene.add(group);
-      S.screens.push({ glowMat, glareMat });
+      S.screens.push({ glowMat, glareMat, show: face?.show });
     }
 
     if (!await breathe()) return;
@@ -2786,15 +2854,18 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     const deskProxies = Object.values(PICK).flatMap((o) => o.proxies);
     const pickList = [...Object.values(WALL).map((o) => o.hit), ...deskProxies, ...occluders];
     const emitWall = (ev) => { onWallRef.current?.(ev); };
+    const aim = (e) => {
+      const rect = mount.getBoundingClientRect();
+      ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, ((e.clientY - rect.top) / rect.height) * -2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      return raycaster.intersectObjects(pickList, false);
+    };
     // The thing under the pointer, or null. Only from the overview, never
     // through a monitor (DOM screens are behind the canvas, so a click on one
     // still bubbles here) and only if nothing else is in the way.
     const pick = (e) => {
       if (S.docked >= 0.05 || e.target.closest?.('.desk-screen, .desk-tag, .wall-panel, .desk-switch')) return null;
-      const rect = mount.getBoundingClientRect();
-      ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, ((e.clientY - rect.top) / rect.height) * -2 + 1);
-      raycaster.setFromCamera(ndc, camera);
-      const ud = raycaster.intersectObjects(pickList, false)[0]?.object.userData;
+      const ud = aim(e)[0]?.object.userData;
       return ud?.wallId || ud?.pickId || null;
     };
     const setHover = (id) => {
@@ -2839,7 +2910,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     let muFlickerTimer = 0;
     let nextFlickerAt = 4 + Math.random() * 6;
     const pace = gpuPace(renderer.getContext());
-    const LAMBDA = mode === 'pinned' ? 7 : 3.2; // camera damping, 1/s
+    const restGap = pocket ? 1000 / 31 : IDLE_GAP; // a phone saves its battery
+    const LAMBDA = still ? 3.2 : 7; // camera damping, 1/s
 
     const tick = (now) => {
       if (S.disposed) return;
@@ -2848,7 +2920,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         S.raf = requestAnimationFrame(tick);
         // A camera that has settled needs no more than half of 144 Hz; one on the
         // move (off its target) draws every frame.
-        if (now - S.last < IDLE_GAP && camera.position.distanceToSquared(S.targetPos) < 2.5e-5) return;
+        if (now - S.last < restGap && camera.position.distanceToSquared(S.targetPos) < 2.5e-5) return;
         if (!pace.ready()) return;
       }
       const dt = still ? 0 : Math.min((now - S.last) / 1000, 0.1);
@@ -3004,6 +3076,16 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       S.targetLook.addScaledVector(S.overview.look, free);
       S.targetPos.z += (f.lift || 0) * 0.85;
       S.docked = docked;
+      if (pocket) {
+        // Until the first swipe the view drifts a little, to show there is more to the sides.
+        const sway = S.swiped || S.focus ? 0 : Math.sin(t * 0.55) * 0.8 * Math.max(0, Math.min(1, (14 - t) / 3));
+        if (docked > 0.9) S.look = 0;
+        const x = (S.look + sway) * free;
+        S.targetPos.x += x; S.targetLook.x += x;
+        S.shiftTo.copy(S.dockShift).multiplyScalar(docked);
+        S.shiftTo.y += S.overShift * free;
+        for (let i = 0; i < 3; i++) S.screens[i].show((f.w[i] || 0) > 0.5 ? f.items[i] : -1);
+      }
       // A pick made from the keyboard at a monitor, now that the view has stepped back.
       if (S.pending && docked < 0.05) { const id = S.pending; S.pending = null; onPickEvent({ detail: { id } }); }
       // Dust in front of a docked screen reads as dead pixels on it.
@@ -3014,12 +3096,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       if (S.hover && docked >= 0.05) setHover(null);
       if (S.focus && WALL[S.focus]) {
         const o = WALL[S.focus];
-        const d = Math.max(o.h / (0.66 * 2 * TAN), o.w / (0.85 * 2 * TAN * camera.aspect));
+        const d = Math.max(o.h / ((pocket && camera.aspect < 1 ? 0.42 : 0.66) * 2 * TAN), o.w / ((pocket && camera.aspect > 1 ? 0.42 : 0.85) * 2 * TAN * camera.aspect));
         S.targetLook.copy(o.center);
         S.targetPos.copy(o.center).z += d;
         // With the side panel open, slide so the object sits in the free space
         // to the left of the panel (440px wide, docked right).
-        if (S.open && camera.aspect > 1) {
+        if (S.open && camera.aspect > 1 && !pocket) {
           const shift = (Math.min(460, mount.clientWidth * 0.45) / mount.clientWidth) * d * TAN * camera.aspect;
           S.targetLook.x += shift; S.targetPos.x += shift;
         }
@@ -3027,18 +3109,19 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         // Lean in on a desk object from the overview's direction, and leave room
         // for its tag: to the right on wide screens, below on tall ones.
         const o = PICK[S.focus];
-        const d = o.dist || THREE.MathUtils.clamp(o.radius * 3.4, 1.0, 2.6);
+        const d = o.dist ? o.dist * (pocket ? 1.25 : 1) : THREE.MathUtils.clamp(o.radius * (pocket ? 4.6 : 3.4), 1.0, pocket ? 3.6 : 2.6);
         if (o.normal) toCam.copy(o.normal);
         else toCam.copy(S.overview.pos).sub(o.center).normalize();
         S.targetLook.copy(o.center);
         S.targetPos.copy(o.center).addScaledVector(toCam, d);
         camRight.crossVectors(toCam, camUp).normalize().negate();
-        // On phones the tag pins below the stage, so the object stays centred.
         if (mode === 'pinned') {
           const shift = d * TAN * camera.aspect * 0.34;
           S.targetLook.addScaledVector(camRight, shift); S.targetPos.addScaledVector(camRight, shift);
         }
       }
+      // On a phone the card covers the lower half (or the right one): the object sits in the other.
+      if (pocket && S.focus) S.shiftTo.set(camera.aspect < 1 ? 0 : -0.24, camera.aspect < 1 ? -0.2 : 0);
       for (const id in WALL) {
         const o = WALL[id];
         o.hl += ((S.hover === id ? 1 : 0) - o.hl) * (1 - Math.exp(-dt * 10));
@@ -3104,6 +3187,10 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
 
       const k = S.snap ? 1 : 1 - Math.exp(-dt * LAMBDA);
       S.snap = false;
+      if (pocket) {
+        S.shift.lerp(S.shiftTo, k);
+        camera.setViewOffset(W, H, -S.shift.x * W, -S.shift.y * H, W, H);
+      }
       camera.position.lerp(S.targetPos, k);
       S.currentLook.lerp(S.targetLook, k);
       // Settle exactly, so docked text is not left a fraction of a pixel off.
@@ -3133,7 +3220,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         else { setPR(motionPR); adaptResolution(dt); }
       }
       renderer.render(scene, camera);
-      cssRenderer.render(cssScene, camera);
+      cssRenderer?.render(cssScene, camera);
       pace.sent();
     };
 
@@ -3180,7 +3267,21 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // ══════════════════════════════════════════════════
     // EVENTS + LIFECYCLE
     // ══════════════════════════════════════════════════
+    // pocket: a sideways swipe looks round the room (up and down still scrolls the page).
+    let swipe = null;
+    const onSwipeStart = (e) => { swipe = { x: e.clientX, look: S.look, moved: false }; };
+    const onSwipe = (e) => {
+      if (!swipe || !e.buttons) return;
+      const dx = e.clientX - swipe.x;
+      if (!swipe.moved && Math.abs(dx) < 8) return;
+      swipe.moved = S.swiped = true;
+      if (S.docked >= 0.05 || S.focus) return;
+      // A little more than the finger's own distance across the desk.
+      const perPx = (2 * (S.overview.pos.z - MON_Z) * TAN * camera.aspect) / mount.clientWidth;
+      S.look = THREE.MathUtils.clamp(swipe.look - dx * perPx * 1.25, -S.lookMax, S.lookMax);
+    };
     const onPointerMove = (e) => {
+      if (pocket) { onSwipe(e); return; }
       const rect = mount.getBoundingClientRect();
       S.mouseTarget.set(
         ((e.clientX - rect.left) / rect.width)  *  2 - 1,
@@ -3190,6 +3291,13 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     };
     const onPointerLeave = () => setHover(null);
     const onClick = (e) => {
+      if (pocket) {
+        if (swipe?.moved) return;
+        const first = aim(e)[0]?.object.userData;
+        if (!S.focus && first?.sit !== undefined) { emitWall({ type: 'sit', index: first.sit }); return; }
+        const it = pick(e);
+        if (it && WALL[it] && S.focus !== it) { onPickEvent({ detail: { id: it } }); return; } // one tap, not two
+      }
       const id = pick(e);
       if (id === 'keyboard') { window.dispatchEvent(new Event('jg:console')); return; }
       if (id && REACT_ONLY.has(id)) { react(id); return; }
@@ -3224,7 +3332,12 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
         if (id !== 'quote') { S.open = true; emitWall({ type: 'open', id }); }
       }
     };
+    const onLost = () => { if (!S.disposed) onFail?.(); }; // the phone took the graphics back
     if (!still) {
+      if (pocket) {
+        mount.addEventListener('pointerdown', onSwipeStart, { passive: true });
+        renderer.domElement.addEventListener('webglcontextlost', onLost);
+      }
       mount.addEventListener('pointermove', onPointerMove, { passive: true });
       mount.addEventListener('pointerleave', onPointerLeave);
       mount.addEventListener('click', onClick);
@@ -3237,7 +3350,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // clipped DOM layer to "reveal" it, which would slide every monitor's
     // content off its monitor. Pin it back.
     const onCssScroll = () => { cssEl.scrollTop = 0; cssEl.scrollLeft = 0; };
-    cssEl.addEventListener('scroll', onCssScroll);
+    cssEl?.addEventListener('scroll', onCssScroll);
 
     const ro = new ResizeObserver(() => {
       const w = mount.clientWidth, h = mount.clientHeight;
@@ -3246,7 +3359,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      cssRenderer.setSize(w, h);
+      cssRenderer?.setSize(w, h);
       computePoses(w, h);
       S.snap = true;
       if (still) renderStill();
@@ -3271,6 +3384,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       io.disconnect();
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      mount.removeEventListener('pointerdown', onSwipeStart);
       mount.removeEventListener('pointermove', onPointerMove);
       mount.removeEventListener('pointerleave', onPointerLeave);
       mount.removeEventListener('click', onClick);
@@ -3278,7 +3392,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       window.removeEventListener('desk:wall-release', release);
       window.removeEventListener('desk:pick', onPickEvent);
       mount.style.cursor = '';
-      cssEl.removeEventListener('scroll', onCssScroll);
+      cssEl?.removeEventListener('scroll', onCssScroll);
       delete mount.dataset.ready;
 
       clearTimeout(modelsTimer);
@@ -3313,7 +3427,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       renderer.dispose();
       renderer.forceContextLoss();
       if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement);
-      if (mount.contains(cssEl)) mount.removeChild(cssEl);
+      if (cssEl && mount.contains(cssEl)) mount.removeChild(cssEl);
     };
   }, [mode, frameRef, onScreens, onFail]);
 

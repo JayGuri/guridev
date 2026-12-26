@@ -528,6 +528,16 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   }
   const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake(); }, { threshold: 0 });
   io.observe(canvas);
+  // A phone holds one 3D scene at a time: out of sight, this one leaves the graphics chip
+  // to the desk. Scrolled back to, the hero shows its picture until the scene is on again.
+  const chip = tier === 'high' ? null : renderer.getContext().getExtension('WEBGL_lose_context');
+  let away = 0, gone = false;
+  const far = new IntersectionObserver(([e]) => {
+    clearTimeout(away);
+    if (!e.isIntersecting) away = setTimeout(() => { if (linked && !gone) { gone = true; chip.loseContext(); } }, 900);
+    else if (gone) { gone = false; chip.restoreContext(); }
+  }, { rootMargin: '-2px 0px' });
+  if (chip) far.observe(canvas);
   const onVis = () => wake();
   document.addEventListener('visibilitychange', onVis);
 
@@ -582,7 +592,8 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     destroy() {
       clearTimeout(freeing);
       running = false; cancelAnimationFrame(raf);
-      io.disconnect(); ro.disconnect();
+      clearTimeout(away);
+      io.disconnect(); far.disconnect(); ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('webglcontextlost', onGone);
       canvas.removeEventListener('webglcontextrestored', onBack);

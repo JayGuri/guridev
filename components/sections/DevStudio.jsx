@@ -5,9 +5,12 @@
 // in normal document flow.
 //
 //   pinned   desktop: full-viewport sticky stage, scroll flies the camera
-//   compact  phones, tablets and narrow windows: a picture of the desk, screens in flow. No 3D:
-//            the room and its three live monitors took some 400 MB, enough for a
-//            phone to kill the page, to draw monitors too small to read there
+//   pocket   phones, tablets and narrow windows: the same room full screen, swiped to look
+//            round; scroll sits down at each monitor. The monitors are pictures in the
+//            scene, with a card under them and the rest on a sheet (PocketDesk): as three
+//            live pages they took enough memory for a phone to kill the page
+//   compact  the same devices with reduced motion, or where the room could not stay up: a
+//            picture of the desk, screens in flow
 //   still    reduced motion: one static frame of the desk, screens in flow
 //   flat     no WebGL (and the server render): screens in flow only
 
@@ -19,7 +22,8 @@ import { SCREENS, SCREEN_ORDER, EXPERIENCE, PROJECTS, ABOUT, DESK } from '@/lib/
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useInView } from '@/lib/useInView';
 import { askWebGL2, maybeWebGL2 } from '@/lib/webgl';
-import { buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
+import { BEATS, buildTimeline, sample, unitsFor } from '@/components/desk/choreography';
+import PocketDesk from '@/components/desk/PocketDesk';
 import ExperienceScreen from '@/components/desk/screens/ExperienceScreen';
 import ProjectsScreen from '@/components/desk/screens/ProjectsScreen';
 import AboutScreen from '@/components/desk/screens/AboutScreen';
@@ -37,14 +41,29 @@ const WallPanel = dynamic(() => import('@/components/desk/WallPanel'), { ssr: fa
 
 const SCREEN_COMPONENTS = { experience: ExperienceScreen, projects: ProjectsScreen, about: AboutScreen };
 const COUNTS = [EXPERIENCE.length, PROJECTS.length, ABOUT.length];
-const TL = buildTimeline(COUNTS);
+const PINNED_TL = buildTimeline(COUNTS);
+const POCKET_TL = buildTimeline(COUNTS, { ...BEATS, perItem: 0.2 }); // a thumb covers more ground than a wheel
 const IDLE = { w: [0, 0, 0], lift: 0 };
 const NO_ITEMS = [0, 0, 0];
 const REELS = ['columns', 'work', 'strip'];
 // Keys that move the page, so count as heading for the desk.
 const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', ' ', 'Home', 'End']);
 
-// ─── Layout: which of the four modes fits this device ────────────────────────
+// Set while the room runs on a phone. Still there when the page starts, it means the
+// phone killed the page under it: that visit gets the picture and the cards instead.
+const MARK = 'desk-live';
+let died;
+const mark = (on) => {
+  try { if (on) sessionStorage.setItem(MARK, '1'); else sessionStorage.removeItem(MARK); } catch { /* private mode */ }
+};
+function diedHere() {
+  if (died === undefined) {
+    try { died = sessionStorage.getItem(MARK) === '1'; } catch { died = false; }
+  }
+  return died;
+}
+
+// ─── Layout: which mode fits this device ────────────────────────
 function subscribeLayout(cb) {
   window.addEventListener('resize', cb);
   askWebGL2().then((yes) => { if (!yes) cb(); });
@@ -54,8 +73,9 @@ function getLayout() {
   if (!maybeWebGL2()) return 'flat';
   const w = window.innerWidth, h = window.innerHeight;
   // Under 1200px the monitors' text is too small to read (and it is mostly a tablet on
-  // its side, short of memory for the room): the cards in flow are used instead.
-  return w >= 1200 && w / h >= 1.2 ? 'pinned' : 'compact';
+  // its side): the pocket desk brings each one close and puts its text on a sheet.
+  if (w >= 1200 && w / h >= 1.2) return 'pinned';
+  return diedHere() ? 'compact' : 'pocket';
 }
 const getServerLayout = () => 'flat';
 
@@ -80,13 +100,13 @@ function useMumbaiNote() {
   return note;
 }
 
-function Intro({ innerRef, pinned }) {
+function Intro({ innerRef, pinned, pocket }) {
   const note = useMumbaiNote();
   return (
     <div className="desk-intro" ref={innerRef}>
       <h2 className="desk-intro__title" id="desk-title">The desk</h2>
       <p className="desk-intro__text">
-        {pinned
+        {pocket ? 'Swipe to look around. Tap anything, or scroll to sit down at each monitor.' : pinned
           ? 'Scroll to sit down at each monitor. Click anything in the room.'
           : 'Experience, projects and a bit about me, one screen each.'}
       </p>
@@ -171,9 +191,14 @@ export default function DevStudio() {
   const layout  = useSyncExternalStore(subscribeLayout, getLayout, getServerLayout);
   const reduced = useReducedMotion();
   const [failed, setFailed] = useState(false);
-  const mode = failed || layout === 'flat' ? 'flat' : reduced && layout === 'pinned' ? 'still' : layout;
-  const live = mode === 'pinned' || mode === 'still';   // the 3D room runs
-  const pinned = mode === 'pinned';
+  const [losses, setLosses] = useState(0);   // times a phone took the graphics back
+  const mode = failed || layout === 'flat' ? 'flat'
+    : layout === 'pocket' ? (reduced || losses > 2 ? 'compact' : 'pocket')
+      : reduced && layout === 'pinned' ? 'still' : layout;
+  const pocket = mode === 'pocket';
+  const pinned = mode === 'pinned' || pocket;   // scroll moves the camera
+  const live = pinned || mode === 'still';      // the 3D room runs
+  const TL = pocket ? POCKET_TL : PINNED_TL;
 
   // The page changes height with the layout. The smooth scroll would only measure it
   // again a moment later, and a jump made before then stopped short.
@@ -193,7 +218,9 @@ export default function DevStudio() {
   const [scrollItems, setScrollItems] = useState(NO_ITEMS); // pinned: driven by scroll
   const [flowItems, setFlowItems]     = useState(NO_ITEMS); // flow: driven by clicks
 
-  const onFail = useCallback(() => setFailed(true), []);
+  const onFail = useCallback(() => (pocket ? setLosses((n) => n + 1) : setFailed(true)), [pocket]);
+  const [sheet, setSheet] = useState(false);  // pocket: a monitor is open to read
+  const closeSheet = useCallback(() => setSheet(false), []);
 
   // three.js and the scene build are one long main-thread task (seconds on a
   // mid-range phone), so nobody pays for it until they are on their way to the
@@ -223,10 +250,30 @@ export default function DevStudio() {
     };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin: '0px 0px -10% 0px' });
     if (sectionRef.current) io.observe(sectionRef.current);
-    const intent = mode === 'pinned' ? ['pointermove', 'wheel', 'keydown', 'pointerdown', 'touchstart'] : [];
+    const intent = pinned ? ['pointermove', 'wheel', 'keydown', 'pointerdown', 'touchstart'] : [];
     intent.forEach((ev) => window.addEventListener(ev, go, { passive: true }));
     return () => { clearTimeout(quiet); io.disconnect(); intent.forEach((ev) => window.removeEventListener(ev, go)); };
-  }, [live, mode, sceneReady]);
+  }, [live, pinned, sceneReady]);
+
+  // A phone gives the room back once it is a screen and a half away; coming back builds
+  // it again, under its picture.
+  useEffect(() => {
+    if (!pocket || !sceneReady) return undefined;
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) setSceneReady(false); }, { rootMargin: '150% 0px' });
+    io.observe(sectionRef.current);
+    return () => io.disconnect();
+  }, [pocket, sceneReady]);
+
+  useEffect(() => {
+    if (!pocket || !sceneReady) return undefined;
+    // A page put away and then dropped by the phone did not die of the desk.
+    const onSight = () => mark(!document.hidden);
+    const onLeave = () => mark(false);
+    onSight();
+    document.addEventListener('visibilitychange', onSight);
+    window.addEventListener('pagehide', onLeave);
+    return () => { onLeave(); document.removeEventListener('visibilitychange', onSight); window.removeEventListener('pagehide', onLeave); };
+  }, [pocket, sceneReady]);
 
   // The still matches the lamp: day or night in Mumbai.
   const [night, setNight] = useState(true);
@@ -234,12 +281,14 @@ export default function DevStudio() {
     const check = () => setNight(daylight(mumbaiHour()) <= 0.5);
     check();
   }, []);
-  const poster = `/photos/desk/poster-pinned-${night ? 'night' : 'day'}.webp`;
+  const poster = `/photos/desk/poster-${pocket ? 'pocket' : 'pinned'}-${night ? 'night' : 'day'}.webp`;
 
   // The wall: hover names a thing, a click flies to it, a second click opens
   // its panel (RoomScene reports all three through onWall).
   const [wall, setWall] = useState({ hover: null, focus: null, open: null });
-  const onWall = useCallback(({ type, id }) => {
+  const sitRef = useRef(null);
+  const onWall = useCallback(({ type, id, index }) => {
+    if (type === 'sit') { sitRef.current?.(index); return; }
     setWall((w) => {
       if (type === 'hover') return w.hover === id ? w : { ...w, hover: id };
       if (type === 'focus') return { hover: w.hover, focus: id, open: null };
@@ -262,18 +311,19 @@ export default function DevStudio() {
   // rect, and only touches React state when the monitor or item actually changes.
   useEffect(() => {
     let ro = null;
-    if (mode === 'pinned') {
+    if (pinned) {
       let lastKey = '';
       let lastIntro = -1, lastFade = -1, lastDocked = false, lastFocus = -2;
       // The section's page offset and height, measured only when something
       // resizes, so the per-frame read below never forces a layout.
-      const geom = { top: 0, height: 0 };
+      const geom = { top: 0, height: 0, stage: 0 };
       const measure = () => {
         const sec = sectionRef.current;
         if (!sec) return;
         const r = sec.getBoundingClientRect();
         geom.top = r.top + window.scrollY;
         geom.height = r.height;
+        geom.stage = stageRef.current.clientHeight;
       };
       measure();
       ro = new ResizeObserver(measure);
@@ -282,7 +332,7 @@ export default function DevStudio() {
       frameRef.current = () => {
         if (!sectionRef.current) return IDLE;
         const y = window.__lenis?.animatedScroll ?? window.scrollY;
-        const span = geom.height - window.innerHeight;
+        const span = geom.height - geom.stage;
         const s = sample(TL, span > 0 ? ((y - geom.top) / span) * TL.total : 0);
 
         const key = `${s.active}|${s.items.join()}`;
@@ -300,13 +350,13 @@ export default function DevStudio() {
         // fills the view the other two DOM screens are hidden outright.
         const focus = s.w.findIndex((v) => v > 0.6);
         const els = screenElsRef.current;
-        if (els && focus !== lastFocus) {
+        if (els && !pocket && focus !== lastFocus) {
           lastFocus = focus;
           SCREEN_ORDER.forEach((id, i) => {
             els[id].style.visibility = focus >= 0 && i !== focus ? 'hidden' : '';
           });
         }
-        const docked = Math.max(s.w[0], s.w[1], s.w[2]) > 0.9;
+        const docked = !pocket && Math.max(s.w[0], s.w[1], s.w[2]) > 0.9; // a phone keeps its header
         if (docked !== lastDocked) {
           lastDocked = docked;
           document.body.classList.toggle('desk-docked', docked);
@@ -326,15 +376,15 @@ export default function DevStudio() {
       frameRef.current = null;
       document.body.classList.remove('desk-docked');
     };
-  }, [mode]);
+  }, [pinned, pocket, TL]);
 
   const jumpPinned = useCallback((screen, item, quick) => {
     const sec = sectionRef.current;
     if (!sec) return;
     const r = sec.getBoundingClientRect();
-    const y = window.scrollY + r.top + (unitsFor(TL, screen, item) / TL.total) * (r.height - window.innerHeight);
+    const y = window.scrollY + r.top + (unitsFor(TL, screen, item) / TL.total) * (r.height - stageRef.current.clientHeight);
     scrollPageTo(y, quick ? 0.7 : 1.4);
-  }, []);
+  }, [TL]);
 
   const jumpFlow = useCallback((screen) => {
     const el = blockRefs.current[screen];
@@ -347,9 +397,9 @@ export default function DevStudio() {
     const sec = sectionRef.current;
     if (!sec) return;
     const r = sec.getBoundingClientRect();
-    const y = window.scrollY + r.top + ((TL.segs[0].end * 0.5) / TL.total) * (r.height - window.innerHeight);
+    const y = window.scrollY + r.top + ((TL.segs[0].end * 0.5) / TL.total) * (r.height - stageRef.current.clientHeight);
     scrollPageTo(y, 1.4);
-  }, []);
+  }, [TL]);
 
   useEffect(() => {
     if (!pinned) return undefined;
@@ -455,19 +505,65 @@ export default function DevStudio() {
     jump: (n) => jumpPinned(n, 0),
   })), [exitPinned, jumpPinned]);
 
+  // A tap on a phone's monitor sits down at it; at it, opens it.
+  useEffect(() => {
+    sitRef.current = (i) => { if (activeRef.current === i) setSheet(true); else jumpPinned(i, 0); };
+  }, [jumpPinned]);
+  // Picked on the sheet: the page behind goes to the same place at once, so the monitor
+  // above shows it and closing lands there.
+  const pickOnSheet = (n) => {
+    picked(active, n);
+    const r = sectionRef.current.getBoundingClientRect();
+    const y = window.scrollY + r.top + (unitsFor(TL, active, n) / TL.total) * (r.height - stageRef.current.clientHeight);
+    if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true, force: true });
+    else window.scrollTo(0, y);
+  };
+  // One thing on or back, by the card's arrows or a sideways swipe: past the last one, the next monitor.
+  const step = (n) => {
+    const to = n < 0 ? [active - 1, COUNTS[active - 1] - 1] : n >= COUNTS[active] ? [active + 1, 0] : [active, n];
+    if (!COUNTS[to[0]]) return;
+    picked(...to);
+    jumpPinned(...to, true);
+  };
+  const swipeFrom = useRef(null);
+  const swipe = pocket && active >= 0 && !sheet && !wall.focus ? {
+    onPointerDown: (e) => { swipeFrom.current = e.clientX; },
+    onPointerCancel: () => { swipeFrom.current = null; },
+    onPointerUp: (e) => {
+      const dx = swipeFrom.current === null ? 0 : e.clientX - swipeFrom.current;
+      swipeFrom.current = null;
+      if (Math.abs(dx) > 44) step(scrollItems[active] - Math.sign(dx));
+    },
+  } : null;
+  const SheetScreen = pocket && active >= 0 ? SCREEN_COMPONENTS[SCREEN_ORDER[active]] : null;
+
   const onJump = (i) => (pinned ? jumpPinned(i, active === i ? scrollItems[i] : 0) : jumpFlow(i));
 
   const stage = mode !== 'flat' && (
-    <div className="desk__stage" ref={stageRef}>
+    <div className="desk__stage" ref={stageRef} {...swipe}>
       {pinned && (
         <Switcher active={active} items={scrollItems} showCount onJump={onJump} />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="desk__poster" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-      {live && sceneReady && <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
+      {live && sceneReady && <RoomScene key={`${mode}${losses}`} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
       <div className="desk__fade" ref={fadeRef} aria-hidden="true" />
-      {pinned && <Intro innerRef={introRef} pinned />}
-      {live && <WallHint wall={wall} />}
+      {pinned && <Intro innerRef={introRef} pinned pocket={pocket} />}
+      {pocket && (
+        <PocketDesk
+          stageRef={stageRef}
+          active={active}
+          item={active >= 0 ? scrollItems[active] : 0}
+          count={active >= 0 ? COUNTS[active] : 0}
+          onStep={step}
+          onOpen={() => setSheet(true)}
+          open={sheet && active >= 0}
+          onClose={closeSheet}
+        >
+          {SheetScreen && <SheetScreen variant="flow" activeIndex={scrollItems[active]} onSelect={pickOnSheet} />}
+        </PocketDesk>
+      )}
+      {live && !pocket && <WallHint wall={wall} />}
       {screenEls && <WallPanel id={wall.open} onClose={closeWall} />}
       {screenEls && <DeskTag id={wall.focus} onClose={closeWall} />}
       {pinned && <DeskKeys />}
@@ -505,7 +601,7 @@ export default function DevStudio() {
 
       {/* The same screens on the 3D monitors. Only the docked one is live;
           the rest are inert and covered by a click target that flies to them. */}
-      {live && screenEls && SCREEN_ORDER.map((id, i) => {
+      {live && !pocket && screenEls && SCREEN_ORDER.map((id, i) => {
         const Screen = SCREEN_COMPONENTS[id];
         const docked = pinned && active === i;
         const items = pinned ? scrollItems : flowItems;
