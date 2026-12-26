@@ -39,7 +39,7 @@
 .con-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(4, 4, 8, 0.45);
+  background: rgba(4, 4, 8, 0.3);
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -51,20 +51,20 @@
   left: 50%;
   display: flex;
   flex-direction: column;
-  width: min(1040px, calc(100% - 24px));
-  height: min(58vh, 560px);
+  width: min(760px, calc(100% - 24px));
+  max-height: min(56vh, 520px); /* as tall as what it says, up to this */
   border-radius: 16px;
   overflow: hidden;
   background: rgb(17, 23, 28);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4);
   transform: translate(-50%, calc(-100% - 24px));
-  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .con[data-open] .con-panel { transform: translate(-50%, 0); }
 /* Closed, the panel sits above the screen, but its shadow would still darken
    the top edge of a light page: hide it once it has slid away. */
-.con:not([data-open]) .con-panel { visibility: hidden; transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.38s; }
+.con:not([data-open]) .con-panel { visibility: hidden; transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.22s; }
 
 .con-bar {
   flex: none;
@@ -118,7 +118,7 @@
 .con-chip:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
 
 .con-out {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -157,7 +157,7 @@
 }
 
 @media (max-width: 640px) {
-  .con-panel { top: 8px; height: 62svh; border-radius: 14px; }
+  .con-panel { top: 8px; max-height: 48svh; border-radius: 14px; }
   .con-hint { display: none; }
   .con-out { padding: 14px; font-size: 13px; }
   /* 16px stops iOS zooming into the field. */
@@ -209,3 +209,5 @@
 .con-timer span { font: 400 12px/1 var(--font-mono); color: var(--text-tertiary); }
 
 .con-form input::placeholder { color: var(--text-tertiary); opacity: 1; }
+/* Big screens: the whole console grows as the page type does. */
+@media (min-width: 2200px) and (min-height: 1200px) { .con-panel { zoom: 1.25; } }

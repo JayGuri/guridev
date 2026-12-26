@@ -74,17 +74,18 @@ function homeView(aspect) {
   return { pos: new THREE.Vector3(0, 1.1, 0), yaw: 3.5, fov: THREE.MathUtils.clamp(44 / Math.max(aspect, 0.45) ** 0.35, 44, 58), sx: 0, sy };
 }
 
-export async function createEngine({ canvas, veil, tier = 'high', reduced = false, overrides = {}, onReady, onPick, onHover, onRejected, onError }) {
+export async function createEngine({ canvas, veil, tier = 'high', reduced = false, overrides = {}, onReady, onPick, onHover, onRejected, onLost, onError }) {
   const host = canvas.parentElement;
   let W = Math.max(1, host.clientWidth), H = Math.max(1, host.clientHeight);
-  // A phone's screen is dense but small: it gets the sharper picture and smooth
-  // edges too, up to as many pixels as a small laptop. The loop steps the
-  // pixels down if that is too much.
+  // A phone's screen is dense but small: it gets a sharper picture than one
+  // pixel to a point, but no edge smoothing, which costs four times the memory
+  // on a device that kills a page for using too much. The loop steps the
+  // pixels down if that is too slow.
   let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   if (tier !== 'high') dpr = Math.max(1, Math.min(dpr, Math.sqrt(800_000 / (W * H))));
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high' || dpr > 1, powerPreference: 'high-performance', alpha: false, stencil: false });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', powerPreference: 'high-performance', alpha: false, stencil: false });
     renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'; // asking after each one holds the page up
   } catch (e) {
     onError?.(e);
@@ -135,6 +136,22 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     lake.resize(W * dpr, H * dpr);
     return lake;
   }));
+  // A phone gives the lake back a little after coming home; going again builds it
+  // afresh. What it shares with Mumbai goes back on the chip when next drawn.
+  let freeing = 0;
+  const freeLake = () => {
+    if (!lake || dir.busy || dir.id === 'lake' || world === 'lake') return;
+    lake.scene.traverse((o) => {
+      o.geometry?.dispose();
+      if (o.isInstancedMesh) o.dispose(); // its per-copy places and colours
+      for (const m of [o.material ?? []].flat()) {
+        for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)]) if (v?.isTexture) v.dispose();
+        m.dispose();
+      }
+    });
+    lake.water.mesh.dispose(); // the mirror's own target
+    lake = lClouds = lakeLoading = null;
+  };
   let world = 'mumbai';
   const scene = () => (world === 'lake' ? lake.scene : mumbai.scene);
 
@@ -193,7 +210,8 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     // A shot may aim elsewhere on a narrow screen, where less fits side by side.
     const s = narrow && s0.narrow ? { ...s0, ...s0.narrow } : s0;
     // Leave the story panel its corner: the subject sits right of centre on wide screens, high on narrow ones.
-    return { pos: s.pos.clone(), target: s.target, fov: narrow ? Math.min(70, s.fov * 1.45) : s.fov, sx: narrow ? 0 : 0.2, sy: narrow ? 0.3 : 0.06, then: s.then };
+    // A phone on its side gives the panel a whole column, so the subject moves further over.
+    return { pos: s.pos.clone(), target: s.target, fov: narrow ? Math.min(70, s.fov * 1.45) : s.fov, sx: narrow ? 0 : H < 500 ? 0.42 : 0.2, sy: narrow ? 0.3 : H < 500 ? -0.06 : 0.06, then: s.then };
   };
 
   // ── Story director ──
@@ -256,6 +274,7 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   /** Show a story's beat (id and shot from lib/content.js), or go home with id null. */
   async function story(id, shot) {
     while (dir.busy) await wait(0.05);
+    clearTimeout(freeing);
     const was = dir.id;
     if (was && was !== id) (was === 'lake' ? lake?.story : mumbai.story)?.reset();
     dir.id = id; dir.shot = shot; dir.t = 0;
@@ -271,16 +290,21 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
       if (world === 'lake') await toMumbai();
       goTo(shotView('mumbai', id, shot));
     }
+    if (tier !== 'high' && id !== 'lake') freeing = setTimeout(freeLake, 20000);
     wake();
   }
 
   // ── Markers ──
   let markers = new Map();
+  const meta = host.parentElement.querySelector('.hero-meta');
+  const measure = () => (meta ? meta.offsetTop + meta.offsetHeight + (meta.offsetParent?.offsetTop ?? 0) : 0);
+  let metaEnd = measure();
   const _v = new THREE.Vector3();
   const placeMarkers = () => {
     // On a narrow screen the satellite flies level with the logo and the buttons:
     // its marker keeps to the clear strip just under them (padding, 44px of button, half a label).
-    const top = W / H < 1.12 ? Math.max(14, W * 0.022) + 44 + 18 : 0;
+    // On a wide one nothing goes over the lines of text at the top.
+    const top = W / H < 1.12 ? Math.max(14, W * 0.022) + 44 + 18 : metaEnd + 16;
     for (const [id, el] of markers) {
       const p = world === 'mumbai' && !dir.id ? mumbai.anchors[id]?.() : null;
       let on = false;
@@ -304,19 +328,50 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   const placeNotes = () => {
     if (!notes.length) return;
     const at = (world === 'lake' ? lake.points : mumbai.points);
+    const taken = []; // the boxes placed so far this frame
+    // On a phone held sideways the story panel has the left column (hero.css): names keep right of it.
+    const edge = W / H >= 1.12 && H < 500 ? Math.min(W * 0.48, 336) + 12 : 8;
     for (const el of notes) {
       const p = dir.busy ? null : at[el.dataset.at]?.();
       const on = !!p && (_v.copy(p).project(camera), _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05);
-      if (el._on !== on) { el.toggleAttribute('data-off', !on); el._on = on; }
-      if (!on) continue;
-      if (!el._w) { el._w = el.offsetWidth; el._left = el.dataset.side === 'left'; }
-      let x = ((_v.x + 1) / 2) * W, left = el._left;
+      if (!on) { if (el._on !== false) { el.toggleAttribute('data-off', true); el._on = false; } continue; }
+      if (!el._w) { el._w = el.offsetWidth; el._h = el.lastElementChild.offsetHeight + 4; el._l = el.dataset.side === 'left'; el._step = 0; el._dy = null; }
+      let x = ((_v.x + 1) / 2) * W, left = el._l;
       const y = ((1 - _v.y) / 2) * H;
+      // A label stays on its side until it no longer fits there, so it cannot
+      // flicker while the camera or a boat drifts across a threshold.
       // Never off the screen: a label with no room on its side takes the other.
-      if (left && x - el._w < 8) left = false; else if (!left && x + el._w > W - 8) left = true;
+      // With no room on either, it reads towards the middle, with some slack before it turns.
+      const fits = (l) => (l ? x - el._w >= edge : x + el._w <= W - 8);
+      if (!fits(left)) left = fits(!left) ? !left : x > W * (left ? 0.45 : 0.55);
+      // Sideways, a name with no room clear of the panel stays off; the caption
+      // says it anyway. It needs a few pixels to spare to come back.
+      const spare = el._on ? 0 : 6;
+      const shown = edge === 8 || (left ? x - el._w >= edge + spare : x >= edge - 24 + spare && x + el._w <= W - 8 - spare);
+      if (el._on !== shown) { el.toggleAttribute('data-off', !shown); el._on = shown; }
+      if (!shown) { el._dy = null; continue; }
+      // Two names never lie on each other: the later one takes its other side, or steps clear.
+      const from = (l) => (l ? x - el._w : x);
+      // One already stepped aside waits for a few clear pixels before it comes back.
+      const slack = el._step ? 6 : 0;
+      const under = (l, at = y) => taken.find((t) => from(l) < t.x + t.w && from(l) + el._w > t.x && Math.abs(at - t.y) < (el._h + t.h) / 2 + slack);
+      let hit = under(left);
+      if (hit) {
+        const there = from(!left);
+        if (there >= edge && there + el._w <= W - 8 && !under(!left)) { left = !left; hit = null; }
+      }
+      el._step = hit ? el._step || (y < hit.y ? -1 : 1) : 0;
+      // Past every name in the way, not only the first.
+      let to = y;
+      for (let t = hit, i = 0; t && i < 4; i++, t = under(left, to)) to = t.y + el._step * ((el._h + t.h) / 2 + slack);
+      const dy = to - y;
+      // The step is eased, not jumped. With one frame to draw, it goes straight there.
+      el._dy = el._dy === null || !running || reduced ? dy : el._dy + (dy - el._dy) * 0.18;
       el.toggleAttribute('data-left', left);
-      x = left ? x - el._w : x;
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      el._l = left;
+      x = from(left);
+      taken.push({ x, y: y + dy, w: el._w, h: el._h });
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + el._dy).toFixed(1)}px, 0)`;
     }
   };
 
@@ -476,7 +531,15 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
   const onVis = () => wake();
   document.addEventListener('visibilitychange', onVis);
 
+  // Short of memory, a phone takes the graphics chip away. Stop, say so, and pick up
+  // again if it comes back (three.js puts everything on it afresh).
+  const onGone = () => { linked = false; running = false; cancelAnimationFrame(raf); raf = 0; move = null; onLost?.(); };
+  const onBack = () => { linked = true; readyFired = false; wake(); };
+  canvas.addEventListener('webglcontextlost', onGone);
+  canvas.addEventListener('webglcontextrestored', onBack);
+
   function resize() {
+    metaEnd = measure();
     W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight);
     renderer.setSize(W, H, false);
     sizeWorlds();
@@ -517,9 +580,12 @@ export async function createEngine({ canvas, veil, tier = 'high', reduced = fals
     /** The labels of the beat on screen: elements naming a point of the world in data-at. */
     setNotes(els) { notes = els; notes.forEach((el) => { el._w = 0; }); if (!running) render(); },
     destroy() {
+      clearTimeout(freeing);
       running = false; cancelAnimationFrame(raf);
       io.disconnect(); ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
+      canvas.removeEventListener('webglcontextlost', onGone);
+      canvas.removeEventListener('webglcontextrestored', onBack);
       hero.removeEventListener('pointermove', onMove);
       hero.removeEventListener('click', onClick);
       hero.removeEventListener('pointerleave', onLeave);

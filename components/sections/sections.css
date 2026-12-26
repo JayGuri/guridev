@@ -103,6 +103,9 @@
   letter-spacing: -0.025em;
   max-width: 13em;
   text-wrap: balance;
+  /* The gradient is only painted inside the box, and the g hangs below it. */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
   /* The page's one gradient: the question warms into the accent. */
   background: linear-gradient(100deg, var(--text-primary) 35%, light-dark(#2A8F8A, #8FE0DC) 75%, light-dark(#156460, #5CC8C4) 100%);
   -webkit-background-clip: text;
@@ -113,6 +116,16 @@
 /* A short phone keeps one line above the scene: what the visitor can offer. */
 @media (max-aspect-ratio: 112 / 100) and (max-height: 720px) {
   .hero-meta > p:not(.hero-open) { display: none; }
+}
+/* A phone on its side: the name, the question and the buttons all on the first screen. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .hero { padding: 68px 0 12px; }
+  .hero-meta { padding-bottom: 8px; font-size: 0.875rem; }
+  .hero-meta > p:not(.hero-open) { display: none; }
+  .hero .hero-name { font-size: min(calc(100cqi / 3.75), 22svh); margin-bottom: 10px; padding-top: 4px; }
+  .hero .hero-lower { gap: 10px; }
+  .hero .hero-question { font-size: 1.375rem; max-width: none; }
+  .hero .hero-live { margin-top: 8px; font-size: 0.875rem; }
 }
 /* On the first line's centre, however the line wraps. */
 .hero-open::before { content: ''; flex: none; width: 7px; height: 7px; margin-top: calc(0.75em - 3.5px); border-radius: 50%; background: var(--accent); }
@@ -284,13 +297,13 @@
   padding: 20px clamp(16px, 6vw, 88px);
   color-scheme: dark; /* as in .photo; it is on the body, outside it */
   color: var(--text-primary);
-  background: rgba(4, 4, 5, 0.96);
+  background: rgba(4, 4, 5, 0.93);
   animation: lb-in 0.25s ease both;
 }
 /* Sized from the photo's aspect ratio (--ar) so the blurred placeholder holds
    the exact box before the full image arrives. */
 .lb-figure {
-  --room: calc(100dvh - 150px);
+  --room: calc(100dvh - 190px); /* the caption wraps under a tall photo */
   width: min(100%, calc(var(--room) * var(--ar)));
   animation: lb-in 0.3s ease both;
 }
@@ -362,9 +375,20 @@
   to { opacity: 1; }
 }
 @media (max-width: 640px) {
-  .lb { padding: 64px 12px 76px; }
+  .lb { padding: 64px 12px 76px; background: rgba(4, 4, 5, 0.97); } /* the caption lies over page text: none of it may show through */
   .lb-figure { --room: calc(100dvh - 260px); }
   .lb-btn { top: auto; bottom: 14px; margin-top: 0; }
   .lb-close { top: 10px; bottom: auto; }
   .lb-meta { text-align: left; }
 }
+/* A phone on its side: the photograph takes the height, its caption the side. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .lb { padding: 10px 70px; }
+  .lb-figure { --room: calc(100dvh - 20px); width: 100%; display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .lb-img { flex: none; width: min(calc(var(--room) * var(--ar)), 100% - 208px); }
+  .lb-caption { flex-direction: column; align-items: flex-start; width: 190px; margin: 0; padding: 0; border: 0; }
+  .lb-meta { text-align: left; }
+}
+
+/* Swiping past the last one must not turn into the browser's back gesture. */
+.photo-strip { overscroll-behavior-x: contain; }

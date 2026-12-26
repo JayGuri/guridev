@@ -204,6 +204,36 @@ export function Stack({ items }) {
 
 // Copy marks its key phrases with **double stars**; they render in the
 // entry's own colour.
+// What was done, a few points at a time: all of them at once was a wall of text on
+// a phone, and on a monitor, which does not scroll, the last ones fell off the end.
+// A page holds up to three, fewer when they are long. A phone opens the rest under
+// the first page; a monitor turns to the next.
+const pagesOf = (items) => items.reduce((pages, p) => {
+  const at = pages.at(-1);
+  if (at.length && (at.length === 3 || at.join('').length + p.length > 540)) pages.push([p]);
+  else at.push(p);
+  return pages;
+}, [[]]);
+export function Points({ items, className, variant }) {
+  const [page, setPage] = useState(0);
+  const flow = variant === 'flow';
+  const pages = pagesOf(items);
+  const shown = flow && page ? items : pages[page];
+  const next = (page + 1) % (flow ? 2 : pages.length);
+  return (
+    <>
+      <ul className={className}>
+        {items.map((p) => <li key={p} hidden={!shown.includes(p)}><Rich text={p} /></li>)}
+      </ul>
+      {pages.length > 1 && (
+        <button type="button" className="scr-more" aria-expanded={flow ? page === 1 : undefined} onClick={() => setPage(next)}>
+          {flow ? (page ? 'Show less' : `${items.length - pages[0].length} more`) : `More (${page + 1} of ${pages.length})`}
+        </button>
+      )}
+    </>
+  );
+}
+
 export function Rich({ text }) {
   return text.split('**').map((t, i) => (i % 2 ? <strong key={i} className="scr-em">{t}</strong> : t));
 }

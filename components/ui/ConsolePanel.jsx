@@ -101,6 +101,13 @@ export default function ConsolePanel({ wanted, toggle }) {
     const out = outRef.current;
     if (out) out.scrollTop = out.scrollHeight;
   }, [lines, timer]);
+  // And when a keyboard coming up shortens the panel, the prompt stays in view.
+  useEffect(() => {
+    const out = outRef.current;
+    const ro = new ResizeObserver(() => { out.scrollTop = out.scrollHeight; });
+    ro.observe(out);
+    return () => ro.disconnect();
+  }, []);
 
   // The running clock repaints each frame, and only while it runs.
   useEffect(() => {
@@ -262,7 +269,7 @@ export default function ConsolePanel({ wanted, toggle }) {
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck="false"
-              placeholder={lines.length < 4 ? 'help, or a word to search for' : undefined}
+              placeholder={lines.length < 4 ? 'help, or a search' : undefined}
               enterKeyHint="go"
             />
           </form>

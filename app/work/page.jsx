@@ -53,7 +53,7 @@ export default function WorkIndex() {
           {PROJECTS.map((p, i) => (
             <li key={p.id}>
               <Link href={`/work/${p.id}`} className="cs-pager__link" style={{ '--c': p.hue }}>
-                <Frame p={p} eager={i < 3} />
+                <Frame p={p} eager={i < 3} first={i === 0} />
                 <span className="cs-index__kind">{p.kind}</span>
                 <ProjectTitle id={p.id}><b>{p.name}</b></ProjectTitle>
                 <span className="cs-index__line">{p.tagline}</span>
@@ -77,7 +77,7 @@ export default function WorkIndex() {
 
 // What a card opens with: the project's first photograph, or, where there is
 // none to show, its first measured number set large in the same frame.
-function Frame({ p, eager }) {
+function Frame({ p, eager, first }) {
   const g = p.gallery?.[0];
   if (!g) {
     return (
@@ -97,6 +97,7 @@ function Frame({ p, eager }) {
         fill
         sizes="(max-width: 773px) 100vw, (max-width: 1168px) 50vw, (max-width: 1551px) 33vw, 420px"
         loading={eager ? 'eager' : 'lazy'}
+        fetchPriority={first ? 'high' : undefined}
         style={{ objectPosition: g.pos ?? '50% 30%' }}
         {...(BLUR[g.src] && { placeholder: 'blur', blurDataURL: BLUR[g.src] })}
       />

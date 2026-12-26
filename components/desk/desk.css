@@ -324,14 +324,40 @@ body.desk-docked .desk-switch {
 }
 .desk__flow .desk-intro { color: var(--text-primary, #ECF1F3); }
 .desk__flow .desk-intro__text { color: var(--text-secondary, rgba(236, 241, 243, 0.74)); }
-.desk__block { min-width: 0; scroll-margin-top: 46svh; }
+.desk__block { min-width: 0; scroll-margin-top: 84px; }
 
 .desk--flat .desk__flow { padding-top: var(--section-pad-y, 96px); }
 
+/* A picture that scrolls away with the page: the whole screen is for reading. */
 .desk--compact .desk__stage {
-  height: 42svh;
-  min-height: 250px;
-  z-index: 5;
+  position: relative;
+  height: clamp(280px, 50svh, 540px);
+  container-type: size;
+  view-timeline: --desk;
+}
+/* Big enough to read the room by, which makes it wider than the screen: it
+   pans along the three monitors as the page scrolls. Where the browser cannot
+   tie one to the other, and with motion off, it rests on the middle one. */
+.desk--compact .desk__poster {
+  inset: 0 auto auto 0; /* from the top: the last fifth is bare floor */
+  width: max(100cqw, 265cqh);
+  height: auto;
+  aspect-ratio: 2194 / 1000;
+  max-width: none;
+  translate: calc((100cqw - 100%) / 2);
+}
+@supports (animation-timeline: --desk) {
+  @media (prefers-reduced-motion: no-preference) {
+    .desk--compact .desk__poster {
+      animation: desk-pan linear both;
+      animation-timeline: --desk;
+      animation-range: entry 55% exit 55%;
+    }
+  }
+}
+@keyframes desk-pan {
+  from { translate: 0; }
+  to { translate: calc(100cqw - 100%); }
 }
 .desk--compact .desk__fade,
 .desk--still .desk__fade {
@@ -339,8 +365,6 @@ body.desk-docked .desk-switch {
     linear-gradient(to bottom, var(--bg-base, #0F1418) 0%, transparent 16%),
     linear-gradient(to top, var(--bg-base, #0F1418) 0%, transparent 26%);
 }
-.desk--compact .desk-switch { bottom: 8px; }
-.desk--compact .desk-switch__item { padding: 0 10px; font-size: 12px; }
 
 .desk--still .desk__stage {
   position: relative;

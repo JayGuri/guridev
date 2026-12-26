@@ -9,13 +9,13 @@
   z-index: 60;
   overflow: hidden;
   pointer-events: none;
-  --sm-width: clamp(300px, 36vw, 460px);
+  --sm-width: clamp(280px, 23vw, 350px);
 }
 
 .sm-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(8, 8, 9, 0.62);
+  background: rgba(8, 8, 9, 0.4);
   opacity: 0;
   transition: opacity 0.35s ease;
 }
@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: clamp(14px, 2.2vw, 28px) var(--gutter, 24px);
+  padding: clamp(14px, 2.2vw, 28px) max(var(--gutter, 24px), calc((100% - var(--measure, 100%)) / 2));
   pointer-events: none;
   z-index: 20;
 }
@@ -66,6 +66,8 @@
   pointer-events: auto;
 }
 .sm-header-end {
+  flex-wrap: wrap; /* with very large text the two buttons stack rather than leave the screen */
+  justify-content: flex-end;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -173,7 +175,7 @@
   border-left: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   display: flex;
   flex-direction: column;
-  padding: clamp(96px, 16vh, 148px) clamp(24px, 3vw, 44px) clamp(24px, 4vh, 40px);
+  padding: max(clamp(88px, 13vh, 120px), 5.5rem) 28px clamp(20px, 3vh, 32px);
   overflow-y: auto;
   z-index: 10;
   pointer-events: auto;
@@ -250,7 +252,8 @@
   color: var(--text-primary, #ECF1F3);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: clamp(2.1rem, 3.2vh + 1.1rem, 3.4rem);
+  /* The vw cap only bites when the phone's text size is turned right up. */
+  font-size: min(clamp(1.5rem, 1.6vh + 0.9rem, 2.1rem), 9.5vw);
   line-height: 1.02;
   letter-spacing: -0.035em;
   text-decoration: none;
@@ -345,21 +348,22 @@
 .theme-toggle[aria-checked='true'] .theme-toggle__track { background: var(--accent); border-color: var(--accent); }
 .theme-toggle[aria-checked='true'] .theme-toggle__dot { transform: translateX(16px); background: #062220; }
 
+/* On a phone it leaves a strip of the page in view: tap it to close. */
 @media (max-width: 720px) {
-  .staggered-menu-wrapper {
-    --sm-width: 100%;
-  }
-  .staggered-menu-panel {
-    border-left: 0;
-  }
+  .staggered-menu-wrapper { --sm-width: min(280px, 76vw); }
+}
+/* Solid down past the buttons, on a phone either way up: the text sliding by
+   between them could not be read, only seen. */
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  .staggered-menu-header::before { inset: 0 0 -20px; background: linear-gradient(to bottom, var(--bg-base) 76%, transparent); }
 }
 
 @media (max-height: 560px) {
   .staggered-menu-panel {
-    padding-top: 84px;
+    padding-top: max(84px, 5.5rem);
   }
   .sm-panel-item {
-    font-size: 1.75rem;
+    font-size: min(1.75rem, 9.5vw);
   }
 }
 

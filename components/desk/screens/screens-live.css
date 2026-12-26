@@ -46,7 +46,7 @@
   position: absolute; left: 12px; bottom: 12px;
   padding: 6px 10px; border-radius: 6px;
   background: rgba(15, 20, 24, 0.78); color: var(--soft);
-  font: 500 14px/1.2 var(--display);
+  font: 500 16px/1.2 var(--display);
 }
 .ab-story { display: flex; flex-direction: column; min-width: 0; }
 .ab-rows { display: grid; margin-top: auto; }
@@ -59,7 +59,7 @@
 .ab-facts li { position: relative; padding-left: 16px; }
 .ab-facts li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--dim); }
 .ab-cgpa { flex: none; font-weight: 500; line-height: 0.9; color: var(--text); text-align: right; letter-spacing: -0.02em; }
-.ab-cgpa small { display: block; margin-top: 8px; font-size: 15px; color: var(--dim); letter-spacing: 0; }
+.ab-cgpa small { display: block; margin-top: 8px; font-size: 18px; color: var(--dim); letter-spacing: 0; }
 .ab-now { display: grid; gap: 8px; }
 .ab-now li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .ab-now small { color: var(--dim); }
@@ -105,19 +105,19 @@
 .scr--monitor .ab-profile { flex: 1; grid-template-columns: 530px minmax(0, 1fr); gap: 52px; }
 .scr--monitor .ab-heading { font-size: 40px; }
 .scr--monitor .ab-story .ab-heading { margin-bottom: 18px; }
-.scr--monitor .ab-prose { font-size: 18.5px; max-width: 62ch; }
-.scr--monitor .ab-row { font-size: 18px; }
-.scr--monitor .ab-row h4 { font-size: 17px; }
+.scr--monitor .ab-prose { font-size: 20.5px; max-width: 62ch; }
+.scr--monitor .ab-row { font-size: 20px; }
+.scr--monitor .ab-row h4 { font-size: 19px; }
 .scr--monitor .ab-edu__school { font-size: 20px; }
 .scr--monitor .ab-cgpa { font-size: 72px; }
-.scr--monitor .ab-facts { font-size: 16px; }
-.scr--monitor .ab-now { font-size: 18px; }
-.scr--monitor .ab-now small { font-size: 14px; }
+.scr--monitor .ab-facts { font-size: 18px; }
+.scr--monitor .ab-now { font-size: 20px; }
+.scr--monitor .ab-now small { font-size: 17px; }
 
 .scr--monitor .ab-kit__row { padding: 24px 0; }
 .scr--monitor .ab-kit dt { font-size: 20px; }
 .scr--monitor .ab-kit ul { gap: 12px 30px; }
-.scr--monitor .ab-kit li { gap: 10px; font-size: 19px; }
+.scr--monitor .ab-kit li { gap: 10px; font-size: 21px; }
 .scr--monitor .tk-icon { width: 24px; height: 24px; }
 
 .scr--monitor .ab-trophies { flex: 1; align-content: center; gap: 64px; }
@@ -125,8 +125,8 @@
 .scr--monitor .ab-wins__place { font-size: 17px; }
 .scr--monitor .ab-wins strong { font-size: 72px; }
 .scr--monitor .ab-wins__detail { font-size: 19px; }
-.scr--monitor .ab-list li { padding: 16px 0; font-size: 18px; }
-.scr--monitor .ab-list__place { font-size: 16px; }
+.scr--monitor .ab-list li { padding: 16px 0; font-size: 20px; }
+.scr--monitor .ab-list__place { font-size: 18px; }
 
 /* ═══ About in flow: phones and the no-WebGL fallback ═══════════════════════ */
 .scr--flow .ab-tabs .scr-tab { font-size: 16px; }
@@ -159,7 +159,11 @@
 .scr--flow .xp-photo { max-width: 420px; }
 
 @container (min-width: 720px) {
-  .scr--flow .ab-profile { grid-template-columns: 260px minmax(0, 1fr); gap: 32px; }
+  /* The portrait floats, so the rows under it take the whole width and no tall
+     empty column is left beside them. */
+  .scr--flow .ab-profile, .scr--flow .ab-story, .scr--flow .ab-rows { display: block; }
+  .scr--flow .ab-portrait { float: left; width: 260px; margin: 0 32px 18px 0; }
+  .scr--flow .ab-rows { clear: left; }
   .scr--flow .ab-portrait img { aspect-ratio: 3 / 4; }
   .scr--flow .ab-row { grid-template-columns: 130px minmax(0, 1fr); gap: 20px; }
   .scr--flow .ab-kit__row { grid-template-columns: 160px minmax(0, 1fr); gap: 20px; }

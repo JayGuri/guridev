@@ -61,6 +61,18 @@
 .pj-points li { position: relative; padding-left: 26px; }
 .pj-points li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 10px; height: 2px; }
 
+/* The rest of the points, on request. */
+.scr .scr-more {
+  justify-self: start; align-self: flex-start;
+  min-height: 44px; padding: 0 18px; border-radius: 10px;
+  border: 2px solid color-mix(in srgb, var(--hue) 45%, transparent);
+  font-weight: 600; color: var(--text);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.scr .scr-more:hover { border-color: var(--hue); background: var(--hue-soft); }
+.scr--monitor .scr-more { font-size: 18px; }
+.scr--flow .scr-more { margin-top: 14px; font-size: 16px; }
+
 /* The photo strip. */
 .scr-gal { margin: 0; display: grid; gap: 10px; min-width: 0; }
 .scr-gal__frame {
@@ -91,31 +103,32 @@
 
 /* ═══ Monitor, 1600x900 ═════════════════════════════════════════════════════ */
 /* Experience: the strip replaces the single photo. */
-.scr--monitor .xp-side { gap: 22px; }
-.scr--monitor .xp-side .scr-gal__cap { font-size: 15px; }
+.scr--monitor .xp-side { gap: 12px; }
+.scr--monitor .xp-side .scr-gal__frame { aspect-ratio: 16 / 10; }
+.scr--monitor .xp-side .scr-gal__cap { font-size: 17px; }
 .scr--monitor .xp-stats[data-photo] { gap: 14px; }
-.scr--monitor .xp-points { gap: 10px; font-size: 18px; }
-.scr--monitor .xp-side .scr-stack { font-size: 15px; }
+.scr--monitor .xp-points { gap: 10px; font-size: 21px; }
+.scr--monitor .xp-side .scr-stack { font-size: 17px; }
 
 /* Projects: story and what I built on the left, the evidence on the right. */
 .scr--monitor .pj-panel { display: grid; grid-template-columns: minmax(0, 1fr) 470px; grid-template-rows: none; }
 .scr--monitor .pj-main {
   display: flex; flex-direction: column; gap: 16px;
-  padding: 38px 56px 34px 60px; min-height: 0; grid-template-columns: none;
+  padding: 30px 56px 26px 60px; min-height: 0; grid-template-columns: none;
 }
-.scr--monitor .pj-name { font-size: 92px; margin: 8px 0 12px -4px; }
+.scr--monitor .pj-name { font-size: 80px; margin: 8px 0 12px -4px; }
 .scr--monitor .pj-name[data-long] { font-size: 58px; }
 .scr--monitor .pj-tagline { font-size: 25px; }
-.scr--monitor .pj-body { font-size: 18.5px; line-height: 1.55; }
-.scr--monitor .pj-points { gap: 9px; font-size: 17.5px; line-height: 1.5; }
-.scr--monitor .pj-note { font-size: 15.5px; }
+.scr--monitor .pj-body { font-size: 20.5px; line-height: 1.5; }
+.scr--monitor .pj-points { gap: 9px; font-size: 20.5px; line-height: 1.5; }
+.scr--monitor .pj-note { font-size: 17.5px; }
 .scr--monitor .pj-links { margin-block: 2px 4px; }
 .scr--monitor .pj-aside .scr-gal__frame { aspect-ratio: 16 / 10; }
 .scr--monitor .pj-aside {
-  display: flex; flex-direction: column; gap: 22px; padding: 38px 40px 32px;
+  display: flex; flex-direction: column; gap: 14px; padding: 28px 40px 22px;
   border-left: 2px solid var(--line); background: rgba(255, 255, 255, 0.022);
 }
-.scr--monitor .pj-aside .scr-gal__cap { font-size: 15px; }
+.scr--monitor .pj-aside .scr-gal__cap { font-size: 17px; }
 .scr--monitor .pj-aside .pj-stats {
   display: flex; flex-direction: column; gap: 16px;
   padding: 0; border: 0; background: none;
@@ -124,14 +137,14 @@
 .scr--monitor .pj-aside .scr-fig__value { font-size: 46px; }
 .scr--monitor .pj-aside .scr-fig[data-size='m'] .scr-fig__value { font-size: 40px; }
 .scr--monitor .pj-aside .scr-fig[data-size='l'] .scr-fig__value { font-size: 34px; }
-.scr--monitor .pj-aside .scr-fig__label { font-size: 16px; max-width: none; min-height: 0; color: var(--soft); }
+.scr--monitor .pj-aside .scr-fig__label { font-size: 18px; max-width: none; min-height: 0; color: var(--soft); }
 /* No photos: the numbers get the room. */
 .scr--monitor .pj-aside:not([data-gallery]) .pj-stats { gap: 26px; }
 .scr--monitor .pj-aside:not([data-gallery]) .scr-fig__value { font-size: 72px; }
 .scr--monitor .pj-aside:not([data-gallery]) .scr-fig[data-size='m'] .scr-fig__value { font-size: 60px; }
 .scr--monitor .pj-aside:not([data-gallery]) .scr-fig[data-size='l'] .scr-fig__value { font-size: 44px; }
 .scr--monitor .pj-aside:not([data-gallery]) .scr-fig__label { font-size: 18px; }
-.scr--monitor .pj-aside .scr-stack { margin-top: auto; font-size: 15px; }
+.scr--monitor .pj-aside .scr-stack { margin-top: auto; font-size: 17px; }
 
 /* No photos: how it works, as a line of steps with a pulse running down it. */
 .pj-flow { position: relative; display: grid; color: var(--soft); }
@@ -155,7 +168,7 @@
 .pj-flow b { color: var(--hue-ink); font-weight: 650; }
 .scr--monitor .pj-flow { gap: 30px; padding: 6px 0 4px; --run: 340px; }
 .scr--monitor .pj-flow b { font-size: 24px; }
-.scr--monitor .pj-flow span { font-size: 16px; line-height: 1.4; }
+.scr--monitor .pj-flow span { font-size: 18px; line-height: 1.4; }
 .scr--flow .pj-flow { gap: 18px; --run: 220px; }
 
 /* Trophies: medal colours, and no gap above the list. */

@@ -233,7 +233,7 @@
 /* /work: the same cards, one per write-up. */
 .cs-index {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(340px, 30%)), 1fr)); /* never more than three: nine fill three rows */
   gap: 16px;
   list-style: none;
   padding-bottom: clamp(48px, 8vw, 120px);

@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { EXPERIENCE, EXPERIENCE_GROUPS } from '@/lib/content';
-import { Frame, Rail, Panel, Figure, Stack, Rich, Gallery, clamp } from './shared';
+import { Frame, Rail, Panel, Figure, Stack, Rich, Points, Gallery, clamp } from './shared';
 
 // Left monitor: a log viewer with two tabs, internships and leadership. Scroll
 // still steps through every entry in order; the tab follows the entry shown, and
@@ -65,9 +65,7 @@ export default function ExperienceScreen({ variant = 'monitor', activeIndex = 0,
             </p>
           </header>
           <p className="xp-summary"><Rich text={e.summary} /></p>
-          <ul className="xp-points">
-            {e.points.map((p) => <li key={p}><Rich text={p} /></li>)}
-          </ul>
+          <Points items={e.points} className="xp-points" variant={variant} />
           {e.status && (
             <p className="xp-status">
               <span className="xp-status__key">{e.group === 'lead' ? 'Award' : 'Status'}</span>

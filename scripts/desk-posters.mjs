@@ -1,6 +1,6 @@
-// Stills of the 3D desk, shown on its stage until the live scene is ready (and
-// in place of it until the desk is near). Renders the real scene in headless
-// Chrome at the two stage shapes and two Mumbai times, so the lamp matches.
+// Stills of the 3D desk, shown on its stage until the live scene is ready, and
+// in place of it on phones. Renders the real scene in headless Chrome at two
+// Mumbai times, so the lamp matches.
 //
 //   npm run build && npx next start -p 3100     (in another terminal)
 //   node scripts/desk-posters.mjs [http://localhost:3100]
@@ -15,7 +15,6 @@ const OUT = 'public/photos/desk';
 const SHAPES = {
   // Wider than most screens: the stage fits it by height (desk.css).
   pinned: { viewport: { width: 2200, height: 1000 }, scale: 1 },
-  compact: { viewport: { width: 390, height: 844 }, scale: 2 },
 };
 // 14:00 and 22:00 in Mumbai.
 const TIMES = { day: '2026-12-07T08:30:00Z', night: '2026-12-07T16:30:00Z' };
@@ -38,7 +37,7 @@ for (const [shape, { viewport, scale }] of Object.entries(SHAPES)) {
     await page.addStyleTag({ content: HIDE });
     // The top of the desk: the overview, before the camera moves. Scroll once
     // the page listens: the scroll is the sign of a person that builds the room.
-    await page.waitForSelector('.desk--pinned, .desk--compact', { state: 'attached' });
+    await page.waitForSelector('.desk--pinned', { state: 'attached' });
     await page.evaluate(() => window.scrollTo(0, document.getElementById('desk').offsetTop + 2));
     await page.waitForSelector('.desk-mount[data-ready]', { timeout: 60_000 });
     await page.waitForLoadState('networkidle');

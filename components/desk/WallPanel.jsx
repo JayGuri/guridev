@@ -88,7 +88,8 @@ export default function WallPanel({ id, onClose }) {
               <h4>{item.project.name}</h4>
               <p>{item.project.line}</p>
               <ul>
-                {item.project.bits.map((b) => <li key={b}>{b}</li>)}
+                {/* The rest are on the Projects monitor. */}
+                {item.project.bits.slice(0, 2).map((b) => <li key={b}>{b}</li>)}
               </ul>
               <a href={item.project.href} target="_blank" rel="noopener noreferrer">
                 Try it live

@@ -5,7 +5,9 @@
 // in normal document flow.
 //
 //   pinned   desktop: full-viewport sticky stage, scroll flies the camera
-//   compact  phones and portrait: short sticky stage on top, screens in flow
+//   compact  phones, tablets and narrow windows: a picture of the desk, screens in flow. No 3D:
+//            the room and its three live monitors took some 400 MB, enough for a
+//            phone to kill the page, to draw monitors too small to read there
 //   still    reduced motion: one static frame of the desk, screens in flow
 //   flat     no WebGL (and the server render): screens in flow only
 
@@ -51,7 +53,9 @@ function subscribeLayout(cb) {
 function getLayout() {
   if (!maybeWebGL2()) return 'flat';
   const w = window.innerWidth, h = window.innerHeight;
-  return w >= 900 && w / h >= 1.2 ? 'pinned' : 'compact';
+  // Under 1200px the monitors' text is too small to read (and it is mostly a tablet on
+  // its side, short of memory for the room): the cards in flow are used instead.
+  return w >= 1200 && w / h >= 1.2 ? 'pinned' : 'compact';
 }
 const getServerLayout = () => 'flat';
 
@@ -167,8 +171,13 @@ export default function DevStudio() {
   const layout  = useSyncExternalStore(subscribeLayout, getLayout, getServerLayout);
   const reduced = useReducedMotion();
   const [failed, setFailed] = useState(false);
-  const mode = failed || layout === 'flat' ? 'flat' : reduced ? 'still' : layout;
+  const mode = failed || layout === 'flat' ? 'flat' : reduced && layout === 'pinned' ? 'still' : layout;
+  const live = mode === 'pinned' || mode === 'still';   // the 3D room runs
   const pinned = mode === 'pinned';
+
+  // The page changes height with the layout. The smooth scroll would only measure it
+  // again a moment later, and a jump made before then stopped short.
+  useEffect(() => { window.__lenis?.resize(); }, [mode]);
 
   const sectionRef = useRef(null);
   // The monitors' photo reels load on the first scroll into the desk, not with the hero.
@@ -196,7 +205,7 @@ export default function DevStudio() {
   // asked for (a write-up opened from the console waited seconds behind it).
   const [sceneReady, setSceneReady] = useState(false);
   useEffect(() => {
-    if (mode === 'flat' || sceneReady) return undefined;
+    if (!live || sceneReady) return undefined;
     let quiet = 0;
     const go = (e) => {
       if (e?.target?.closest?.('.con, .staggered-menu-wrapper')) return;
@@ -217,7 +226,7 @@ export default function DevStudio() {
     const intent = mode === 'pinned' ? ['pointermove', 'wheel', 'keydown', 'pointerdown', 'touchstart'] : [];
     intent.forEach((ev) => window.addEventListener(ev, go, { passive: true }));
     return () => { clearTimeout(quiet); io.disconnect(); intent.forEach((ev) => window.removeEventListener(ev, go)); };
-  }, [mode, sceneReady]);
+  }, [live, mode, sceneReady]);
 
   // The still matches the lamp: day or night in Mumbai.
   const [night, setNight] = useState(true);
@@ -225,7 +234,7 @@ export default function DevStudio() {
     const check = () => setNight(daylight(mumbaiHour()) <= 0.5);
     check();
   }, []);
-  const poster = `/photos/desk/poster-${layout === 'pinned' ? 'pinned' : 'compact'}-${night ? 'night' : 'day'}.webp`;
+  const poster = `/photos/desk/poster-pinned-${night ? 'night' : 'day'}.webp`;
 
   // The wall: hover names a thing, a click flies to it, a second click opens
   // its panel (RoomScene reports all three through onWall).
@@ -250,8 +259,7 @@ export default function DevStudio() {
   useEffect(() => { screenElsRef.current = screenEls; }, [screenEls]);
 
   // The scene calls frameRef.current() once per rendered frame. It reads one
-  // rect (three in compact), and only touches React state when the monitor or
-  // item actually changes.
+  // rect, and only touches React state when the monitor or item actually changes.
   useEffect(() => {
     let ro = null;
     if (mode === 'pinned') {
@@ -310,29 +318,6 @@ export default function DevStudio() {
         }
         return s;
       };
-    } else if (mode === 'compact') {
-      let last = -2;
-      let out = IDLE;
-      frameRef.current = () => {
-        const stage = stageRef.current;
-        if (!stage) return IDLE;
-        // The monitor shown is the one whose block crosses a line a little
-        // below the sticky stage.
-        const stageH = stage.clientHeight;
-        const line = stageH + (window.innerHeight - stageH) * 0.3;
-        let now = -1;
-        blockRefs.current.forEach((el, i) => {
-          if (!el) return;
-          const r = el.getBoundingClientRect();
-          if (r.top <= line && r.bottom > line) now = i;
-        });
-        if (now !== last) {
-          last = now;
-          out = { w: COUNTS.map((_, i) => (i === now ? 1 : 0)), lift: 0 };
-          setActive(now);
-        }
-        return out;
-      };
     } else {
       frameRef.current = null;
     }
@@ -354,9 +339,7 @@ export default function DevStudio() {
   const jumpFlow = useCallback((screen) => {
     const el = blockRefs.current[screen];
     if (!el) return;
-    const stageH = stageRef.current && getComputedStyle(stageRef.current).position === 'sticky'
-      ? stageRef.current.clientHeight : 0;
-    scrollPageTo(window.scrollY + el.getBoundingClientRect().top - stageH - 12, 1.1);
+    scrollPageTo(window.scrollY + el.getBoundingClientRect().top - 84, 1.1); // clear of the header
   }, []);
 
   // Back to the overview: the hold before the camera first moves.
@@ -476,18 +459,18 @@ export default function DevStudio() {
 
   const stage = mode !== 'flat' && (
     <div className="desk__stage" ref={stageRef}>
-      {mode !== 'still' && (
-        <Switcher active={active} items={scrollItems} showCount={pinned} onJump={onJump} />
+      {pinned && (
+        <Switcher active={active} items={scrollItems} showCount onJump={onJump} />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="desk__poster" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-      {sceneReady && <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
+      {live && sceneReady && <RoomScene key={mode} mode={mode} frameRef={frameRef} onScreens={setScreenEls} onFail={onFail} onWall={onWall} />}
       <div className="desk__fade" ref={fadeRef} aria-hidden="true" />
       {pinned && <Intro innerRef={introRef} pinned />}
-      <WallHint wall={wall} />
+      {live && <WallHint wall={wall} />}
       {screenEls && <WallPanel id={wall.open} onClose={closeWall} />}
       {screenEls && <DeskTag id={wall.focus} onClose={closeWall} />}
-      {mode !== 'still' && <DeskKeys />}
+      {pinned && <DeskKeys />}
     </div>
   );
 
@@ -522,16 +505,16 @@ export default function DevStudio() {
 
       {/* The same screens on the 3D monitors. Only the docked one is live;
           the rest are inert and covered by a click target that flies to them. */}
-      {mode !== 'flat' && screenEls && SCREEN_ORDER.map((id, i) => {
+      {live && screenEls && SCREEN_ORDER.map((id, i) => {
         const Screen = SCREEN_COMPONENTS[id];
-        const live = pinned && active === i;
+        const docked = pinned && active === i;
         const items = pinned ? scrollItems : flowItems;
         // Overview: every monitor plays its photo reel. The one you sit at
-        // fades the reel away to show its app (compact: the one being read).
-        const showApp = pinned ? live : active === i;
+        // fades the reel away to show its app.
+        const showApp = docked;
         return createPortal(
           <>
-            <div className="desk-screen__content" inert={!live} aria-hidden={live ? undefined : 'true'} data-awake={showApp || undefined}>
+            <div className="desk-screen__content" inert={!docked} aria-hidden={docked ? undefined : 'true'} data-awake={showApp || undefined}>
               <DeskContext.Provider value={pinned ? deskApi[i] : null}>
                 {/* Remounts on wake, so the figures count up and the panel
                     enters again each time you sit down at this monitor. */}
@@ -544,7 +527,7 @@ export default function DevStudio() {
               </DeskContext.Provider>
             </div>
             {near && <PhotoReel kind={REELS[i]} hidden={showApp} screen={SCREENS[id]} />}
-            {!live && (
+            {!docked && (
               <button
                 type="button"
                 className="desk-screen__shield"

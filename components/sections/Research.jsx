@@ -321,7 +321,7 @@ export default function Research() {
           <Study
             id="rs-break"
             meta={`${buoy.org}, ${buoy.period}`}
-            title={BUOY_TITLE}
+            title={<>A <span className="rs-keep">flood-warning</span> buoy for glacial lakes</>}
             figure={<BuoyFigure />}
           >
             <p className="rs-standfirst">{buoy.summary}</p>

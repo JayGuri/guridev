@@ -225,7 +225,6 @@ function makeRubiks(type) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 // mode      'pinned'  full-viewport stage, screens dock near 1:1
-//           'compact' short sticky stage on phones, the whole monitor stays in frame
 //           'still'   one static frame of the overview (reduced motion)
 // frameRef  ref to () => ({ w: [left, centre, right], lift }) read every frame
 // onScreens called with { [screenId]: HTMLElement } once the monitors exist, and
@@ -2410,7 +2409,7 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       ball.position.set(-0.3, 0.055, 0.12);
       set.add(ball);
       // On a phone the monitor buttons sit where it would lean: move it to the end of the desk.
-      set.position.set(mode === 'compact' ? -3.3 : -2.42, deskSurf, mode === 'compact' ? 0.5 : 0.98);
+      set.position.set(-2.42, deskSurf, 0.98);
       set.rotation.y = 0.32;
       set.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(set);
@@ -3005,6 +3004,8 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
       S.targetLook.addScaledVector(S.overview.look, free);
       S.targetPos.z += (f.lift || 0) * 0.85;
       S.docked = docked;
+      // A pick made from the keyboard at a monitor, now that the view has stepped back.
+      if (S.pending && docked < 0.05) { const id = S.pending; S.pending = null; onPickEvent({ detail: { id } }); }
       // Dust in front of a docked screen reads as dead pixels on it.
       S.dust.visible = docked < 0.6;
 
@@ -3206,7 +3207,15 @@ export default function RoomScene({ mode = 'pinned', frameRef, onScreens, onFail
     // 'desk:pick' with an id. Wall objects open their panel straight away.
     const onPickEvent = (e) => {
       const id = e.detail?.id;
-      if (!id || S.docked >= 0.05) return;
+      if (!id) return;
+      // At a monitor the camera is not on the room: go back to the wide view first.
+      if (S.docked >= 0.05 && id !== 'keyboard') {
+        const desk = document.getElementById('desk');
+        S.pending = id;
+        if (window.__lenis) window.__lenis.scrollTo(desk, { immediate: true, force: true });
+        else desk.scrollIntoView();
+        return;
+      }
       if (id === 'keyboard') { window.dispatchEvent(new Event('jg:console')); return; }
       if (REACT_ONLY.has(id)) { react(id); return; }
       if (PICK[id]) { react(id); if (S.focus !== id) focus(id); return; }

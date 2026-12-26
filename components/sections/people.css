@@ -6,7 +6,7 @@
    low from above, like a hall with the house lights half up. */
 .people {
   --room-light:
-    radial-gradient(60% 46% at 50% 0%, rgba(255, 178, 102, 0.075), transparent 72%),
+    radial-gradient(60% 24% at 50% 24%, rgba(255, 178, 102, 0.065), transparent), /* gone by the top edge: no line */
     radial-gradient(40% 30% at 88% 62%, rgba(255, 178, 102, 0.035), transparent 70%);
 }
 .people ::selection { background: rgba(92, 200, 196, 0.45); }
@@ -95,7 +95,7 @@
   .pp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .pp-head { grid-template-columns: 1fr; }
+  .pp-head { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .pp-list { grid-template-columns: 1fr; }

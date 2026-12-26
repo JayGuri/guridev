@@ -19,7 +19,6 @@
   transition: opacity 0.2s ease, transform 0.25s var(--ease-out);
 }
 .desk-wallhint[data-show] { opacity: 1; transform: translate(-50%, 0); }
-.desk--compact .desk-wallhint { bottom: 48px; font-size: 0.8125rem; }
 
 /* While something has the camera, the page chrome steps aside. */
 body.desk-wall .staggered-menu-wrapper:not([data-open]) .staggered-menu-header,
@@ -39,10 +38,10 @@ body.desk-wall .desk-intro {
   z-index: 55;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  width: min(420px, calc(100vw - 24px));
+  gap: 14px;
+  width: min(21.875rem, calc(100vw - 24px));
   max-height: calc(100vh - 48px);
-  padding: 24px;
+  padding: 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: var(--r-panel);
@@ -61,7 +60,7 @@ body.desk-wall .desk-intro {
   font-family: var(--font-display);
   font-weight: 760;
   font-stretch: 115%;
-  font-size: 1.625rem;
+  font-size: 1.3125rem;
   line-height: 1.1;
   letter-spacing: -0.015em;
 }
@@ -87,7 +86,7 @@ body.desk-wall .desk-intro {
   position: relative;
   display: grid;
   grid-template-columns: 84px 1fr;
-  min-height: 168px;
+  min-height: 132px;
   border-radius: 10px;
   background: #ECE6DA;
   color: #1B1714;
@@ -113,9 +112,9 @@ body.desk-wall .desk-intro {
 .wall-ticket__club { font: 700 0.6875rem var(--font-body); letter-spacing: 0.08em; opacity: 0.85; }
 .wall-ticket__fact {
   align-self: center;
-  padding: 20px 22px;
-  font-size: 1.0625rem;
-  line-height: 1.55;
+  padding: 14px 16px;
+  font-size: 1rem;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
@@ -191,7 +190,7 @@ body.desk-wall .desk-intro {
   top: 50%;
   right: clamp(16px, 6vw, 110px);
   z-index: 7;
-  width: min(400px, 40vw);
+  width: min(20.625rem, 40vw);
   max-height: calc(100svh - 140px);
   transform: translate(28px, -50%) scale(0.98);
   opacity: 0;
@@ -203,12 +202,12 @@ body.desk-wall .desk-intro {
   --hue-ink: color-mix(in srgb, var(--hue) 80%, #fff);
   position: relative;
   display: grid;
-  gap: 14px;
+  gap: 11px;
   max-height: calc(100svh - 140px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding: 20px 22px 22px;
+  padding: 14px 16px 16px;
   border-radius: var(--r-panel);
   border: 1px solid color-mix(in srgb, var(--hue) 26%, var(--rule));
   background:
@@ -242,7 +241,7 @@ body.desk-wall .desk-intro {
 @keyframes dt-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--hue) 6%, transparent); } }
 .desk-tag__head h3 {
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: 1.3125rem;
   font-weight: 750;
   font-stretch: 110%;
   letter-spacing: -0.02em;
@@ -272,7 +271,7 @@ body.desk-wall .desk-intro {
   object-position: 50% 100%;
   border-radius: 8px;
 }
-.desk-tag__line { font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; color: var(--text-primary); }
+.desk-tag__line { font-size: 1rem; line-height: 1.45; text-wrap: pretty; color: var(--text-primary); }
 .desk-tag__credit { font-size: 0.8125rem; line-height: 1.4; color: var(--text-secondary); }
 .desk-tag__credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--rule); }
 .desk-tag__credit a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
@@ -386,23 +385,6 @@ body.desk-wall .desk-intro {
 .dt-timer { margin-left: auto; font-size: 1.375rem; font-weight: 600; color: var(--text-primary); font-variant-numeric: lining-nums; }
 /* Tabular only while the clock runs: stopped, its zeros match the card's. */
 .dt-scramble__row [data-on] ~ .dt-timer { font-variant-numeric: lining-nums tabular-nums; }
-
-/* Phones: the desk is a short sticky strip at the top, so the tag pins to the
-   bottom of the screen, clear of the object it describes. */
-.desk--compact .desk-tag {
-  position: fixed;
-  top: auto;
-  right: 12px;
-  left: 12px;
-  bottom: 12px;
-  width: auto;
-  max-height: calc(100svh - 46svh);
-  overflow-y: auto;
-  transform: translateY(24px);
-}
-.desk--compact .desk-tag[data-open] { transform: none; }
-.desk--compact .desk-tag__card { max-height: none; overflow: visible; }
-.desk--compact .desk-tag__photo { width: auto; max-width: 100%; height: min(25svh, 220px); }
 
 /* ─── The keyboard row: hidden until Tab reaches it ─────────────────────── */
 .desk-keys {

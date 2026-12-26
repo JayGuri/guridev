@@ -92,6 +92,7 @@
 
 .ct-form { display: grid; gap: 6px; }
 .ct-to {
+  flex-wrap: wrap;
   display: flex;
   gap: 14px;
   align-items: baseline;
@@ -152,7 +153,7 @@
 .ct-status[data-state='sent'] { color: var(--accent-text); }
 
 @media (max-width: 960px) {
-  .ct-grid { grid-template-columns: 1fr; }
+  .ct-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .ct-field { grid-template-columns: 1fr; }
@@ -183,3 +184,5 @@
 .ct-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .ct-form { position: relative; }
 @media (max-width: 560px) { .ct-topics { grid-template-columns: 1fr; row-gap: 8px; } }
+/* A narrow laptop: the message window is half the width, so the topics take all of it. */
+@media (min-width: 961px) and (max-width: 1180px) { .ct-topics { grid-template-columns: 1fr; row-gap: 8px; } }

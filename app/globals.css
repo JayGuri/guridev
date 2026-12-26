@@ -51,12 +51,18 @@
 
   /* Rhythm */
   --section-pad-y: clamp(72px, 9vw, 128px);
-  --gutter: clamp(20px, 5vw, 72px);
-  --measure: 1680px;
+  --gutter: clamp(20px, 5vw, 4.5rem);
+  --measure: 105rem;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* something already on screen, moving */
 }
+
+/* Big screens (2560x1440, ultrawide, 4K at 100%) are read from no nearer than a
+   laptop: everything set in rem, the column included, grows together. The desk's
+   monitors are laid out in px and are not touched. */
+@media (min-width: 2200px) and (min-height: 1200px) { html { font-size: 125%; } }
+@media (min-width: 3600px) and (min-height: 1900px) { html { font-size: 175%; } }
 
 /* ─── Base ───────────────────────────────────────────────────────────── */
 * {
@@ -176,10 +182,11 @@ html.scroll-locked {
 }
 
 .h-section {
+  overflow-wrap: break-word; /* very large text on a narrow phone */
   font-family: var(--font-display);
   font-weight: 780;
   font-stretch: 120%;
-  font-size: var(--step-4);
+  font-size: min(var(--step-4), 13vw); /* the vw only bites with very large text */
   letter-spacing: -0.03em;
   line-height: 0.95;
 }
@@ -245,6 +252,10 @@ html.scroll-locked {
   border-color: var(--text-primary);
 }
 .btn[disabled] { opacity: 0.6; cursor: default; }
+
+/* Every small control answers the press. `scale` composes with whatever transform
+   places it. */
+:where(.lb-btn, .sm-toggle, .con-chip, .desk-switch__item, .desk-tag__close, .wall-panel__close, .scr-more, .scr-tab, .ct-copy, .rs-copy):active { scale: 0.97; }
 
 .skip-link {
   position: fixed;

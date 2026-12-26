@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import Link from 'next/link';
 import { PROJECTS } from '@/lib/content';
-import { Frame, Rail, Panel, Figure, Stack, Rich, Gallery, clamp } from './shared';
+import { Frame, Rail, Panel, Figure, Stack, Rich, Points, Gallery, clamp } from './shared';
 
 // Centre monitor: an editor. Explorer sidebar of the projects, each with
 // its own colour; the story and what I built on the left; photos (real ones
@@ -26,7 +26,7 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
         style={{ '--hue': p.hue }}
         render={(x) => (
           <>
-            <span className="pj-rail__name"><i className="pj-dot" style={{ '--c': x.hue }} aria-hidden="true" />{x.name}</span>
+            <span className="pj-rail__name"><i className="pj-dot" style={{ '--c': x.hue }} aria-hidden="true" />{x.short ?? x.name}</span>
             <span className="pj-rail__kind">{x.kind}</span>
           </>
         )}
@@ -49,11 +49,7 @@ export default function ProjectsScreen({ variant = 'monitor', activeIndex = 0, o
             ))}
             <Link href={`/work/${p.id}`}>Full write-up</Link>
           </p>
-          {p.points && (
-            <ul className="pj-points">
-              {p.points.map((x) => <li key={x}><Rich text={x} /></li>)}
-            </ul>
-          )}
+          {p.points && <Points items={p.points} className="pj-points" variant={variant} />}
           {p.note && <p className="pj-note">{p.note}</p>}
         </div>
         <aside className="pj-aside" data-gallery={p.gallery || p.flow ? true : undefined}>

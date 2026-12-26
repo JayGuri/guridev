@@ -67,6 +67,7 @@
   line-height: 1.02;
   text-wrap: balance;
 }
+.rs-keep { display: inline-block; } /* a hyphen is no place to break a heading */
 .rs-standfirst { margin-top: 18px; font-size: var(--step-1); font-weight: 500; line-height: 1.45; max-width: 34ch; }
 .rs-body { margin-top: 14px; color: var(--text-secondary); line-height: 1.65; max-width: 60ch; text-wrap: pretty; }
 /* What the project taught: said plainly, in the reading colour, no quote bar. */
@@ -234,10 +235,10 @@
   .rs-index a::after { grid-column: 2; grid-row: 1; align-self: center; }
 }
 @media (max-width: 860px) {
-  .rs-head { grid-template-columns: 1fr; }
+  .rs-head { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 960px) {
-  .rs-study, .rs-study--flip { grid-template-columns: 1fr; }
+  .rs-study, .rs-study--flip { grid-template-columns: minmax(0, 1fr); }
   .rs-study--flip .rs-study__figure { order: 0; }
   .rs-study__figure { position: static; }
   .rs-score__row { grid-template-columns: minmax(0, 1fr) 56px; }
@@ -258,3 +259,6 @@
 @media (pointer: coarse) { .rs-cite a { padding-block: 4px; } }
 .rs-more { align-self: center; font-size: 0.9375rem; color: var(--text-secondary); }
 .rs-more:hover { color: var(--text-primary); }
+
+/* The smallest phones: the verb takes less, so the study's name is not a column of single words. */
+@media (max-width: 400px) { .rs-index a { grid-template-columns: min(5.75rem, 30vw) minmax(0, 1fr) auto; gap: 12px; } }

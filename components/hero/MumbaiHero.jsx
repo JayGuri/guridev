@@ -36,6 +36,7 @@ export default function MumbaiHero() {
   const [beat, setBeat] = useState(0);
   const [held, setHeld] = useState(false);
   const [voice, setVoice] = useState(false);
+  const [small, setSmall] = useState(false); // the panel folded down to its title, to watch the scene
   const [canSpeak, setCanSpeak] = useState(false);
   // What the receiver last refused, and how many flipped bits it has refused in all.
   const [refused, setRefused] = useState({ count: 504, kind: null });
@@ -95,6 +96,8 @@ export default function MumbaiHero() {
         onPick: (id) => handlers.current.openStory?.(id),
         onHover: (id) => !cancelled && setHover(id),
         onRejected: (r) => !cancelled && setRefused(r),
+        // The phone took the graphics chip away (it does, short of memory): back to the picture until it returns.
+        onLost: () => { if (!cancelled) { setReady(false); setOpen(null); setBeat(0); rootRef.current?.setAttribute('data-still', ''); } },
       });
       if (!engine) { rootRef.current?.setAttribute('data-still', ''); return; }
       if (cancelled) { engine.destroy(); return; }
@@ -210,6 +213,7 @@ export default function MumbaiHero() {
           aria-labelledby="hs-title"
           style={{ '--hue': story.hue, '--read': `${autoMs}ms` }}
           data-auto={auto || undefined}
+          data-small={small || undefined}
           onKeyDown={onPanelKey}
           onPointerEnter={() => setHeld(true)}
           onPointerLeave={() => setHeld(false)}
@@ -217,12 +221,17 @@ export default function MumbaiHero() {
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
         >
           <div className="hs-head">
-            <p className="hs-kicker"><b>{story.title}</b> <span>{story.kicker}</span></p>
+            <div>
+              <p className="hs-kicker"><b>{story.title}</b> <span>{story.kicker}</span></p>
+              <h2 id="hs-title" className="hs-title" ref={titleRef} tabIndex={-1}>{b.head}</h2>
+            </div>
+            <button type="button" className="hs-close hs-fold" onClick={() => setSmall((s) => !s)} aria-expanded={!small} aria-label={small ? 'Show the text' : 'Hide the text'}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
             <button type="button" className="hs-close" onClick={close} aria-label="Close the story">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>
           </div>
-          <h2 id="hs-title" className="hs-title" ref={titleRef} tabIndex={-1}>{b.head}</h2>
 
           <p className="hs-say" key={`${open}-${beat}`} aria-live="polite">
             {b.say.split(' ').map((w, i) => <span key={i} style={{ '--i': i }}>{w} </span>)}
@@ -247,32 +256,32 @@ export default function MumbaiHero() {
             </div>
           )}
 
-          <ol className="hs-steps" aria-label="Parts of the story">
-            {beats.map((x, i) => (
-              <li key={i}>
-                <button
-                  type="button"
-                  onClick={() => setBeat(i)}
-                  aria-label={`Part ${i + 1} of ${beats.length}: ${x.head}`}
-                  title={x.head}
-                  aria-current={i === beat ? 'step' : undefined}
-                  data-done={i < beat || undefined}
-                />
-              </li>
-            ))}
-          </ol>
-
           <div className="hs-nav">
-            <button type="button" className="hs-btn" onClick={prev} disabled={beat === 0}>Back</button>
-            <button type="button" className="hs-btn hs-btn--next" onClick={next}>{last ? (open === 'lake' ? 'Back to Mumbai' : 'Close the story') : 'Next'}</button>
+            <button type="button" className="hs-btn hs-btn--icon" onClick={prev} disabled={beat === 0} aria-label="Back">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+            <ol className="hs-steps" aria-label="Parts of the story">
+              {beats.map((x, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => setBeat(i)}
+                    aria-label={`Part ${i + 1} of ${beats.length}: ${x.head}`}
+                    title={x.head}
+                    aria-current={i === beat ? 'step' : undefined}
+                    data-done={i < beat || undefined}
+                  />
+                </li>
+              ))}
+            </ol>
             {canSpeak && (
-              <button type="button" className="hs-btn hs-voice" aria-pressed={voice} onClick={() => setVoice((v) => !v)}>
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />{voice && <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />}</svg>
-                {voice ? 'Reading aloud' : 'Read it to me'}
+              <button type="button" className="hs-btn hs-btn--icon hs-voice" aria-pressed={voice} aria-label="Read it to me" title="Read it to me" onClick={() => setVoice((v) => !v)}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />{voice && <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />}</svg>
               </button>
             )}
-            {last && <a className="text-link hs-more" href={story.link.href} onClick={close}>{story.link.label}</a>}
+            <button type="button" className="hs-btn hs-btn--next" onClick={next}>{last ? 'Done' : 'Next'}</button>
           </div>
+          {last && <a className="text-link hs-more" href={story.link.href} onClick={close}>{story.link.label}</a>}
         </section>
       )}
     </div>

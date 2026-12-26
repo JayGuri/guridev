@@ -63,4 +63,5 @@ nav .ft-list { grid-template-columns: repeat(2, max-content); column-gap: 40px; 
 }
 @media (max-width: 520px) {
   .ft-grid { grid-template-columns: 1fr; }
+  .ft-list, nav .ft-list { grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); column-gap: 16px; }
 }
